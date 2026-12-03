@@ -44,7 +44,7 @@ const MODEL_CATALOG = [
 const PROVIDERS = [
   'groq'       => ['kind' => 'chat', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'env' => 'GROQ_API_KEY'],
   'github'     => ['kind' => 'chat', 'url' => 'https://models.github.ai/inference/chat/completions', 'env' => 'GITHUB_TOKEN',
-                   'headers' => ['Accept: application/vnd.github+json', 'X-GitHub-Api-Version: 2022-11-28']],
+                   'headers' => ['Accept: application/json', 'X-GitHub-Api-Version: 2022-11-28']],
   'openrouter' => ['kind' => 'chat', 'url' => 'https://openrouter.ai/api/v1/chat/completions', 'env' => 'OPENROUTER_API_KEY'],
   'cerebras'   => ['kind' => 'chat', 'url' => 'https://api.cerebras.ai/v1/chat/completions', 'env' => 'CEREBRAS_API_KEY'],
   'mistral'    => ['kind' => 'chat', 'url' => 'https://api.mistral.ai/v1/chat/completions', 'env' => 'MISTRAL_API_KEY'],

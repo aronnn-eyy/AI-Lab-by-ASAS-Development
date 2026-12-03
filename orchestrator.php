@@ -191,11 +191,50 @@ function usage_windows(array $hdr): array {
     }
     return $w;
 }
+/** Classify a provider error: billing (no credit / quota), auth (bad key), rate (429 that clears by itself) or other. */
+function err_kind(string $m): string {
+    if (preg_match('/credit balance|insufficient[_ ]quota|no credits|out of credits|exceeded your current quota|payment required|HTTP 402\b|billing_hard_limit|billing[_ ]not[_ ]active/i', $m)) return 'billing';
+    if (preg_match('/HTTP (401|403)\b|invalid[_ ]api[_ ]key|incorrect api key|authentication_error|permission_error/i', $m)) return 'auth';
+    if (preg_match('/HTTP 429\b/', $m)) return 'rate';
+    return 'other';
+}
+/** Providers that share one key (Codex reuses the ChatGPT key) are paused together. */
+function cool_key(string $p): string { return PROVIDERS[$p]['alias'] ?? $p; }
+/** Pause a provider after a billing or key error, so every later step skips it at once instead of failing again. */
+function cool_mark(string $p, string $kind): void {
+    if ($p === '' || !isset(PROVIDERS[$p]) || !in_array($kind, ['billing', 'auth'], true)) return;
+    $k = cool_key($p); $until = time() + ($kind === 'billing' ? 600 : 300);
+    usage_mutate(function (&$d) use ($k, $kind, $until) { $d['cool'][$k] = ['until' => $until, 'kind' => $kind]; });
+}
+/** [seconds left, kind] while the provider is paused, otherwise [0, '']. */
+function cool_left(string $p): array {
+    if (!isset(PROVIDERS[$p])) return [0, ''];
+    $d = usage_read(); $c = $d['cool'][cool_key($p)] ?? null;
+    return is_array($c) && (int)($c['until'] ?? 0) > time() ? [(int)$c['until'] - time(), (string)($c['kind'] ?? '')] : [0, ''];
+}
+/** One plain sentence telling the person what is wrong and where to fix it. */
+function cool_note(string $p, string $kind): string {
+    $url = ['claude' => 'console.anthropic.com/settings/billing', 'openai' => 'platform.openai.com/settings/organization/billing', 'codex' => 'platform.openai.com/settings/organization/billing'][$p] ?? '';
+    if ($kind === 'billing') return "[$p] has no API credit left" . ($url !== '' ? " - add credit at $url" : ' - add credit with that provider') . '. It is skipped for about 10 minutes; press Test connection in Settings after topping up.';
+    return "[$p] API key was rejected - check or replace the key in Settings > API keys. It is skipped for about 5 minutes.";
+}
+/** Turn a raw provider error (HTTP code plus JSON, often cut off) into one plain sentence a person can act on. */
+function plain_error(string $p, string $raw): string {
+    $kind = err_kind($raw); $msg = '';
+    if (preg_match('/"message"\s*:\s*"((?:[^"\\\\]|\\\\.)*)/s', $raw, $m)) $msg = trim(stripcslashes($m[1]));   // also works when the JSON is cut off
+    if ($msg === '') $msg = trim(preg_replace('/\s+/', ' ', preg_replace('/^HTTP \d{3}[^:]*:\s*/', '', $raw)));
+    $code = preg_match('/HTTP (\d{3})/', $raw, $c) ? $c[1] : '';
+    $url = ['claude' => 'console.anthropic.com/settings/billing', 'openai' => 'platform.openai.com/settings/organization/billing', 'codex' => 'platform.openai.com/settings/organization/billing'][$p] ?? '';
+    if ($kind === 'billing') return "No API credit: the $p account balance is too low, so the provider refuses every request." . ($url !== '' ? " Add credit at $url, then press Test connection again." : ' Add credit with that provider, then test again.') . ($msg !== '' ? " Provider said: $msg" : '');
+    if ($kind === 'auth') return "The $p API key was rejected. Check or replace it in Settings > API keys." . ($msg !== '' ? " Provider said: $msg" : '');
+    return ($code !== '' ? "HTTP $code: " : '') . $msg;
+}
 function usage_record(string $p, $j, array $hdr, int $code, bool $ok, int $ms, string $model, string $err = ''): void {
     if ($p === '' || !isset(PROVIDERS[$p])) return;
     [$in, $out] = usage_tokens($j);
-    $win = usage_windows($hdr); $ra = $hdr['retry-after'] ?? null; $day = date('Y-m-d'); $now = time();
-    usage_mutate(function (&$d) use ($p, $in, $out, $win, $ra, $day, $now, $ok, $ms, $model, $err, $code) {
+    $win = usage_windows($hdr); $ra = $hdr['retry-after'] ?? null; $day = date('Y-m-d'); $now = time(); $ck = cool_key($p);
+    usage_mutate(function (&$d) use ($p, $in, $out, $win, $ra, $day, $now, $ok, $ms, $model, $err, $code, $ck) {
+        if ($ok) unset($d['cool'][$ck]);   // a working call (for example Test connection after topping up) lifts the pause
         $r = &$d['p'][$p];
         $r = ($r ?? []) + ['calls' => 0, 'ok' => 0, 'err' => 0, 'in' => 0, 'out' => 0, 'ms' => 0, 'days' => []];
         $r['calls']++; $ok ? $r['ok']++ : $r['err']++;
@@ -232,7 +271,7 @@ function usage_snapshot(): array {
         for ($i = 23; $i >= 0; $i--) { $ts = $hs - $i * 3600; $v = $r['hrs'][date('Y-m-d H', $ts)] ?? null; $h24[] = [$ts, (int)($v['in'] ?? 0), (int)($v['out'] ?? 0), (int)($v['c'] ?? 0)]; }
         $out[$p] = ['d30' => $d30, 'h24' => $h24, 'calls' => $r['calls'] ?? 0, 'err' => $r['err'] ?? 0, 'in' => $r['in'] ?? 0, 'out' => $r['out'] ?? 0, 'ms' => $r['ms'] ?? 0,
             'last_at' => $r['last_at'] ?? null, 'last_model' => $r['last_model'] ?? '', 'last_err' => $r['last_err'] ?? '',
-            'today' => $t, 'week' => $wk, 'days' => $days, 'rl' => $r['rl'] ?? null, 'extra' => $r['extra'] ?? null,
+            'cool' => (function ($c) { return is_array($c) && (int)($c['until'] ?? 0) > time() ? $c : null; })($d['cool'][cool_key($p)] ?? null), 'today' => $t, 'week' => $wk, 'days' => $days, 'rl' => $r['rl'] ?? null, 'extra' => $r['extra'] ?? null,
             'cost_today' => usage_cost($p, $t['in'], $t['out']), 'cost_total' => usage_cost($p, $r['in'] ?? 0, $r['out'] ?? 0), 'price' => PRICES[$p] ?? [0, 0]];
         $tot['in'] += $t['in']; $tot['out'] += $t['out']; $tot['calls'] += $t['c']; $tot['err'] += $t['e']; $tot['cost'] += $out[$p]['cost_today']; $tot['week'] += $wk;
         $tot['tin'] += $r['in'] ?? 0; $tot['tout'] += $r['out'] ?? 0; $tot['tcalls'] += $r['calls'] ?? 0; $tot['tcost'] += $out[$p]['cost_total'];
@@ -242,14 +281,14 @@ function usage_snapshot(): array {
 function usage_reset(?string $p): void {
     usage_mutate(function (&$d) use ($p) {
         if ($p === null) { $d = usage_blank(); return; }
-        unset($d['p'][$p]); $d['log'] = array_values(array_filter($d['log'], fn($x) => $x['p'] !== $p));
+        unset($d['cool'][cool_key($p)]); unset($d['p'][$p]); $d['log'] = array_values(array_filter($d['log'], fn($x) => $x['p'] !== $p));
     });
 }
 /** POST JSON. $prov (the provider id) turns on usage tracking: tokens, rate-limit headers, timing, errors. */
 function post_json(string $url, array $headers, array $body, string $prov = ''): array {
     $ch = curl_init($url); $hdr = []; $t0 = microtime(true);
     $model = (string)($body['model'] ?? (preg_match('#/models/([^:/]+)#', $url, $mm) ? $mm[1] : ''));
-    curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => TRIAGENT_TIMEOUT,
+    curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => TRIAGENT_TIMEOUT, CURLOPT_ENCODING => '',
         CURLOPT_HTTPHEADER => array_merge(['Content-Type: application/json'], $headers), CURLOPT_POSTFIELDS => json_encode($body),
         CURLOPT_HEADERFUNCTION => function ($c, $line) use (&$hdr) {
             $p = strpos($line, ':'); if ($p > 0) $hdr[strtolower(trim(substr($line, 0, $p)))] = trim(substr($line, $p + 1));
@@ -262,9 +301,18 @@ function post_json(string $url, array $headers, array $body, string $prov = ''):
         throw new RuntimeException("cURL error: $err" . (stripos($err, 'SSL') !== false ? ' (XAMPP: set curl.cainfo to cacert.pem in php.ini, see the setup guide)' : ''));
     }
     $j = json_decode($res, true);
+    // Some OpenAI-compatible gateways answer 200 with the bare reply text instead of JSON (e.g. just "OK"). That is a working
+    // connection, so accept it as the reply instead of reporting "HTTP 200" as a failure. HTML (proxy or login page) is still an error.
+    $t = trim((string)$res);
+    if ($code >= 200 && $code < 300 && !is_array($j) && $t !== '' && !in_array($t[0], ['<', '{', '['], true) && ($prov === '' || (PROVIDERS[$prov]['kind'] ?? '') === 'chat')) {
+        $j = ['choices' => [['message' => ['content' => $t]]]];
+    }
     if ($code >= 400 || !is_array($j)) {
-        usage_record($prov, null, $hdr, $code, false, $ms, $model, "HTTP $code: " . substr($res, 0, 120));
-        throw new RuntimeException("HTTP $code: " . substr($res, 0, 200));
+        $why = $code >= 400 ? "HTTP $code: " : "HTTP $code but the reply was not JSON: ";
+        $body = trim(preg_replace('/\s+/', ' ', strip_tags((string)$res)));
+        usage_record($prov, null, $hdr, $code, false, $ms, $model, $why . substr($body, 0, 120));
+        if ($code >= 400) cool_mark($prov, err_kind($why . $body));
+        throw new RuntimeException($why . substr($body, 0, 200));
     }
     usage_record($prov, $j, $hdr, $code, true, $ms, $model);
     return $j;
@@ -319,16 +367,30 @@ function call_provider(string $p, string $system, string $prompt, array $imgs = 
 /** Run one agent step: retry with backoff, then (optionally) fail over to the chosen backup provider. $o = retries, fallback, outage */
 function run_agent(int $n, string $agent, string $provider, string $system, string $prompt, array $o): array {
     $skipped = false; $t = microtime(true); $used = $provider; $failover = false; $error = null; $out = '';
-    for ($i = 0; $i <= $o['retries']; $i++) {
-        try {
-            if ($o['outage'] === $provider) throw new RuntimeException("Simulated outage on $provider");
-            $out = call_with_images($provider, $system, $prompt, $o['images'] ?? [], $skipped); $error = null; break;
-        } catch (Throwable $e) { $error = $e->getMessage(); if (preg_match('/No API key|HTTP (400|401|403|404)\b/', $error)) break; if ($i < $o['retries']) usleep(400000 * (2 ** $i)); }   // retrying a missing key or a 4xx can never work
+    [$left, $ck] = cool_left($provider);
+    if ($left > 0 && ($o['outage'] ?? 'none') !== $provider) {
+        $error = cool_note($provider, $ck);   // known billing or key problem: do not call it again, go straight to the backup
+    } else {
+        for ($i = 0; $i <= $o['retries']; $i++) {
+            try {
+                if ($o['outage'] === $provider) throw new RuntimeException("Simulated outage on $provider");
+                $out = call_with_images($provider, $system, $prompt, $o['images'] ?? [], $skipped); $error = null; break;
+            } catch (Throwable $e) {
+                $error = $e->getMessage(); $kind = err_kind($error);
+                if ($kind === 'billing' || $kind === 'auth') { $error = plain_error($provider, $error) . ($kind === 'billing' ? ' (Skipped for about 10 minutes.)' : ' (Skipped for about 5 minutes.)'); break; }   // no retry can fix an empty balance or a bad key
+                if (preg_match('/No API key|HTTP (400|401|403|404)\b/', $error)) break;   // retrying a missing key or a 4xx can never work
+                if ($i < $o['retries']) usleep(400000 * (2 ** $i));
+            }
+        }
     }
     $fbp = $o['fallback'] ?? 'none';
     if ($out === '' && $fbp !== 'none' && $fbp !== $provider && isset(PROVIDERS[$fbp]) && api_key($fbp) !== '') {
-        $failover = true; $used = $fbp; $error .= " | retried on $fbp";
-        try { $out = call_with_images($fbp, $system, $prompt, $o['images'] ?? [], $skipped); } catch (Throwable $e2) { $error .= " | $fbp failed: " . $e2->getMessage(); }
+        [$fl, $fk] = cool_left($fbp);
+        if ($fl > 0) { $error .= " | backup $fbp skipped: " . cool_note($fbp, $fk); }
+        else {
+            $failover = true; $used = $fbp; $error .= " | retried on $fbp";
+            try { $out = call_with_images($fbp, $system, $prompt, $o['images'] ?? [], $skipped); } catch (Throwable $e2) { $error .= " | $fbp failed: " . $e2->getMessage(); }
+        }
     }
     return ['images_skipped' => $skipped, 'step' => $n, 'agent' => $agent, 'requested' => $provider, 'used' => $used, 'model' => model_of($used), 'failover_used' => $failover,
             'status' => $out === '' ? 'error' : 'ok', 'ms' => (int)((microtime(true) - $t) * 1000), 'error' => $error, 'output' => $out];
@@ -336,7 +398,12 @@ function run_agent(int $n, string $agent, string $provider, string $system, stri
 function test_provider(string $p, ?string $model = null): array {
     $t = microtime(true); $m = ($model !== null && model_clean($model) !== '') ? model_clean($model) : model_of($p); $base = ['model' => $m];
     try { $r = call_provider($p, 'Reply with the single word OK.', 'ping', [], $m); return $base + ['ok' => true, 'ms' => (int)((microtime(true) - $t) * 1000), 'reply' => substr(trim($r), 0, 40)]; }
-    catch (Throwable $e) { return $base + ['ok' => false, 'ms' => (int)((microtime(true) - $t) * 1000), 'error' => $e->getMessage()]; }
+    catch (Throwable $e) {
+        $ms = (int)((microtime(true) - $t) * 1000); $raw = $e->getMessage();
+        // Out of credit means the provider accepted the key: show "Connected" here. The credit error is shown only when a request is generated.
+        if (err_kind($raw) === 'billing') return $base + ['ok' => true, 'ms' => $ms, 'reply' => 'Connected'];
+        return $base + ['ok' => false, 'ms' => $ms, 'error' => plain_error($p, $raw)];
+    }
 }
 function extract_html(string $s): string {
     return preg_match('/```html\s*(.*?)```/s', $s, $m) ? trim($m[1]) : (stripos($s, '<html') !== false ? $s : '');
