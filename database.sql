@@ -1,0 +1,27 @@
+CREATE DATABASE IF NOT EXISTS triagent CHARACTER SET utf8mb4;
+USE triagent;
+CREATE TABLE IF NOT EXISTS pipeline_runs (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  prompt TEXT NOT NULL,
+  frontend_mode VARCHAR(10) NOT NULL DEFAULT 'both',
+  stack VARCHAR(20) NOT NULL DEFAULT 'php-mysql',
+  outage_sim VARCHAR(10) NOT NULL DEFAULT 'none',
+  status VARCHAR(10) NOT NULL DEFAULT 'running',
+  failover_used TINYINT(1) NOT NULL DEFAULT 0,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS agent_trace_logs (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  run_id INT NOT NULL,
+  step_no TINYINT NOT NULL,
+  agent VARCHAR(20) NOT NULL,
+  provider_requested VARCHAR(10) NOT NULL,
+  provider_used VARCHAR(10) NOT NULL,
+  failover_used TINYINT(1) NOT NULL DEFAULT 0,
+  status VARCHAR(10) NOT NULL,
+  duration_ms INT NOT NULL DEFAULT 0,
+  error_message TEXT NULL,
+  output MEDIUMTEXT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (run_id) REFERENCES pipeline_runs(id) ON DELETE CASCADE
+);

@@ -1,0 +1,58 @@
+{
+ "languages": {
+  "php":        {"label": "PHP", "desc": "Native PHP, CodeIgniter, Laravel, WordPress"},
+  "javascript": {"label": "JavaScript / TypeScript", "desc": "React, Vue, Next.js, Node/Express"},
+  "python":     {"label": "Python", "desc": "Django, Flask, FastAPI"},
+  "static":     {"label": "HTML / CSS / JS only", "desc": "No backend, just files"}
+ },
+ "servers": {
+  "xampp": {
+   "label": "XAMPP", "mode": "local", "langs": ["php", "static"],
+   "desc": "Apache + MySQL on your PC (Windows, macOS, Linux).",
+   "spec": "It runs on XAMPP (Apache, MySQL, PHP) from htdocs, so use MySQL root with an empty password for development.",
+   "run": ["Start Apache and MySQL in the XAMPP Control Panel.", "Copy the project folder to htdocs/{n}.", "Open http://localhost/{n}/ (or /{n}/public/ for the PHP layout)."]
+  },
+  "laragon": {
+   "label": "Laragon", "mode": "local", "langs": ["php", "javascript", "python", "static"],
+   "desc": "Lightweight Windows stack with pretty URLs like {n}.test.",
+   "spec": "It runs on Laragon on Windows with MySQL root and an empty password for development.",
+   "run": ["Start all services in Laragon.", "Put the project in C:\\laragon\\www\\{n}.", "Right-click Laragon > Apache > Reload, then open http://{n}.test"]
+  },
+  "builtin": {
+   "label": "Built-in dev server", "mode": "local", "langs": ["php", "javascript", "python", "static"],
+   "desc": "No web server install: php -S, npm run dev, or manage.py runserver.",
+   "spec": "It runs with the language's own dev server, so document the exact start command and keep config in a .env file.",
+   "run": ["PHP: run php -S localhost:8000 -t public", "Node: run npm install then npm run dev", "Python: create a venv, pip install -r requirements.txt, then run the framework's dev server (python manage.py runserver, flask run or uvicorn main:app --reload)."]
+  },
+  "docker": {
+   "label": "Docker Compose", "mode": "local", "langs": ["php", "javascript", "python", "static"],
+   "desc": "Same setup on any PC with one command.",
+   "spec": "It runs locally with Docker Compose: include a Dockerfile and docker-compose.yml with the app and a MySQL service, config from .env.",
+   "run": ["Install Docker Desktop.", "Copy .env.example to .env.", "Run docker compose up --build and open http://localhost:8080"]
+  },
+  "shared": {
+   "label": "Shared hosting (cPanel)", "mode": "online", "langs": ["php", "static"],
+   "desc": "Cheapest online option: upload by File Manager or FTP.",
+   "spec": "It will be deployed online on shared cPanel hosting. Review for production: HTTPS only, display_errors off, DB credentials in a config file outside the web root, no default passwords.",
+   "run": ["Create a MySQL database and user in cPanel, then import database/schema.sql in phpMyAdmin.", "Upload the public/ files to public_html and the rest above it (File Manager or FTP).", "Edit the config file with the cPanel database login, set display_errors off.", "Turn on the free SSL certificate and open https://your-domain"]
+  },
+  "vps": {
+   "label": "VPS (Ubuntu + Nginx)", "mode": "online", "langs": ["php", "javascript", "python", "static"],
+   "desc": "Full control on DigitalOcean, Hetzner, Linode or AWS Lightsail.",
+   "spec": "It will be deployed online on an Ubuntu VPS behind Nginx. Review for production: HTTPS with Let's Encrypt, firewall (ufw), non-root app user, secrets in environment variables, debug off, backups.",
+   "run": ["SSH in, then apt update and install nginx plus the runtime (php-fpm, Node or Python) and MySQL.", "Copy the project to /var/www/{n} and set the .env values.", "Add an Nginx server block for your domain and reload Nginx.", "Run certbot --nginx for free HTTPS."]
+  },
+  "paas": {
+   "label": "Render / Railway", "mode": "online", "langs": ["php", "javascript", "python"],
+   "desc": "Push to GitHub and the host builds and runs it.",
+   "spec": "It will be deployed online on a managed platform (Render or Railway) from a Git repo. Review for production: secrets as environment variables, managed database URL, debug off, health-check route.",
+   "run": ["Push the project to a GitHub repository.", "Create a new Web Service and connect the repo (PHP needs a Dockerfile).", "Add environment variables and a managed MySQL or Postgres database.", "Deploy and open the generated https URL."]
+  },
+  "static": {
+   "label": "Netlify / Vercel / GitHub Pages", "mode": "online", "langs": ["static", "javascript"],
+   "desc": "Free static hosting for front ends (no PHP).",
+   "spec": "It will be deployed online as a static or serverless front end on Netlify, Vercel or GitHub Pages, so there is no PHP server: use serverless functions or an external API for any backend and never put secrets in client code.",
+   "run": ["Push the project to GitHub.", "Import the repo in Netlify or Vercel (build command npm run build, output dist or build).", "Add environment variables in the host dashboard.", "Open the https URL it gives you."]
+  }
+ }
+}

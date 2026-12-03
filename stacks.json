@@ -1,0 +1,248 @@
+{
+ "php-mysql": {
+  "label": "Native PHP + MySQL (XAMPP)",
+  "group": "Classic · XAMPP ready",
+  "desc": "Plain PHP 8, PDO, MySQL. Copy to htdocs and it runs.",
+  "fe": "public/index.html",
+  "be": "api",
+  "spec": "Native PHP 8 with no framework, PDO and MySQL, served by XAMPP from htdocs. Use prepared statements, password_hash for passwords, session_start with CSRF tokens, one PHP file per endpoint under api/ returning JSON, a shared api/db.php, and the schema in database/schema.sql. Folders: public/ (pages and assets), api/, database/. Put each code file in its own fenced code block whose first line is a comment naming its path, for example `// file: app/Http/Controllers/PostController.php` (use `# file:` for Python and shell). Use realistic relative paths for this stack's folder structure.",
+  "run": [
+   "Copy this folder to htdocs/{n}.",
+   "Import database/schema.sql in phpMyAdmin.",
+   "Copy api/config.sample.php to api/config.php and set your database login.",
+   "Open http://localhost/{n}/public/"
+  ],
+  "xampp": true,
+  "lang": "php"
+ },
+ "laravel-blade": {
+  "label": "Laravel + Blade + MySQL",
+  "group": "Laravel",
+  "desc": "Server-rendered Laravel app with Blade views.",
+  "fe": "resources/views/prototype.html",
+  "be": "app",
+  "spec": "Laravel (current stable release) with Blade templates, Eloquent models, migrations, Form Request validation, @csrf on forms, routes in routes/web.php, and MySQL. Output routes, controllers, models, migrations and Blade views using Laravel's standard paths (app/Http/Controllers, app/Models, database/migrations, resources/views). Put each code file in its own fenced code block whose first line is a comment naming its path, for example `// file: app/Http/Controllers/PostController.php` (use `# file:` for Python and shell). Use realistic relative paths for this stack's folder structure.",
+  "run": [
+   "Install Composer and make sure XAMPP's PHP version matches what the Laravel docs require.",
+   "Run: composer create-project laravel/laravel {n}",
+   "Copy the generated files from this package into the new project, keeping the same paths.",
+   "Edit .env: DB_CONNECTION=mysql, DB_HOST=127.0.0.1, DB_DATABASE=your_db, DB_USERNAME=root, DB_PASSWORD= (empty on XAMPP). In XAMPP start Apache and MySQL, then create an empty database in phpMyAdmin (http://localhost/phpmyadmin).",
+   "Run: php artisan migrate then php artisan serve, and open http://localhost:8000"
+  ],
+  "xampp": true,
+  "env": "APP_NAME=App\nDB_CONNECTION=mysql\nDB_HOST=127.0.0.1\nDB_PORT=3306\nDB_DATABASE=app\nDB_USERNAME=root\nDB_PASSWORD=\n",
+  "lang": "php"
+ },
+ "laravel-react": {
+  "label": "Laravel API + React (Vite)",
+  "group": "Laravel",
+  "desc": "Laravel JSON API with a React front end.",
+  "fe": "frontend/prototype/index.html",
+  "be": "app",
+  "spec": "Laravel (current stable) as a JSON API (routes/api.php, API Resources, Form Request validation, Sanctum only if login is needed, CORS for the React origin, migrations, MySQL) plus a React app built with Vite in frontend/ (functional components, hooks, fetch to http://localhost:8000/api). Output both the Laravel files and the React files (frontend/src/...). Put each code file in its own fenced code block whose first line is a comment naming its path, for example `// file: app/Http/Controllers/PostController.php` (use `# file:` for Python and shell). Use realistic relative paths for this stack's folder structure.",
+  "run": [
+   "Back end: composer create-project laravel/laravel {n}-api, then copy the app/, routes/ and database/ files from this package into it.",
+   "Edit .env for MySQL (host 127.0.0.1, user root, empty password on XAMPP). In XAMPP start Apache and MySQL, then create an empty database in phpMyAdmin (http://localhost/phpmyadmin).",
+   "Run: php artisan migrate then php artisan serve (API at http://localhost:8000/api).",
+   "Front end: npm create vite@latest {n}-web -- --template react, copy frontend/src into it, then npm install and npm run dev.",
+   "Allow the Vite origin in Laravel's CORS config (config/cors.php)."
+  ],
+  "xampp": true,
+  "env": "APP_NAME=App\nDB_CONNECTION=mysql\nDB_HOST=127.0.0.1\nDB_PORT=3306\nDB_DATABASE=app\nDB_USERNAME=root\nDB_PASSWORD=\n",
+  "lang": "php"
+ },
+ "laravel-vue": {
+  "label": "Laravel API + Vue 3 (Vite)",
+  "group": "Laravel",
+  "desc": "Laravel JSON API with a Vue 3 front end.",
+  "fe": "frontend/prototype/index.html",
+  "be": "app",
+  "spec": "Laravel (current stable) as a JSON API (routes/api.php, API Resources, Form Requests, migrations, CORS, MySQL) plus a Vue 3 app built with Vite in frontend/ using the Composition API and fetch to http://localhost:8000/api. Output both the Laravel files and the Vue files (frontend/src/...). Put each code file in its own fenced code block whose first line is a comment naming its path, for example `// file: app/Http/Controllers/PostController.php` (use `# file:` for Python and shell). Use realistic relative paths for this stack's folder structure.",
+  "run": [
+   "Back end: composer create-project laravel/laravel {n}-api, then copy the app/, routes/ and database/ files from this package into it.",
+   "Edit .env for MySQL (host 127.0.0.1, user root, empty password on XAMPP). In XAMPP start Apache and MySQL, then create an empty database in phpMyAdmin (http://localhost/phpmyadmin).",
+   "Run: php artisan migrate then php artisan serve.",
+   "Front end: npm create vue@latest {n}-web, copy frontend/src into it, then npm install and npm run dev."
+  ],
+  "xampp": true,
+  "env": "APP_NAME=App\nDB_CONNECTION=mysql\nDB_HOST=127.0.0.1\nDB_PORT=3306\nDB_DATABASE=app\nDB_USERNAME=root\nDB_PASSWORD=\n",
+  "lang": "php"
+ },
+ "laravel-livewire": {
+  "label": "Laravel + Livewire + Tailwind",
+  "group": "Laravel",
+  "desc": "Reactive Laravel pages without writing much JavaScript.",
+  "fe": "resources/views/prototype.html",
+  "be": "app",
+  "spec": "Laravel (current stable) with Livewire components, Blade, Tailwind CSS, Eloquent, migrations, validation rules inside the Livewire components, and MySQL. Output Livewire component classes (app/Livewire), their Blade views, models, migrations and routes. Put each code file in its own fenced code block whose first line is a comment naming its path, for example `// file: app/Http/Controllers/PostController.php` (use `# file:` for Python and shell). Use realistic relative paths for this stack's folder structure.",
+  "run": [
+   "Run: composer create-project laravel/laravel {n} and install Livewire with composer require livewire/livewire.",
+   "Copy the files from this package into the project, keeping the same paths.",
+   "Edit .env for MySQL. In XAMPP start Apache and MySQL, then create an empty database in phpMyAdmin (http://localhost/phpmyadmin).",
+   "Run: php artisan migrate, npm install, npm run dev, and php artisan serve."
+  ],
+  "xampp": true,
+  "env": "APP_NAME=App\nDB_CONNECTION=mysql\nDB_HOST=127.0.0.1\nDB_PORT=3306\nDB_DATABASE=app\nDB_USERNAME=root\nDB_PASSWORD=\n",
+  "lang": "php"
+ },
+ "codeigniter": {
+  "label": "CodeIgniter 4 + MySQL",
+  "group": "Classic · XAMPP ready",
+  "desc": "Lightweight PHP MVC framework, easy on XAMPP.",
+  "fe": "app/Views/prototype.html",
+  "be": "app",
+  "spec": "CodeIgniter 4 MVC with controllers in app/Controllers, models in app/Models, views in app/Views, migrations in app/Database/Migrations, validation via the Validation service, CSRF filter enabled, and MySQL. Put each code file in its own fenced code block whose first line is a comment naming its path, for example `// file: app/Http/Controllers/PostController.php` (use `# file:` for Python and shell). Use realistic relative paths for this stack's folder structure.",
+  "run": [
+   "Run: composer create-project codeigniter4/appstarter {n}",
+   "Copy the files from this package into the project, keeping the same paths.",
+   "Copy env to .env and set CI_ENVIRONMENT=development and the database login (host 127.0.0.1, user root, empty password on XAMPP). In XAMPP start Apache and MySQL, then create an empty database in phpMyAdmin (http://localhost/phpmyadmin).",
+   "Run: php spark migrate then php spark serve."
+  ],
+  "xampp": true,
+  "env": "CI_ENVIRONMENT = development\ndatabase.default.hostname = 127.0.0.1\ndatabase.default.database = app\ndatabase.default.username = root\ndatabase.default.password =\ndatabase.default.DBDriver = MySQLi\n",
+  "lang": "php"
+ },
+ "react-node": {
+  "label": "React + Node/Express + MySQL",
+  "group": "JavaScript",
+  "desc": "React (Vite) front end with an Express API.",
+  "fe": "client/index.html",
+  "be": "server",
+  "spec": "React built with Vite in client/ (functional components and hooks) plus a Node.js Express API in server/ using mysql2 with parameterised queries, input validation, helmet and CORS. Schema in database/schema.sql. Put each code file in its own fenced code block whose first line is a comment naming its path, for example `// file: app/Http/Controllers/PostController.php` (use `# file:` for Python and shell). Use realistic relative paths for this stack's folder structure.",
+  "run": [
+   "Install Node.js.",
+   "Server: in server/ run npm init -y and npm install express mysql2 cors helmet dotenv, then node index.js.",
+   "Client: npm create vite@latest client -- --template react, copy client/src into it, then npm install and npm run dev.",
+   "Create the database from database/schema.sql (XAMPP's MySQL works: host 127.0.0.1, user root, empty password)."
+  ],
+  "xampp": false,
+  "env": "PORT=3000\nDB_HOST=127.0.0.1\nDB_USER=root\nDB_PASSWORD=\nDB_NAME=app\n",
+  "lang": "javascript"
+ },
+ "mern": {
+  "label": "MERN (React + Express + MongoDB)",
+  "group": "JavaScript",
+  "desc": "MongoDB, Express, React and Node.",
+  "fe": "client/index.html",
+  "be": "server",
+  "spec": "MERN: MongoDB with Mongoose models, an Express API in server/ (routes, controllers, validation, helmet, CORS, JWT only if login is needed) and a React (Vite) app in client/. No SQL schema: describe the Mongoose schemas instead. Put each code file in its own fenced code block whose first line is a comment naming its path, for example `// file: app/Http/Controllers/PostController.php` (use `# file:` for Python and shell). Use realistic relative paths for this stack's folder structure.",
+  "run": [
+   "Install Node.js and MongoDB (or create a free MongoDB Atlas cluster).",
+   "Server: in server/ run npm init -y and npm install express mongoose cors helmet dotenv, then node index.js.",
+   "Client: npm create vite@latest client -- --template react, copy client/src into it, then npm install and npm run dev.",
+   "Put MONGODB_URI in server/.env."
+  ],
+  "xampp": false,
+  "env": "PORT=3000\nMONGODB_URI=mongodb://127.0.0.1:27017/app\n",
+  "lang": "javascript"
+ },
+ "next-prisma": {
+  "label": "Next.js + Prisma + MySQL",
+  "group": "JavaScript",
+  "desc": "Full-stack React framework with an ORM.",
+  "fe": "app/prototype/index.html",
+  "be": "app",
+  "spec": "Next.js (App Router) with TypeScript, Route Handlers for the API, Prisma ORM (schema in prisma/schema.prisma) on MySQL, Zod validation, and server components where useful. Output prisma/schema.prisma, app/ routes and components. Put each code file in its own fenced code block whose first line is a comment naming its path, for example `// file: app/Http/Controllers/PostController.php` (use `# file:` for Python and shell). Use realistic relative paths for this stack's folder structure.",
+  "run": [
+   "Install Node.js.",
+   "Run: npx create-next-app@latest {n}, then npm install prisma @prisma/client zod.",
+   "Copy the files from this package into the project, keeping the same paths.",
+   "Set DATABASE_URL in .env (XAMPP MySQL: mysql://root:@127.0.0.1:3306/app). In XAMPP start Apache and MySQL, then create an empty database in phpMyAdmin (http://localhost/phpmyadmin).",
+   "Run: npx prisma migrate dev then npm run dev."
+  ],
+  "xampp": false,
+  "env": "DATABASE_URL=\"mysql://root:@127.0.0.1:3306/app\"\n",
+  "lang": "javascript"
+ },
+ "vue-node": {
+  "label": "Vue 3 + Node/Express + MySQL",
+  "group": "JavaScript",
+  "desc": "Vue 3 (Vite) front end with an Express API.",
+  "fe": "client/index.html",
+  "be": "server",
+  "spec": "Vue 3 with Vite in client/ (Composition API) plus a Node.js Express API in server/ using mysql2 with parameterised queries, validation, helmet and CORS. Schema in database/schema.sql. Put each code file in its own fenced code block whose first line is a comment naming its path, for example `// file: app/Http/Controllers/PostController.php` (use `# file:` for Python and shell). Use realistic relative paths for this stack's folder structure.",
+  "run": [
+   "Install Node.js.",
+   "Server: in server/ run npm init -y and npm install express mysql2 cors helmet dotenv, then node index.js.",
+   "Client: npm create vue@latest client, copy client/src into it, then npm install and npm run dev.",
+   "Create the database from database/schema.sql."
+  ],
+  "xampp": false,
+  "env": "PORT=3000\nDB_HOST=127.0.0.1\nDB_USER=root\nDB_PASSWORD=\nDB_NAME=app\n",
+  "lang": "javascript"
+ },
+ "django": {
+  "label": "Django + MySQL/SQLite",
+  "group": "Python",
+  "desc": "Python framework with admin and ORM.",
+  "fe": "templates/prototype.html",
+  "be": "app",
+  "spec": "Django (current stable) with models and migrations, class-based or function views, ModelForms for validation, the built-in CSRF protection, templates, and SQLite by default (MySQL optional). Output models.py, views.py, urls.py, forms.py and templates with full app paths. Put each code file in its own fenced code block whose first line is a comment naming its path, for example `// file: app/Http/Controllers/PostController.php` (use `# file:` for Python and shell). Use realistic relative paths for this stack's folder structure.",
+  "run": [
+   "Install Python 3.",
+   "Run: python -m venv venv, activate it, then pip install django.",
+   "Run: django-admin startproject config . and python manage.py startapp app, then copy the files from this package into place.",
+   "Run: python manage.py makemigrations, migrate and runserver, then open http://127.0.0.1:8000"
+  ],
+  "xampp": false,
+  "lang": "python"
+ },
+ "flask": {
+  "label": "Flask + SQLite",
+  "group": "Python",
+  "desc": "Small Python web app, no database server needed.",
+  "fe": "templates/prototype.html",
+  "be": "app",
+  "spec": "Flask with Blueprints, Flask-SQLAlchemy on SQLite, Flask-WTF for forms and CSRF, Jinja2 templates, and input validation. Output app.py or the app package files with full paths. Put each code file in its own fenced code block whose first line is a comment naming its path, for example `// file: app/Http/Controllers/PostController.php` (use `# file:` for Python and shell). Use realistic relative paths for this stack's folder structure.",
+  "run": [
+   "Install Python 3.",
+   "Run: python -m venv venv, activate it, then pip install flask flask-sqlalchemy flask-wtf.",
+   "Copy the files from this package into the project, then run flask run."
+  ],
+  "xampp": false,
+  "lang": "python"
+ },
+ "fastapi-react": {
+  "label": "FastAPI + React (Vite)",
+  "group": "Python",
+  "desc": "Typed Python API with a React front end.",
+  "fe": "frontend/prototype/index.html",
+  "be": "backend",
+  "spec": "FastAPI with Pydantic models, SQLAlchemy and SQLite or MySQL, CORS for the React origin, dependency-injected DB sessions, plus a React (Vite) app in frontend/. Output backend/ files (main.py, models.py, schemas.py, routers) and frontend/src files. Put each code file in its own fenced code block whose first line is a comment naming its path, for example `// file: app/Http/Controllers/PostController.php` (use `# file:` for Python and shell). Use realistic relative paths for this stack's folder structure.",
+  "run": [
+   "Back end: python -m venv venv, then pip install fastapi uvicorn sqlalchemy, and run uvicorn main:app --reload from backend/.",
+   "Front end: npm create vite@latest frontend -- --template react, copy frontend/src into it, then npm install and npm run dev."
+  ],
+  "xampp": false,
+  "lang": "python"
+ },
+ "wordpress": {
+  "label": "WordPress theme/plugin (XAMPP)",
+  "group": "CMS",
+  "desc": "Custom WordPress theme or plugin on XAMPP.",
+  "fe": "wp-content/themes/{n}/prototype.html",
+  "be": "wp-content",
+  "spec": "WordPress custom theme or small plugin written in PHP: style.css header, functions.php with wp_enqueue_scripts, template files (index.php, single.php, page.php), custom post types and fields where needed, and WordPress security functions (esc_html, esc_attr, wp_nonce_field, sanitize_text_field, prepared queries via $wpdb->prepare). No separate SQL schema unless a custom table is truly needed. Use paths under wp-content/themes/<name>/ or wp-content/plugins/<name>/. Put each code file in its own fenced code block whose first line is a comment naming its path, for example `// file: app/Http/Controllers/PostController.php` (use `# file:` for Python and shell). Use realistic relative paths for this stack's folder structure.",
+  "run": [
+   "Download WordPress, extract it to htdocs/{n}, start Apache and MySQL in XAMPP.",
+   "Create an empty database in phpMyAdmin, then open http://localhost/{n} and finish the installer.",
+   "Copy the theme or plugin folder from this package into wp-content/themes or wp-content/plugins.",
+   "Activate it in the WordPress admin (Appearance > Themes or Plugins)."
+  ],
+  "xampp": true,
+  "lang": "php"
+ },
+ "static": {
+  "label": "HTML + CSS + JavaScript (no backend)",
+  "group": "Static",
+  "desc": "Static site, works by opening index.html.",
+  "fe": "index.html",
+  "be": "js",
+  "spec": "Plain HTML, CSS and vanilla JavaScript only. There is no server or database: keep state in localStorage and describe how forms could be connected later. Split into index.html, css/style.css and js/app.js. No SQL. Put each code file in its own fenced code block whose first line is a comment naming its path, for example `// file: app/Http/Controllers/PostController.php` (use `# file:` for Python and shell). Use realistic relative paths for this stack's folder structure.",
+  "run": [
+   "Copy the files into any folder and open index.html in a browser, or place the folder in htdocs/{n}."
+  ],
+  "xampp": true,
+  "lang": "static"
+ }
+}
