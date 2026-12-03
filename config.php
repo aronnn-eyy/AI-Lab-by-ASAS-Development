@@ -11,7 +11,7 @@ const API_KEYS = ['groq' => '', 'github' => '', 'openrouter' => '', 'cerebras' =
                   'gemini' => '', 'grok' => '', 'claude' => '', 'openai' => '', 'codex' => ''];
 // Edit model names to whatever your accounts can use (free-tier model lists change often).
 const MODELS = [
-  'groq'       => 'llama-3.3-70b-versatile',          // FREE, no card
+  'groq'       => 'openai/gpt-oss-20b',               // FREE tier (llama-3.3-70b-versatile is enterprise-only since Aug 2026)
   'github'     => 'openai/gpt-4.1',                   // FREE with any GitHub account (GitHub Models; this is not Copilot chat itself)
   'openrouter' => 'meta-llama/llama-3.3-70b-instruct:free', // FREE models end in :free
   'cerebras'   => 'gpt-oss-120b',                     // FREE tier
@@ -22,6 +22,22 @@ const MODELS = [
   'claude'     => 'claude-sonnet-5-5',
   'openai'     => 'gpt-4o',
   'codex'      => 'gpt-5.1-codex',                    // OpenAI Codex model: paid, uses your OpenAI key (Responses API)
+];
+// Models the user can pick per AI in Settings (API keys tab, and AI models tab) once a key is saved.
+// [model id, label, free?]. The picked model is kept in the PHP session and overrides MODELS above.
+// "Custom model id" in the picker accepts any other name, so new models work without editing this file.
+const MODEL_CATALOG = [
+  'claude'     => [['claude-fable-5-2', 'Fable 5.2', 0], ['claude-opus-5-5', 'Opus 5.5', 0], ['claude-sonnet-5-5', 'Sonnet 5.5', 0], ['claude-haiku-5-5', 'Haiku 5.5', 0]],
+  'openai'     => [['gpt-4o', 'GPT-4o', 0], ['gpt-4o-mini', 'GPT-4o mini', 0], ['gpt-4.1', 'GPT-4.1', 0], ['gpt-4.1-mini', 'GPT-4.1 mini', 0], ['gpt-5', 'GPT-5', 0], ['gpt-5-mini', 'GPT-5 mini', 0]],
+  'codex'      => [['gpt-5.1-codex', 'GPT-5.1 Codex', 0], ['gpt-5-codex', 'GPT-5 Codex', 0], ['codex-mini-latest', 'Codex mini', 0]],
+  'grok'       => [['grok-4', 'Grok 4', 0], ['grok-4-fast', 'Grok 4 Fast', 0], ['grok-3', 'Grok 3', 0], ['grok-3-mini', 'Grok 3 mini', 0]],
+  'gemini'     => [['gemini-3.5-flash-lite', 'Gemini 3.5 Flash-Lite', 1], ['gemini-2.5-flash', 'Gemini 2.5 Flash', 1], ['gemini-2.5-flash-lite', 'Gemini 2.5 Flash-Lite', 1], ['gemini-2.5-pro', 'Gemini 2.5 Pro', 0]],
+  'groq'       => [['openai/gpt-oss-20b', 'GPT-OSS 20B', 1], ['openai/gpt-oss-120b', 'GPT-OSS 120B', 1], ['qwen/qwen3.8-27b', 'Qwen3.8 27B', 1], ['llama-3.1-8b-instant', 'Llama 3.1 8B Instant', 1]],
+  'github'     => [['openai/gpt-4.1', 'GPT-4.1', 1], ['openai/gpt-4.1-mini', 'GPT-4.1 mini', 1], ['openai/gpt-4o', 'GPT-4o', 1], ['meta/Llama-3.3-70B-Instruct', 'Llama 3.3 70B', 1], ['deepseek/DeepSeek-V3-0324', 'DeepSeek V3', 1]],
+  'openrouter' => [['meta-llama/llama-3.3-70b-instruct:free', 'Llama 3.3 70B', 1], ['deepseek/deepseek-chat-v3-0324:free', 'DeepSeek V3', 1], ['qwen/qwen3-coder:free', 'Qwen3 Coder', 1], ['google/gemma-3-27b-it:free', 'Gemma 3 27B', 1]],
+  'cerebras'   => [['gpt-oss-120b', 'GPT-OSS 120B', 1], ['llama3.1-8b', 'Llama 3.1 8B', 1], ['qwen-3-32b', 'Qwen3 32B', 1]],
+  'mistral'    => [['mistral-small-latest', 'Mistral Small', 1], ['mistral-medium-latest', 'Mistral Medium', 1], ['codestral-latest', 'Codestral', 1], ['open-mistral-nemo', 'Mistral Nemo', 1]],
+  'ollama'     => [['llama3.1', 'Llama 3.1', 1], ['llama3.2', 'Llama 3.2', 1], ['qwen2.5-coder', 'Qwen2.5 Coder', 1], ['gemma3', 'Gemma 3', 1], ['deepseek-r1', 'DeepSeek R1', 1]],   // run "ollama pull <name>" first
 ];
 // How each provider is called. kind: chat = OpenAI-compatible chat/completions, responses = OpenAI Responses API,
 // gemini, anthropic. nokey = no API key needed. alias = reuse another provider's key.

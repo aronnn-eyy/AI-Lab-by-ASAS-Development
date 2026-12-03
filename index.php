@@ -66,6 +66,16 @@ if (isset($_GET['api'])) {
                 else $bad('That account has no key for this AI');
             } else $bad('Bad request');
             echo json_encode(key_state()); break;
+        case 'model':   // choose the model one AI uses (empty = back to the config.php default)
+            $p = (string)($in['provider'] ?? ''); $m = trim((string)($in['model'] ?? ''));
+            if (!isset(PROVIDERS[$p])) { http_response_code(422); exit(json_encode(['error' => 'unknown provider'])); }
+            if ($m === '') unset($_SESSION['models'][$p]);
+            else {
+                $c = model_clean($m);
+                if ($c === '') { http_response_code(422); exit(json_encode(['error' => 'Model id: use letters, digits and . _ - : / only'])); }
+                $_SESSION['models'][$p] = $c;
+            }
+            echo json_encode(key_state()); break;
         case 'reveal':   // full key of one saved account key, only when the person presses the eye (POST + CSRF, never cached)
             $p = (string)($in['provider'] ?? ''); $aid = (string)($in['acct'] ?? (($_SESSION['pick'][$p] ?? '') ?: ($_SESSION['uni'] ?? '')));
             $k = $_SESSION['accts'][$aid]['keys'][$p] ?? '';
@@ -108,7 +118,7 @@ if (isset($_GET['api'])) {
         case 'test':
             $tp = $in['provider'] ?? '';
             if (!isset(API_KEYS[$tp])) { http_response_code(422); exit('{"error":"unknown provider"}'); }
-            echo json_encode(test_provider($tp)); break;
+            echo json_encode(test_provider($tp, isset($in['model']) && is_string($in['model']) ? $in['model'] : null)); break;
         case 'package':
             $name = trim(preg_replace('/[^a-z0-9_-]+/i', '-', (string)($in['name'] ?? '')), '-') ?: 'ai-lab-site';
             $files = []; $total = 0;
@@ -245,32 +255,35 @@ kbd{font:11px var(--mono);padding:1px 6px;border:1px solid var(--line);border-bo
 .keys .kr{flex-wrap:wrap}.keys .kst{flex:1 0 100%;padding-left:92px;font:11px var(--mono);color:var(--mut);min-height:0}.keys .kst:empty{display:none}.keys .kst.ok{color:var(--ok)}.keys .kst.dirty{color:var(--warn)}
 .acct{margin-bottom:12px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bar)}.acct .ah{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.acct .ah label{flex:1 0 100%;font:600 12px var(--mono);color:var(--ink)}.acct .ah label i{color:var(--blue)}.acct .ah select{flex:1;min-width:0;width:auto}
 .acct .anew{display:flex;gap:6px;margin-top:8px}.acct .anew[hidden]{display:none}.acct .anew input{flex:1;min-width:0}.acct .note{margin:8px 0 0;font-size:11.5px}
-.keys .ksw{flex:1 0 100%;display:flex;gap:6px;align-items:center;padding-left:92px}.keys .ksw[hidden]{display:none}.keys .ksw>i{color:var(--mut);font-size:13px}.keys .ksw select{flex:1;min-width:0;width:auto;padding:5px 30px 5px 32px;font-size:12px;text-overflow:ellipsis}
+.keys .ksw{flex:1 0 100%;display:flex;gap:6px;align-items:center;padding-left:92px;min-width:0}.keys .ksw[hidden]{display:none}.keys .ksw>i{color:var(--mut);font-size:13px}.keys .ksw select{flex:1;min-width:0;width:auto;max-width:100%;padding:5px 30px 5px 32px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:560px){.keys .ksw{padding-left:0}}
 /* API keys panel polish */
 .keys{gap:10px}
-.keys .kr{padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);transition:border-color .15s,background .15s}
+.keys .kr{padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);transition:border-color .15s,background .15s;min-width:0;overflow:hidden}
 .keys .kr:hover{border-color:color-mix(in srgb,var(--blue) 45%,var(--line))}
 .keys .kr.has{border-left:3px solid var(--ok)}
 .keys .kr>span.kl{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:104px;font:600 12px var(--mono);color:var(--ink)}
 .keys .kl .pi{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:var(--soft);color:var(--blue);font-size:13px;margin-bottom:1px}
-.kin,.sel{position:relative;flex:1;min-width:0;display:flex;align-items:center}
-.kin>i,.sel>i.lead{position:absolute;left:10px;color:var(--mut);font-size:14px;pointer-events:none;transition:color .15s}
-.kin>input,.sel>select{width:100%;padding-left:32px}
+.kin,.sel{position:relative;flex:1;min-width:0;display:flex;align-items:center;overflow:hidden}
+.kin>i,.sel>i.lead{position:absolute;left:10px;color:var(--mut);font-size:14px;pointer-events:none;transition:color .15s;z-index:1}
+.kin>input,.sel>select{width:100%;min-width:0;padding-left:32px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kr.has .kin>i{color:var(--ok)}.kr.dirty .kin>i{color:var(--warn)}.kin:focus-within>i,.sel:focus-within>i.lead{color:var(--blue)}
 .keys .kr input.kshown::placeholder{color:var(--ink);opacity:.85;letter-spacing:.6px}
 .sel>select{appearance:none;-webkit-appearance:none;padding-right:30px;cursor:pointer}
-.sel>i.chev{position:absolute;right:10px;color:var(--mut);font-size:12px;pointer-events:none}
-.keys .kst{display:flex;align-items:center;gap:6px;padding-left:112px;font:11.5px var(--mono)}
-.keys .kst i{font-size:12px}
+.sel>i.chev{position:absolute;right:10px;color:var(--mut);font-size:12px;pointer-events:none;z-index:1}
+.keys .kst{display:flex;align-items:center;gap:6px;padding-left:112px;font:11.5px var(--mono);min-width:0;overflow:hidden}
+.keys .kst i{font-size:12px;flex:none}
+.keys .kst span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .keys .ksw{padding-left:112px}
-.keys .ksw .sel{flex:1}
-.keys .ksw .swl{font:600 11px var(--mono);color:var(--mut);white-space:nowrap}
-.acct .ah .sel{flex:1}
-.acct .ah .sel>select{font-weight:600}
-.acct{border-radius:10px}
+.keys .ksw .sel{flex:1;min-width:0}
+.keys .kmw{flex:1 0 100%;display:flex;gap:6px;align-items:center;padding-left:112px;min-width:0}.keys .kmw[hidden]{display:none}.keys .kmw .swl{font:600 11px var(--mono);color:var(--mut);white-space:nowrap;flex:none}.keys .kmw .sel{flex:1;min-width:0}.keys .kmw select{flex:1;min-width:0;width:auto;max-width:100%;padding:5px 30px 5px 32px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.keys .kmw .kmc{flex:1;min-width:0;height:34px;font-size:12px}.keys .kmw .kmc[hidden]{display:none}.aih .mpick{font:600 11px var(--mono)}
+@media(max-width:560px){.keys .kmw{padding-left:0;flex-wrap:wrap}}
+.keys .ksw .swl{font:600 11px var(--mono);color:var(--mut);white-space:nowrap;flex:none}
+.acct .ah .sel{flex:1;min-width:0;overflow:hidden}
+.acct .ah .sel>select{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct{border-radius:10px;min-width:0;overflow:hidden}
 .acct .ah label{display:flex;align-items:center;gap:6px}
-.note b{color:var(--ink)}
+.note b{color:var(--ink);word-break:break-all}
 @media(max-width:560px){.keys .kst,.keys .ksw{padding-left:0}.keys .ksw{flex-wrap:wrap}.keys .kr>span.kl{flex-direction:row;align-items:center;gap:8px}}
 
 .dbar{position:sticky;top:-14px;z-index:6;display:flex;align-items:center;gap:8px;margin:-14px -14px 12px;padding:10px 12px;background:var(--bg);border-bottom:1px solid var(--line)}
@@ -407,7 +420,21 @@ body.sidecol .ci.more::before{content:"C+";}}
 .ard{display:none;margin:0 0 8px 16px;padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font:11.5px/1.5 var(--mono);color:var(--mut);word-break:break-word}.ar.open .ard{display:block}.ard div{display:flex;gap:10px}.ard span{flex:none;width:68px;color:var(--ink)}
 .sre{font:11px var(--mono);color:var(--err);padding:0 0 6px 24px;word-break:break-word}
 .uf{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.uf span{font:11px var(--mono);padding:2px 8px;border-radius:99px;background:#0003}
-.m.a{align-self:stretch}.tx{white-space:pre-wrap;margin-top:6px}
+.m.a{align-self:stretch}.tx{margin-top:8px;line-height:1.68;font-size:14.5px;color:var(--ink)}
+.tx p{margin:0 0 .85em}.tx p:last-child{margin-bottom:0}
+.tx ul,.tx ol{margin:.55em 0 .85em;padding-left:1.35em}.tx li{margin:.28em 0;padding-left:.15em}
+.tx strong{font-weight:600}
+.tx code.ic{font:12.5px var(--mono);padding:1px 6px;border-radius:5px;background:color-mix(in srgb,var(--ink) 8%,var(--bar));border:1px solid var(--line)}
+.tx .cb{position:relative;margin:12px 0;border-radius:10px;border:1px solid var(--line);overflow:hidden;background:#0d1117;color:#e6edf3}
+.tx .cb pre{margin:0;padding:12px 14px;overflow:auto;font:12.5px/1.55 var(--mono);white-space:pre;tab-size:2;color:inherit;background:transparent;border:0;max-height:360px}
+.tx .cb .cbtn{position:absolute;top:8px;right:8px;z-index:1;display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:6px;border:1px solid #30363d;background:#21262d;color:#e6edf3;font:600 11px var(--mono);cursor:pointer;opacity:.85}
+.tx .cb .cbtn:hover{opacity:1;border-color:#8b949e}
+:root[data-theme=light] .tx .cb{background:#0d1117;color:#e6edf3}
+:root[data-theme=light] .tx .cb .cbtn{background:#21262d;color:#e6edf3;border-color:#30363d}
+@media(prefers-color-scheme:light){:root[data-theme=auto] .tx .cb{background:#0d1117;color:#e6edf3}:root[data-theme=auto] .tx .cb .cbtn{background:#21262d;color:#e6edf3;border-color:#30363d}}
+:root[data-theme=dark] .tx .cb{background:#f6f8fa;color:#1f2328;border-color:#d0d7de}
+:root[data-theme=dark] .tx .cb .cbtn{background:#fff;color:#1f2328;border-color:#d0d7de}
+@media(prefers-color-scheme:dark){:root[data-theme=auto] .tx .cb{background:#f6f8fa;color:#1f2328;border-color:#d0d7de}:root[data-theme=auto] .tx .cb .cbtn{background:#fff;color:#1f2328;border-color:#d0d7de}}
 .an{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.an small{margin-left:auto;color:var(--mut);font:11.5px var(--mono)}
 .k{font:700 11px var(--mono);padding:2px 8px;border-radius:99px;border:1px solid currentColor}.k-build{color:var(--fe)}.k-refine{color:var(--be)}.k-question{color:var(--se)}.k-direct{color:var(--warn)}
 .sp{width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
@@ -556,7 +583,7 @@ body.showside .scrim{opacity:1;visibility:visible;transition-delay:0s}}
 <div class="card" data-tab="guide"><h2>Setup guide</h2><p class="note">Start with a free one: Groq takes about a minute and needs no card, and it is the default failover for every other agent. Models marked free have a free tier; Claude, ChatGPT, Grok and Codex need paid API credit.</p><div id="guide"></div></div></dialog>
 
 <script>
-const STACKS=<?= json_encode(stacks()) ?>;const TG=<?= json_encode(targets()) ?>;const CSRF=<?= json_encode($_SESSION['csrf']) ?>;const DEMO=false;let KS=<?= json_encode(key_state()) ?>;let HAS=KS.has;
+const STACKS=<?= json_encode(stacks()) ?>;const TG=<?= json_encode(targets()) ?>;const CSRF=<?= json_encode($_SESSION['csrf']) ?>;const DEMO=false;let KS=<?= json_encode(key_state()) ?>;let HAS=KS.has;const MC=<?= json_encode(MODEL_CATALOG) ?>,MDEF=<?= json_encode(MODELS) ?>;
 const $=id=>document.getElementById(id);
 const NAMES={groq:'Groq',github:'GitHub Models',openrouter:'OpenRouter',cerebras:'Cerebras',mistral:'Mistral',ollama:'Ollama (local)',gemini:'Gemini',grok:'Grok',claude:'Claude',openai:'ChatGPT',codex:'Codex'};
 const STK=id=>id==='auto'?{label:'Auto: best fit for my request',run:['Follow the setup notes in docs/BACKEND.md for the stack the agents chose.'],fe:'frontend/index.html',be:'backend'}:(STACKS[id]||STACKS['php-mysql']||{label:id,run:[],fe:'public/index.html',be:'api'});
@@ -578,12 +605,20 @@ function saveTarget(){drawTarget();$('tbtn').title='Build target: '+$('lang').se
  $('lang').onchange=()=>{fillStacks();fillServers();saveTarget()};$('stack').onchange=saveTarget;$('srv').onchange=saveTarget;
  document.querySelectorAll('#envseg button').forEach(b=>b.onclick=()=>{envMode=b.dataset.m;fillServers();saveTarget()})})();
 const FREE={groq:1,github:1,openrouter:1,cerebras:1,mistral:1,ollama:1,gemini:1};const NOKEY={ollama:1};
+/* Model choice per AI: shown instead of the "free" badge once a key is saved (or for no-key AIs such as Ollama) */
+const ready=p=>!!(HAS[p]||NOKEY[p]);
+const curModel=p=>(KS.models&&KS.models[p])||MDEF[p]||'';
+const mLabel=(p,id)=>{const m=(MC[p]||[]).find(x=>x[0]===id);return m?m[1]:id};
+function modelOpts(p){const cur=curModel(p),L=MC[p]||[],inCat=L.some(x=>x[0]===cur);
+  return L.map(x=>`<option value="${esc(x[0])}"${x[0]===cur?' selected':''}>${esc(x[1])}${x[2]?' · free':''}</option>`).join('')+(inCat||!cur?'':`<option value="${esc(cur)}" selected>${esc(cur)} (custom)</option>`)+'<option value="__custom">Custom model id…</option>'}
+const MLS=(()=>{try{return JSON.parse(localStorage.getItem('tri_models')||'{}')||{}}catch(e){return {}}})();
+const mSaveLS=()=>{try{localStorage.setItem('tri_models',JSON.stringify(MLS))}catch(e){}};
 /* AI models: switch each AI on or off and choose which functions it may do */
 const ROLES=[['fe','Frontend','builds the page'],['be','Backend','backend plan and schema'],['se','Security','security review'],['an','Analyzer','reads each message first'],['cr','Creative','director, SVG logos, writer'],['fb','Failover','backup when another AI fails']];
 const RSEL={fe:'fe',be:'bp',se:'sp',an:'an',cr:'cr',fb:'fb'},PREF=['openai','gemini','claude','grok','codex','groq','github','openrouter','cerebras','mistral','ollama'],DEFSEL={be:'claude',se:'claude',an:'claude',cr:'claude',fb:'groq'};
 let AI={};try{AI=JSON.parse(localStorage.getItem('tri_ai')||'{}')||{}}catch(e){}AI.on=AI.on||{};AI.roles=AI.roles||{};AI.sel=AI.sel||{};
 const aiSave=()=>{try{localStorage.setItem('tri_ai',JSON.stringify(AI))}catch(e){}};
-const aiOn=p=>AI.on[p]!==false,aiRole=(p,r)=>aiOn(p)&&!(AI.roles[p]&&AI.roles[p][r]===false),capable=r=>PREF.filter(p=>NAMES[p]&&aiRole(p,r)),optTx=p=>NAMES[p]+(FREE[p]?' (free)':'');
+const aiOn=p=>AI.on[p]!==false,aiRole=(p,r)=>aiOn(p)&&!(AI.roles[p]&&AI.roles[p][r]===false),capable=r=>PREF.filter(p=>NAMES[p]&&aiRole(p,r)),optTx=p=>NAMES[p]+(ready(p)&&curModel(p)?' · '+mLabel(p,curModel(p)):FREE[p]?' (free)':'');
 function fillRoles(){
   const none='<option value="" selected disabled>No AI assigned</option>';
   ROLES.forEach(([r])=>{const el=$(RSEL[r]),L=capable(r);let h,keep=AI.sel[r]!==undefined?AI.sel[r]:(DEFSEL[r]||'both');
@@ -597,7 +632,7 @@ function fillRoles(){
   const vd=$('vdp'),vv=vd.value;vd.innerHTML=(aiOn('gemini')?'<option value="veo">Veo (Gemini key)</option>':'')+'<option value="storyboard">Storyboard only (free)</option>';vd.value=[...vd.options].some(o=>o.value===vv)?vv:vd.options[0].value;
   $('outage').innerHTML='<option value="none">Off</option>'+PREF.filter(aiOn).map(p=>`<option value="${p}">Fail ${NAMES[p]}</option>`).join('')}
 function drawAI(){
-  $('aimod').innerHTML=PREF.map(p=>{const on=aiOn(p);return `<div class="aim${on?'':' off'}"><div class="aih"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="ao_${p}" data-ao="${p}" ${on?'checked':''}><label class="form-check-label" for="ao_${p}">${NAMES[p]}</label></div>${FREE[p]?'<small class="free">free</small>':''}<span class="ks">${NOKEY[p]?'no key needed':(HAS[p]?'key saved':'no key yet')}</span><i class="dot ${HAS[p]||NOKEY[p]?'on':''}"></i></div><div class="air">${ROLES.map(([k,l,t])=>`<button type="button" class="rc${aiRole(p,k)?' on':''}" data-ar="${p}:${k}" title="${l}: ${t}" aria-pressed="${aiRole(p,k)}" ${on?'':'disabled'}>${l}</button>`).join('')}</div></div>`}).join('');
+  $('aimod').innerHTML=PREF.map(p=>{const on=aiOn(p);return `<div class="aim${on?'':' off'}"><div class="aih"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="ao_${p}" data-ao="${p}" ${on?'checked':''}><label class="form-check-label" for="ao_${p}">${NAMES[p]}</label></div>${ready(p)&&(MC[p]||[]).length?`<select class="form-select form-select-sm mpick" style="width:auto;max-width:170px" data-am="${p}" aria-label="Model for ${NAMES[p]}" ${on?'':'disabled'}>${modelOpts(p)}</select>`:FREE[p]?'<small class="free">free</small>':''}<span class="ks">${NOKEY[p]?'no key needed':(HAS[p]?'key saved':'no key yet')}</span><i class="dot ${HAS[p]||NOKEY[p]?'on':''}"></i></div><div class="air">${ROLES.map(([k,l,t])=>`<button type="button" class="rc${aiRole(p,k)?' on':''}" data-ar="${p}:${k}" title="${l}: ${t}" aria-pressed="${aiRole(p,k)}" ${on?'':'disabled'}>${l}</button>`).join('')}</div></div>`}).join('');
   const miss=ROLES.filter(([r])=>r!=='fb'&&!capable(r)).map(x=>x[1]);const w=$('aiwarn');w.hidden=!miss.length;w.textContent=miss.length?'No AI is assigned to: '+miss.join(', ')+'. Messages that need it will stop with a message until you turn one on.':''}
 function aiApply(){fillRoles();drawAI()}
 $('aimod').addEventListener('change',e=>{const t=e.target.closest('[data-ao]');if(!t)return;AI.on[t.dataset.ao]=t.checked;aiSave();aiApply()});
@@ -616,10 +651,10 @@ async function api(a,body){
 }
 const PICON={groq:'lightning-charge',github:'github',openrouter:'diagram-3',cerebras:'cpu',mistral:'wind',ollama:'pc-display',gemini:'stars',grok:'twitter-x',claude:'asterisk',openai:'chat-dots',codex:'code-slash'};
 const SHOW={},FULL={};let SHOWMAIL=false;
-function maskName(n){n=String(n||'');const at=n.indexOf('@'),loc=at>0?n.slice(0,at):n,dom=at>0?n.slice(at):'';if(loc.length<2)return n;const k=Math.ceil(loc.length/2);return loc.slice(0,k)+'•'.repeat(loc.length-k)+dom}
+function maskName(n){n=String(n||'');const at=n.indexOf('@'),loc=at>0?n.slice(0,at):n,dom=at>0?n.slice(at):'';if(loc.length<2)return n;const k=Math.min(6,Math.ceil(loc.length/2));let m=loc.slice(0,k)+'•'.repeat(Math.min(4,loc.length-k))+dom;if(m.length>22){const shortDom=dom.length>10?dom.slice(0,8)+'…':dom;m=loc.slice(0,4)+'•••'+shortDom}return m}
 function acctLabel(id){const n=acctName(id);return SHOWMAIL?n:maskName(n)}
 const SRCL={session:'Saved in this session',config:'From config.php',env:'From the environment',alias:'Reusing your ChatGPT key'};
-function applyKS(r){KS=r;HAS=r.has;drawAcct()}
+function applyKS(r){KS=r;HAS=r.has;drawAcct();if(typeof relabel==='function')relabel()}
 function rowKey(p){
   const has=!!HAS[p],src=(KS.src||{})[p]||'',hint=(KS.hint||{})[p]||'',show=!!SHOW[p],e=$('k_'+p);
   if(!e)return;const typed=e.value.trim()!=='';
@@ -634,13 +669,13 @@ function rowKey(p){
   rm.hidden=src!=='acct';
   const pk=(KS.pick||{})[p]||'',AK=(KS.accts||[]).filter(a=>a.has&&a.has[p]),sw=r.querySelector('.ksw');
   if(sw){sw.hidden=AK.length<2;const un=KS.uni||'',se=sw.querySelector('select');
-    se.innerHTML='<option value="">Universal account'+(un?' · '+esc(acctLabel(un))+(AK.some(a=>a.id===un)?'':' (no key for this AI)'):'')+'</option>'+AK.map(a=>`<option value="${a.id}">${esc(SHOWMAIL?a.name:maskName(a.name))} · ${a.hint[p]||''}</option>`).join('');se.value=AK.some(a=>a.id===pk)?pk:''}
+    se.innerHTML='<option value="">Universal account'+(un?' · '+esc(acctLabel(un))+(AK.some(a=>a.id===un)?'':' (no key)'):'')+'</option>'+AK.map(a=>`<option value="${a.id}">${esc(SHOWMAIL?a.name:maskName(a.name))} · ${a.hint[p]||''}</option>`).join('');se.value=AK.some(a=>a.id===pk)?pk:''}
   const sI=(ic,t)=>'<i class="bi bi-'+ic+'"></i><span>'+esc(t)+'</span>';
   st.innerHTML=typed?sI('exclamation-circle','Not saved yet. Press the disk icon or Enter.'):has?(src==='acct'?sI(pk?'arrow-left-right':'check-circle-fill','Using the key of '+acctLabel((KS.use||{})[p])+(pk?' (changed for this AI only)':'')):sI('check-circle-fill',SRCL[src]||'Saved')):'';
   st.className='kst'+(typed?' dirty':has?' ok':'');
   r.classList.toggle('has',has);r.classList.toggle('dirty',typed);
-  r.querySelector('.dot').classList.toggle('on',has)}
-function drawKeys(){$('keys').innerHTML=Object.keys(NAMES).map(p=>`<div class="kr" id="kr_${p}"><span class="kl"><span class="pi"><i class="bi bi-${PICON[p]||'key'}"></i></span><span>${NAMES[p]}</span>${FREE[p]?'<small>free</small>':''}</span>${NOKEY[p]?'<div class="kin"><i class="bi bi-check2-circle"></i><input type="text" disabled placeholder="No key needed, runs on your machine"></div><i class="dot on"></i>':`<div class="kin"><i class="bi bi-key"></i><input type="password" id="k_${p}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your ${NAMES[p]} API key"></div><button type="button" class="kb" data-kv="${p}" title="Show or hide this key"><i class="bi bi-eye"></i></button><button type="button" class="kb" data-ks="${p}" aria-label="Save ${NAMES[p]} key" title="Save only this key"><i class="bi bi-floppy"></i></button><button type="button" class="kb del" data-kr="${p}" aria-label="Remove saved ${NAMES[p]} key" title="Remove the saved key" hidden><i class="bi bi-trash"></i></button><i class="dot"></i><div class="ksw" hidden><span class="swl"><i class="bi bi-arrow-left-right"></i> Use key from</span><div class="sel"><i class="bi bi-person lead"></i><select data-kp="${p}" aria-label="Account used for ${NAMES[p]}"></select><i class="bi bi-chevron-down chev"></i></div></div><div class="kst" aria-live="polite"></div>`}</div>`).join('');
+  r.querySelector('.dot').classList.toggle('on',has);drawModel(p)}
+function drawKeys(){$('keys').innerHTML=Object.keys(NAMES).map(p=>`<div class="kr" id="kr_${p}"><span class="kl"><span class="pi"><i class="bi bi-${PICON[p]||'key'}"></i></span><span>${NAMES[p]}</span>${FREE[p]?'<small class="kfree">free</small>':''}</span>${NOKEY[p]?'<div class="kin"><i class="bi bi-check2-circle"></i><input type="text" disabled placeholder="No key needed, runs on your machine"></div><i class="dot on"></i>':`<div class="kin"><i class="bi bi-key"></i><input type="password" id="k_${p}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your ${NAMES[p]} API key"></div><button type="button" class="kb" data-kv="${p}" title="Show or hide this key"><i class="bi bi-eye"></i></button><button type="button" class="kb" data-ks="${p}" aria-label="Save ${NAMES[p]} key" title="Save only this key"><i class="bi bi-floppy"></i></button><button type="button" class="kb del" data-kr="${p}" aria-label="Remove saved ${NAMES[p]} key" title="Remove the saved key" hidden><i class="bi bi-trash"></i></button><i class="dot"></i><div class="ksw" hidden><span class="swl"><i class="bi bi-arrow-left-right"></i> Use key from</span><div class="sel"><i class="bi bi-person lead"></i><select data-kp="${p}" aria-label="Account used for ${NAMES[p]}"></select><i class="bi bi-chevron-down chev"></i></div></div><div class="kst" aria-live="polite"></div>`}<div class="kmw" hidden></div></div>`).join('');
   Object.keys(NAMES).forEach(p=>{if(!NOKEY[p])rowKey(p)});
   $('keynote').textContent=DEMO?'Demo mode: keys are not used or stored. Real calls run in the PHP build.':'Keys live in your PHP session only. Saved keys appear as a half-hidden preview. Eye: show or hide the full key. Disk: save the key you typed. Bin: remove the saved key.'}
 function acctName(id){const a=(KS.accts||[]).find(x=>x.id===id);return a?a.name:''}
@@ -687,12 +722,44 @@ $('keys').addEventListener('click',async e=>{
     catch(err){toast(err.message||'Could not remove the key')}d.disabled=false}});
 $('keys').addEventListener('input',e=>{if(e.target.id&&e.target.id.indexOf('k_')===0)rowKey(e.target.id.slice(2))});
 $('keys').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id&&e.target.id.indexOf('k_')===0){e.preventDefault();const b=$('kr_'+e.target.id.slice(2)).querySelector('[data-ks]');if(b)b.click()}});
+
+/* ---- Model picker: apply, test, sync ---- */
+function relabel(){Object.keys(RSEL).forEach(r=>{const el=$(RSEL[r]);if(!el)return;[...el.options].forEach(o=>{if(NAMES[o.value])o.textContent=optTx(o.value)+(r==='fe'?' only':'')})})}
+function drawModel(p){const r=$('kr_'+p);if(!r)return;const w=r.querySelector('.kmw'),fb=r.querySelector('.kfree'),ok=ready(p)&&(MC[p]||[]).length>0;
+  if(fb)fb.style.display=ok?'none':'';w.hidden=!ok;if(!ok)return;
+  const ci=w.querySelector('.kmc');if(ci&&!ci.hidden&&document.activeElement===ci)return;
+  const chg=curModel(p)!==(MDEF[p]||'');
+  w.innerHTML=`<span class="swl"><i class="bi bi-cpu"></i> Model</span><div class="sel"><i class="bi bi-stars lead"></i><select data-km="${p}" aria-label="Model for ${NAMES[p]}">${modelOpts(p)}</select><i class="bi bi-chevron-down chev"></i></div><input type="text" class="kmc" data-kc="${p}" placeholder="model id, then Enter" spellcheck="false" autocomplete="off" autocapitalize="off" hidden><button type="button" class="kb" data-kt="${p}" title="Test this model" aria-label="Test ${NAMES[p]} model"><i class="bi bi-activity"></i></button>${chg?`<button type="button" class="kb" data-kd="${p}" title="Back to the default model" aria-label="Reset ${NAMES[p]} model"><i class="bi bi-arrow-counterclockwise"></i></button>`:''}`}
+function refreshModels(p){if(p)drawModel(p);else Object.keys(NAMES).forEach(drawModel);drawAI();relabel()}
+async function setModel(p,m,quiet){
+  try{applyKS(await api('model',{provider:p,model:m}));if(m)MLS[p]=m;else delete MLS[p];mSaveLS();refreshModels(p);if(!quiet)toast(NAMES[p]+': '+(m?'now using '+mLabel(p,m):'back to the default model'))}
+  catch(e){toast(e.message||'Could not change the model');refreshModels(p)}}
+async function testModel(p,b){if(b)b.disabled=true;
+  try{const r=await api('test',{provider:p,model:curModel(p)});toast(r.ok?NAMES[p]+' · '+mLabel(p,r.model)+' works ('+r.ms+' ms)':NAMES[p]+': '+String(r.error||'test failed').slice(0,160))}
+  catch(e){toast(e.message||'Test failed')}if(b)b.disabled=false}
+$('keys').addEventListener('change',e=>{const s=e.target.closest('[data-km]');if(!s)return;const p=s.dataset.km;
+  if(s.value==='__custom'){const i=s.closest('.kmw').querySelector('.kmc');i.hidden=false;i.value=curModel(p);i.focus();i.select();return}
+  const i=s.closest('.kmw').querySelector('.kmc');if(i)i.hidden=true;setModel(p,s.value)});
+$('keys').addEventListener('keydown',e=>{const i=e.target.closest('[data-kc]');if(!i)return;const p=i.dataset.kc;
+  if(e.key==='Enter'){e.preventDefault();const v=i.value.trim();if(v)setModel(p,v)}
+  else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();i.hidden=true;drawModel(p)}});
+$('keys').addEventListener('click',e=>{const t=e.target.closest('[data-kt]'),d=e.target.closest('[data-kd]');
+  if(t&&!t.disabled)testModel(t.dataset.kt,t);else if(d)setModel(d.dataset.kd,'')});
+$('aimod').addEventListener('change',e=>{const s=e.target.closest('[data-am]');if(!s)return;const p=s.dataset.am;let v=s.value;
+  if(v==='__custom'){v=(prompt('Model id for '+NAMES[p]+':',curModel(p))||'').trim();if(!v){drawAI();return}}
+  setModel(p,v)});
+setTimeout(async()=>{   // re-apply models chosen earlier in this browser if the PHP session was lost
+  for(const p of Object.keys(MLS)){if(!NAMES[p]||!MLS[p])continue;const sv=(KS.custom||{})[p];
+    if(sv){MLS[p]=sv;continue}
+    try{applyKS(await api('model',{provider:p,model:MLS[p]}))}catch(e){delete MLS[p]}}
+  mSaveLS();refreshModels()},0);
 $('save').onclick=async()=>{const keys={};Object.keys(NAMES).forEach(p=>{const e=$('k_'+p);const v=e?e.value.trim():'';if(v)keys[p]=v});
   if(!Object.keys(keys).length){toast('Type a key first, or use the disk icon on one row');return}
   try{applyKS(await api('config',{keys}));Object.keys(keys).forEach(p=>{delete SHOW[p];delete FULL[p]})}catch(e){alert(e.message);return}drawKeys();drawAI();drawGuide();toast('Keys saved for '+acctLabel(KS.uni)+' ('+Object.keys(keys).length+')')};
 /* friendly messages: raw provider errors stay in the tooltip, the user sees what to do next */
 function friendlyErr(raw,agent){const e=String(raw||'');if(!e)return '';
-  if(/no api key/i.test(e))return 'No API key is set for this AI. Add one in Settings > API keys, or change the AI model.';
+  if(/no api key|no key set/i.test(e))return 'No API key is set for this AI. Add one in Settings > API keys, or change the AI model.';
+  if(/no credits remaining|insufficient.?quota|insufficient_quota|billing|add credits to continue/i.test(e))return 'This AI account has no credits left. Add billing credit at the provider, or switch to a free model (e.g. Groq) in Settings > Routing.';
   if(agent==='video'&&/404|not found|not supported|predictLongRunning|veo|billing|permission|403|quota|402|429|too long|taking too long|no video/i.test(e))return 'Your free AI model can\u2019t generate video. Please change the AI model (Settings > Routing > AI models) or add a paid Gemini key.';
   if(/FREE_LIMIT|free limit|HTTP 402|HTTP 429|rate.?limit|quota|exhausted|resource_exhausted/i.test(e))return 'The free AI model reached its limit. Wait about a minute and try again, or change the AI model.';
   if(/HTTP 40[13]|api key|unauthor|permission|invalid.*key/i.test(e))return 'This AI model didn\u2019t accept the API key. Check your key in Settings, or change the AI model.';
@@ -721,6 +788,54 @@ async function svgJpeg(svg,aspect,bgUrl){
   if(bg){const k=Math.max(W/bg.width,H/bg.height),dw=bg.width*k,dh=bg.height*k;x.drawImage(bg,(W-dw)/2,(H-dh)/2,dw,dh)}
   x.drawImage(si,0,0,W,H);return c.toDataURL('image/jpeg',.92)}
 function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+/* Render AI text: light markdown (paragraphs, lists, bold, inline code) + copyable terminal blocks. */
+function fmtTx(s){s=String(s??'');
+  // Protect fenced ``` ... ``` blocks (optional language tag)
+  s=s.replace(/```[\w+-]*\n?([\s\S]*?)```/g,(_,code)=>'\0CB\0'+code.replace(/\n$/, '')+'\0/CB\0');
+  // Shell-looking lines → code blocks
+  s=s.replace(/(^|\n)((?:[ \t]*(?:\$|#|>)\s+[^\n]+|(?:grep|seinfo|sesearch|semanage|ausearch|audit2allow|cat|ls|cd|sudo|chmod|chown|curl|wget|php|python|node|npm|git|docker|adb|fastboot)\b[^\n]+)(?:\n(?:[ \t]*(?:\$|#|>)\s+[^\n]+|(?:grep|seinfo|sesearch|semanage|ausearch|audit2allow)\b[^\n]+))*)/g,(m,pre,block)=>{
+    if(m.includes('\0CB\0'))return m;const t=block.trim();if(t.length<4||t.includes('\0'))return m;return pre+'\0CB\0'+t+'\0/CB\0'});
+  // Split into blocks on blank lines, then format each
+  const blocks=s.split(/\n{2,}/);
+  let html=blocks.map(block=>{
+    block=block.trim();if(!block)return '';
+    if(block.includes('\0CB\0')){
+      // Already a protected code block (or mixed) — escape and restore later
+      return '\0P\0'+block+'\0/P\0';
+    }
+    const lines=block.split('\n');
+    // Unordered list
+    if(lines.every(l=>/^\s*[-*•]\s+/.test(l)||l.trim()==='')){
+      const items=lines.filter(l=>l.trim()).map(l=>'<li>'+inlineMd(l.replace(/^\s*[-*•]\s+/,''))+'</li>').join('');
+      return '<ul>'+items+'</ul>';
+    }
+    // Ordered list
+    if(lines.every(l=>/^\s*\d+[.)]\s+/.test(l)||l.trim()==='')){
+      const items=lines.filter(l=>l.trim()).map(l=>'<li>'+inlineMd(l.replace(/^\s*\d+[.)]\s+/,''))+'</li>').join('');
+      return '<ol>'+items+'</ol>';
+    }
+    // Normal paragraph (preserve single newlines as <br>)
+    return '<p>'+inlineMd(lines.join('\n')).replace(/\n/g,'<br>')+'</p>';
+  }).join('');
+  // Restore protected paragraphs that contain code blocks
+  html=html.replace(/\0P\0([\s\S]*?)\0\/P\0/g,(_,raw)=>{
+    let out=esc(raw);
+    out=out.replace(/\0CB\0([\s\S]*?)\0\/CB\0/g,(_,code)=>'<div class="cb"><button type="button" class="cbtn" data-copy="1" title="Copy command"><i class="bi bi-clipboard"></i> Copy</button><pre>'+code+'</pre></div>');
+    out=out.replace(/`([^`\n]{1,120})`/g,'<code class="ic">$1</code>');
+    return out.replace(/\n/g,'<br>');
+  });
+  // Final pass for any remaining CB tokens at top level
+  html=html.replace(/\0CB\0([\s\S]*?)\0\/CB\0/g,(_,code)=>'<div class="cb"><button type="button" class="cbtn" data-copy="1" title="Copy command"><i class="bi bi-clipboard"></i> Copy</button><pre>'+esc(code)+'</pre></div>');
+  return html;
+}
+function inlineMd(t){
+  t=esc(t);
+  // **bold** or __bold__
+  t=t.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/__([^_]+)__/g,'<strong>$1</strong>');
+  // `inline code`
+  t=t.replace(/`([^`\n]{1,120})`/g,'<code class="ic">$1</code>');
+  return t;
+}
 
 /* ---- Usage monitor: live tokens, limits and estimated cost ---- */
 const USAFTER=/^(step|image|test|video_start)$/;
@@ -886,7 +1001,7 @@ function drawPipe(steps,running){
   $('pipe').innerHTML=steps.map((s,i)=>{
     const done=!running||s.output!==undefined;const used=s.used||s.p;
     const b=!s.output&&s.output!==''?'<span class="badge">waiting</span>':s.status==='error'?'<span class="badge err">error</span>':s.failover_used?'<span class="badge fo">Failover <i class="bi bi-arrow-right"></i> '+(NAMES[s.used]||s.used)+'</span>':'<span class="badge ok">OK</span>';
-    return `<button class="step a-${s.agent||s.a} ${i===sel?'sel':''} ${running&&s.output===undefined&&s.live?'run':''}" data-i="${i}"><span class="num">${IC[s.agent||s.a]}</span><span><b>${ROLE[s.agent||s.a]}</b><small>${NAMES[s.requested||s.p]}${s.failover_used?' <i class="bi bi-x-lg"></i> <i class="bi bi-arrow-right"></i> '+NAMES[s.used]:''}${s.ms?' · '+s.ms+' ms':''}</small></span>${b}</button>`}).join('');
+    return `<button class="step a-${s.agent||s.a} ${i===sel?'sel':''} ${running&&s.output===undefined&&s.live?'run':''}" data-i="${i}"><span class="num">${IC[s.agent||s.a]}</span><span><b>${ROLE[s.agent||s.a]}</b><small>${NAMES[s.requested||s.p]}${s.model&&!s.failover_used?' · '+esc(mLabel(s.requested||s.p,s.model)):''}${s.failover_used?' <i class="bi bi-x-lg"></i> <i class="bi bi-arrow-right"></i> '+NAMES[s.used]:''}${s.ms?' · '+s.ms+' ms':''}</small></span>${b}</button>`}).join('');
   document.querySelectorAll('.step').forEach(el=>el.onclick=()=>{sel=+el.dataset.i;if(last){drawPipe(last.steps);drawInsp()}});
 }
 let lastReq={};
@@ -904,7 +1019,7 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{tab=b.datase
 async function loadHist(){}
 
 const GUIDE={
- groq:{n:'Groq (free, failover)',u:'https://console.groq.com/keys',k:'GROQ_API_KEY',m:'llama-3.3-70b-versatile',s:['Sign up at console.groq.com with just an email. No credit card is needed.','Open API Keys, Create API Key and copy it.','Paste it in the Groq field in API configuration, or set <code>API_KEYS[\'groq\']</code> in <code>config.php</code>.','Leave <code>MODELS[\'groq\']</code> as is, or pick another model Groq lists.','Press Test connection. Groq is the default failover, so test it first.']},
+ groq:{n:'Groq (free, failover)',u:'https://console.groq.com/keys',k:'GROQ_API_KEY',m:'openai/gpt-oss-20b',s:['Sign up at console.groq.com with just an email. No credit card is needed.','Open API Keys, Create API Key and copy it.','Paste it in the Groq field in API configuration, or set <code>API_KEYS[\'groq\']</code> in <code>config.php</code>.','Leave <code>MODELS[\'groq\']</code> as is, or pick another free model Groq lists (e.g. <code>openai/gpt-oss-120b</code> or <code>qwen/qwen3.8-27b</code>). Older Llama names are enterprise-only.','Press Test connection. Groq is the default failover, so test it first.']},
  github:{n:'GitHub Models (free, Copilot-style)',u:'https://github.com/settings/personal-access-tokens',k:'GITHUB_TOKEN',m:'openai/gpt-4.1',s:['GitHub Copilot chat itself has no public API for other apps. GitHub Models is the free GitHub route to GPT-4.1, Llama, DeepSeek and more, using only your GitHub account.','Create a fine-grained personal access token and give it the <b>Models: read</b> permission.','Paste it in the GitHub Models field, or set <code>API_KEYS[\'github\']</code>.','Model names look like <code>publisher/model</code>, for example <code>openai/gpt-4.1</code>.','Press Test connection. Free use has rate limits.']},
  openrouter:{n:'OpenRouter (free models)',u:'https://openrouter.ai/keys',k:'OPENROUTER_API_KEY',m:'meta-llama/llama-3.3-70b-instruct:free',s:['Sign up at openrouter.ai (email or Google).','Open Keys, Create Key and copy it.','Paste it in the OpenRouter field, or set <code>API_KEYS[\'openrouter\']</code>.','Free models have names ending in <code>:free</code>. The free list changes, so check openrouter.ai/models.','Press Test connection. Free models have daily request limits.']},
  cerebras:{n:'Cerebras (free tier)',u:'https://cloud.cerebras.ai',k:'CEREBRAS_API_KEY',m:'gpt-oss-120b',s:['Create an account at cloud.cerebras.ai.','Open API Keys, create a key and copy it.','Paste it in the Cerebras field, or set <code>API_KEYS[\'cerebras\']</code>.','Set <code>MODELS[\'cerebras\']</code> to a model your dashboard lists.','Press Test connection.']},
@@ -917,7 +1032,7 @@ const GUIDE={
  gemini:{n:'Google Gemini (free tier)',u:'https://aistudio.google.com/apikey',k:'GEMINI_API_KEY',m:'gemini-2.5-flash',s:['Open Google AI Studio and sign in.','Choose Get API key, create a key and copy it. The free tier has rate limits, so keep retries low.','Paste it in the Gemini field, or set <code>API_KEYS[\'gemini\']</code>.','Set <code>MODELS[\'gemini\']</code> to a model AI Studio lists.','Press Test connection.']}};
 function drawGuide(){
   const xp=`<details class="g"><summary>0. XAMPP setup (do this once)</summary><div class="b"><ol><li>Copy <code>ai-lab</code> to <code>htdocs</code>, start Apache and MySQL in the XAMPP panel.</li><li>In phpMyAdmin, import <code>database.sql</code>.</li><li>Open <code>php.ini</code> (XAMPP panel, Apache, Config) and remove the leading <code>;</code> from <code>extension=curl</code>, <code>extension=openssl</code> and <code>extension=zip</code>. Restart Apache.</li><li>If a call fails with an SSL certificate error, download <code>cacert.pem</code> from curl.se and set <code>curl.cainfo="C:\\xampp\\php\\extras\\ssl\\cacert.pem"</code> in <code>php.ini</code>. Restart Apache.</li><li>Open <code>http://localhost/ai-lab/</code>.</li></ol></div></details>`;
-  $('guide').innerHTML=xp+mediaGuide()+['groq','github','openrouter','cerebras','mistral','ollama','gemini','grok','claude','openai','codex'].map((p,i)=>{const g=GUIDE[p];return `<details class="g"><summary>${i+1}. ${g.n}${FREE[p]?' <small class="free">FREE</small>':''} <i class="dot ${HAS[p]?'on':''}"></i></summary><div class="b"><p class="note">Get a key: <a href="${g.u}" target="_blank" rel="noopener">${g.u.replace('https://','')}</a> · env var <code>${g.k}</code> · example model <code>${g.m}</code></p><ol>${g.s.map(x=>'<li>'+x+'</li>').join('')}</ol><button class="tst" data-p="${p}">Test connection</button><span class="res" id="r_${p}"></span></div></details>`}).join('');
+  $('guide').innerHTML=xp+mediaGuide()+['groq','github','openrouter','cerebras','mistral','ollama','gemini','grok','claude','openai','codex'].map((p,i)=>{const g=GUIDE[p];return `<details class="g"><summary>${i+1}. ${g.n}${FREE[p]?' <small class="free">FREE</small>':''} <i class="dot ${HAS[p]?'on':''}"></i></summary><div class="b"><p class="note">Get a key: <a href="${g.u}" target="_blank" rel="noopener">${g.u.replace('https://','')}</a> · env var <code>${g.k}</code> · example model <code>${g.m}</code></p><ol>${g.s.map(x=>'<li>'+x+'</li>').join('')}</ol><p class="note">Model: pick it in Settings &gt; API keys (list under this AI), then press Test connection.</p><button class="tst" data-p="${p}">Test connection</button><span class="res" id="r_${p}"></span></div></details>`}).join('');
   document.querySelectorAll('.tst').forEach(b=>b.onclick=async()=>{const p=b.dataset.p,r=$('r_'+p);r.textContent='Testing…';try{const x=await api('test',{provider:p});r.style.color=x.ok?'var(--ok)':'var(--err)';r.textContent=x.ok?`Connected · ${x.model} · ${x.ms} ms`:'Failed: '+(x.error||'unknown error')}catch(e){r.style.color='var(--err)';r.textContent=e.message}})}
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2000)}
 const TH=['auto','light','dark'],TI={auto:'<i class="bi bi-circle-half"></i>',light:'<i class="bi bi-sun-fill"></i>',dark:'<i class="bi bi-moon-stars-fill"></i>'};let th='auto';try{th=localStorage.getItem('tri_theme')||'dark'}catch(e){}
@@ -1054,7 +1169,7 @@ function addReply(el,run){
 function drawMsg(m){const d=document.createElement('div');
   if(m.r==='u'){d.className='m u';d._m=m;d.innerHTML=esc(m.t)+(m.i&&m.i.length?'<div class="ui">'+m.i.map((u,k)=>'<img src="'+u+'" alt="Attached image '+(k+1)+'" data-zoom>').join('')+'</div>':m.ig?'<div class="uf"><span>'+m.ig+' image'+(m.ig>1?'s':'')+' removed to save space</span></div>':'')+(m.f&&m.f.length?'<div class="uf">'+m.f.map(n=>'<span><i class="bi bi-paperclip"></i> '+esc(n)+'</span>').join('')+'</div>':'')+(/^(Rebuild|Regenerate): /.test(m.t)?'':'<button type="button" class="ed" aria-label="Edit message and resend"><i class="bi bi-pencil"></i> Edit</button>');return d}
   d.className='m a';
-  if(m.k==='text'){d.innerHTML=anHtml(m.an)+'<div class="tx">'+esc(m.t)+'</div>';return d}
+  if(m.k==='text'){d.innerHTML=anHtml(m.an)+'<div class="tx">'+fmtTx(m.t)+'</div>';return d}
   if(m.k==='media'){fillMedia(d,m);return d}
   d.innerHTML=anHtml(m.an)+'<div class="st">'+stepsHtml(m.run.steps.map(s=>[s.agent,s.requested]),m.run.steps,-1)+'</div>';addReply(d,m.run);return d}
 function showRun(run){last=run;lastReq={prompt:run.prompt,stack:run.stack,lang:$('lang').value,server:$('srv').value,frontend:$('fe').value,outage:'none'};sel=0;
@@ -1076,7 +1191,7 @@ function shrink(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),i
 async function addImages(list){for(const f of list){if(pimg.length>=4){toast('Up to 4 images per message');break}
   if(f.size>12e6){toast((f.name||'Image')+' is over 12 MB');continue}
   try{pimg.push(await shrink(f))}catch(e){toast((f.name||'Image')+': could not read this image')}}drawFiles();syncBtn();$('prompt').focus()}
-function drawFiles(){$('fchips').innerHTML=IMGCHIPS()+cur.files.map((f,i)=>`<span class="fc" title="${esc(f.name)}"><i class="bi bi-paperclip"></i> ${esc(f.name)} <small>${f.text.length>999?(f.text.length/1000).toFixed(1)+'k':f.text.length} chars</small><button type="button" data-rm="${i}" aria-label="Remove ${esc(f.name)}"><i class="bi bi-x-lg"></i></button></span>`).join('')}
+function drawFiles(){const pending=cur&&cur.files?cur.files.filter(f=>pend.includes(f.name)):[];$('fchips').innerHTML=IMGCHIPS()+pending.map((f,i)=>`<span class="fc" title="${esc(f.name)}"><i class="bi bi-paperclip"></i> ${esc(f.name)} <small>${f.text.length>999?(f.text.length/1000).toFixed(1)+'k':f.text.length} chars</small><button type="button" data-rm="${esc(f.name)}" aria-label="Remove ${esc(f.name)}"><i class="bi bi-x-lg"></i></button></span>`).join('')}
 /* files */
 async function readZip(f){
   const buf=new Uint8Array(await f.arrayBuffer()),dv=new DataView(buf.buffer),dec=new TextDecoder('utf-8'),out=[],list=[];
@@ -1107,7 +1222,7 @@ function addRecs(recs){for(const r of recs){
   cur.files=cur.files.filter(x=>x.name!==r.name).concat({name:r.name,text:r.text});if(!pend.includes(r.name))pend.push(r.name)}touch();drawFiles()}
 function fileData(){let b=400000,o='';for(const f of cur.files){if(b<=0)break;const s=f.text.slice(0,b);b-=s.length;o+=`### ${f.name}\n${s}${s.length<f.text.length?'\n[truncated]':''}\n\n`}return o}
 function analystCtx(){let c='Category chosen by the user: '+cat+'\n'+(ACTIMG.length?'Images attached to this message: '+ACTIMG.length+'\n':'')+'Existing page: '+(lastHtml?'yes':'no')+'\nTarget stack: '+STK($('stack').value).label+'\nLanguage: '+$('lang').selectedOptions[0].text+'\nRun on: '+SRV($('srv').value).label+' ('+envMode+')\n';
-  if(cur.files.length){c+='Attached files:\n';let b=6000;cur.files.forEach(f=>{const s=f.text.slice(0,Math.min(1200,b));b-=s.length;c+=`- ${f.name} (${f.text.length} chars):\n${s}\n`})}
+  if(cur.files.length){c+='Attached files:\n';let b=28000;cur.files.forEach(f=>{const per=Math.min(8000,Math.max(2000,Math.floor(b/Math.max(1,cur.files.length))));const s=f.text.slice(0,Math.min(per,b));b-=s.length;c+=`- ${f.name} (${f.text.length} chars${s.length<f.text.length?', showing first '+s.length:''}):\n${s}\n\n`})}
   const rec=cur.msgs.slice(-7,-1).map(m=>(m.r==='u'?'User: ':'Assistant: ')+String(m.t||(m.an&&m.an.summary)||'built a page').slice(0,200));
   return rec.length?c+'\nRecent conversation:\n'+rec.join('\n'):c}
 /* sending */
@@ -1123,7 +1238,7 @@ function drawQueue(){$('qlist').innerHTML=queue.map((q,i)=>`<div class="qi"><i c
 async function guard(fn){if(busy)return;busy=true;stopped=false;paused=false;ctl=new AbortController();$('pause').hidden=false;pzUI();syncBtn();
   try{await fn()}catch(e){
     if(stopped||(e&&(e.name==='AbortError'||e.message==='STOP'))){const t='Stopped.';bub('a','<div class="tx">'+t+'</div>');cur.msgs.push({r:'a',k:'text',t});touch()}
-    else{const t='Something went wrong: '+e.message;bub('a','<div class="tx">'+esc(t)+'</div>');cur.msgs.push({r:'a',k:'text',t});touch()}}
+    else{const raw=String(e&&e.message||e||''),t=friendlyErr(raw)||('Something went wrong. '+(raw?raw.slice(0,160):'Please try again.'));const d=bub('a','<div class="tx" title="'+esc(raw.slice(0,300))+'">'+esc(t)+'</div>');cur.msgs.push({r:'a',k:'text',t});touch()}}
   busy=false;ctl=null;stopped=false;paused=false;resumeFn=null;$('pause').hidden=true;syncBtn();
   if(queue.length){const n=queue.shift();drawQueue();pend=n.f.slice();pimg=(n.i||[]).slice();drawFiles();setTimeout(()=>guard(()=>handle(n.t)),0)}else $('prompt').focus()}
 function send(){let t=$('prompt').value.trim();if(!t&&!pimg.length)return;if(!t)t='Use the attached image'+(pimg.length>1?'s':'')+'.';
@@ -1141,19 +1256,25 @@ function kindsIn(t){const l=t.toLowerCase();return KW.map(([k,re])=>[k,l.search(
 function taskList(text,ks,by){return ks.map(k=>({intent:k,summary:'Create the '+k+' from your request',brief:text+'\n\nCreate ONLY the '+k+' part of this request.',reply:'',by}))}
 const fb=(text,why)=>{
   const w=String(why||''),t=text.trim(),l=t.toLowerCase(),words=t.split(/\s+/).filter(Boolean).length;
-  const ks=kindsIn(t),base={brief:t,reply:'',fallback:true,by:w.slice(0,400)};
-  if(ks.length>1)return{...base,intent:ks[0],summary:'Analyzer unavailable, doing each part of your request: '+ks.join(' + '),tasks:taskList(t,ks,w.slice(0,90))};
-  if(ks.length)return{...base,intent:ks[0],summary:'Analyzer unavailable, using the '+ks[0]+' request as written'};
-  const build=/\b(website|web ?site|landing page|page|app|dashboard|form|login|shop|store|portfolio|blog|navbar|build|create|make|design|refine|change|add|fix|update)\b/.test(l)&&words>=4;
-  if(lastHtml&&build)return{...base,intent:'refine',summary:'Analyzer unavailable, applying your change directly'};
-  if(build)return{...base,intent:'build',summary:'Analyzer unavailable, building your request directly'};
-  return{...base,intent:'question',summary:'I could not read your message because no AI answered',
-    reply:'I could not read your message because the Analyzer AI did not answer'+(w?': '+w:'')+'. Nothing was built. Open Settings > API keys, add a key for the AI assigned as Analyzer (or turn on a free one such as Groq), press Test connection, then send it again. If you wanted a website, describe what it should do in a full sentence, or pick the Website category.'};
+  const tip=friendlyErr(w,'analyst')||'';
+  const ks=kindsIn(t),base={brief:t,reply:'',fallback:true,by:tip||w.slice(0,120)};
+  if(ks.length>1)return{...base,intent:ks[0],summary:'Analyzer unavailable — doing each part of your request: '+ks.join(' + '),tasks:taskList(t,ks,(tip||w).slice(0,90))};
+  if(ks.length)return{...base,intent:ks[0],summary:'Analyzer unavailable — using the '+ks[0]+' request as written'};
+  // Config / chat about AI Lab itself → treat as question, not a website refine
+  const aboutLab=/\b(grok|gemini|claude|openai|chatgpt|api key|api keys|model|models|routing|failover|settings|config\.php|provider|analyzer|readme|how (do|does|to)|what (is|are)|explain|read (this|the) file)\b/.test(l);
+  if(aboutLab)return{...base,intent:'question',summary:'Analyzer unavailable — answering from your message',reply:tip||('I could not fully analyze that, but it looks like a question about settings or files. Open Settings → API keys / Routing to change models, or rephrase your question.')};
+  const build=/\b(website|web ?site|landing page|page|app|dashboard|form|login|shop|store|portfolio|blog|navbar|build|create|make|design)\b/.test(l)&&words>=4;
+  const changePage=/\b(change|update|fix|refine|edit|modify)\b/.test(l)&&/\b(page|site|website|layout|section|colour|color|button|header|footer|style)\b/.test(l)&&words>=4;
+  if(lastHtml&&changePage)return{...base,intent:'refine',summary:'Analyzer unavailable — applying your change directly'};
+  if(build)return{...base,intent:'build',summary:'Analyzer unavailable — building your request directly'};
+  const help=tip||'The Analyzer AI did not answer.';
+  return{...base,intent:'question',summary:'Could not read your message',
+    reply:help+' Nothing was built. Open Settings → API keys, add a key for the Analyzer AI (or turn on a free one such as Groq), press Test connection, then send your message again. If you wanted a website, describe what it should do in a full sentence, or pick the Website category.'};
 };
 async function handle(text){const imgs=pimg.slice();pimg=[];ACTIMG=imgs;api.w=0;drawFiles();try{await handle0(text,imgs)}finally{ACTIMG=[]}}
 async function handle0(text,imgs){
   if(!cur.msgs.length)$('msgs').innerHTML='';
-  const um={r:'u',t:text,f:pend.slice(),i:imgs};pend=[];cur.msgs.push(um);if(cur.title==='New chat')cur.title=text.slice(0,44);
+  const um={r:'u',t:text,f:pend.slice(),i:imgs};pend=[];drawFiles();cur.msgs.push(um);if(cur.title==='New chat')cur.title=text.slice(0,44);
   $('msgs').appendChild(drawMsg(um));touch();scrollEnd();
   const ro=opts(),ael=bub('a','<div class="an"><span class="sp"></span><span>Analyzing your request…</span></div>');let an;
   if(CREATIVE.includes(cat)){const ks=kindsIn(text);if(ks.length>1&&ks.includes(cat)){await runTasks(ael,{intent:ks[0],summary:'',tasks:taskList(text,ks,'Category: '+cat)},text);return}
@@ -1164,7 +1285,17 @@ async function handle0(text,imgs){
     if(!an.tasks&&!an.fallback){const ks=kindsIn(text);if(ks.length>1&&CREATIVE.includes(an.intent)&&ks.includes(an.intent))an.tasks=taskList(text,ks,an.by)}}
   catch(e){an=fb(text,e.message)}
   if(stopped)return stoppedMsg(ael,null);
-  if(an.intent==='question'){const t=an.reply||an.summary;ael.innerHTML=anHtml(an)+'<div class="tx">'+esc(t)+'</div>';cur.msgs.push({r:'a',k:'text',t,an});touch();scrollEnd();return}
+  if(an.intent==='question'){
+    // Large attached files: run a deeper review pass with more of the file content (writer agent)
+    const big=cur.files.some(f=>f.text&&f.text.length>4000);
+    if(big&&ro.creative){ael.innerHTML=anHtml(an)+'<div class="st"></div>';
+      try{const data=fileData(),s=await api('step',{n:1,agent:'writer',kind:'other',provider:ro.creative,prompt:text+(an.reply?'\n\nFirst-pass notes from the Analyzer:\n'+an.reply:''),data,ctx:'The user attached file(s) and asked for analysis or review. Use the attached data. Be specific: quote relevant lines, name risky rules or patterns, and give concrete findings. If the file is truncated, say so.',...ro});
+        if(stopped)return stoppedMsg(ael,an);
+        const t=(s.status==='ok'&&s.output)?String(s.output).trim():(an.reply||an.summary);
+        ael.innerHTML=anHtml({...an,by:(an.by?an.by+' → ':'')+(NAMES[s.used]||ro.creative)+' · '+(s.ms||0)+' ms'})+'<div class="tx">'+fmtTx(t)+'</div>';
+        cur.msgs.push({r:'a',k:'text',t,an});touch();scrollEnd();return}
+      catch(e){/* fall through to analyzer-only reply */}}
+    const t=an.reply||an.summary;ael.innerHTML=anHtml(an)+'<div class="tx">'+fmtTx(t)+'</div>';cur.msgs.push({r:'a',k:'text',t,an});touch();scrollEnd();return}
   if(an.tasks&&an.tasks.length>1){await runTasks(ael,an,text);return}
   ael.innerHTML=anHtml(an)+'<div class="st"></div>';
   if(CREATIVE.includes(an.intent)){await runCreative(ael,an,text);return}
@@ -1196,7 +1327,7 @@ async function runPipeline(el,an,text,refine){
     const run={prompt:text,brief:an.brief,stack:ro.stack,run_id:rid,status:stt,failover_used:fo,steps:done};last=run;
     paint(-1);drawPipe(done);drawTl();sbar();drawInsp();pi=0;drawPkg();addReply(el,run);cur.msgs.push({r:'a',k:'run',an,run});touch();
     if(innerWidth<=900)toast('Preview ready: tap the preview button')
-  }catch(e){if(stopped)return stoppedMsg(el,an);const t='Something went wrong: '+e.message;el.innerHTML=anHtml(an)+'<div class="tx">'+esc(t)+'</div>';cur.msgs.push({r:'a',k:'text',t,an});touch()}}
+  }catch(e){if(stopped)return stoppedMsg(el,an);const raw=String(e&&e.message||e||''),t=friendlyErr(raw)||('Something went wrong. '+(raw?raw.slice(0,160):'Please try again.'));el.innerHTML=anHtml(an)+'<div class="tx" title="'+esc(raw.slice(0,300))+'">'+esc(t)+'</div>';cur.msgs.push({r:'a',k:'text',t,an});touch()}}
 function grow(){const p=$('prompt');p.style.height='auto';p.style.height=Math.min(p.scrollHeight,160)+'px'}
 /* ---- Creative studio: image, logo, banner, video and other written content ---- */
 const CREATIVE=['image','logo','banner','video','other'],ALLINT=['build','refine','question',...CREATIVE],ASP=['1:1','16:9','9:16','4:3','3:4','3:2','2:3','21:9'];
@@ -1308,6 +1439,7 @@ document.addEventListener('click',e=>{const h=e.target.closest('.alh');
     if(box){const set=new Set((box.dataset.rows||'').split(',').filter(Boolean));row.classList.contains('open')?set.add(row.dataset.k):set.delete(row.dataset.k);box.dataset.rows=[...set].join(',')}}});
 setInterval(()=>document.querySelectorAll('[data-t0]').forEach(n=>{n.textContent=Math.max(0,Math.round((Date.now()-n.dataset.t0)/1000))+' s'}),1000);
 document.addEventListener('click',e=>{
+  const cp=e.target.closest('[data-copy]');if(cp){const pre=cp.parentElement&&cp.parentElement.querySelector('pre');if(pre){copyText(pre.textContent);cp.innerHTML='<i class="bi bi-check2"></i> Copied';setTimeout(()=>{cp.innerHTML='<i class="bi bi-clipboard"></i> Copy'},1500)}return}
   const ed=e.target.closest('.m.u .ed');if(ed){startEdit(ed.closest('.m.u'));return}
   const ec=e.target.closest('.m.u .ec');if(ec){const d=ec.closest('.m.u');d.replaceWith(drawMsg(d._m));return}
   const es=e.target.closest('.m.u .es');if(es){editResend(es.closest('.m.u'));return}
@@ -1315,7 +1447,7 @@ document.addEventListener('click',e=>{
   const qe=e.target.closest('[data-qe]');if(qe){const q=queue.splice(+qe.dataset.qe,1)[0];if(q){$('prompt').value=q.t;pend=q.f.slice();pimg=(q.i||[]).slice();drawFiles();grow();syncBtn();$('prompt').focus()}drawQueue();return}
   const zi=e.target.closest('img[data-zoom]');if(zi){zoomImg(zi.src);return}
   const ri=e.target.closest('[data-ri]');if(ri){pimg.splice(+ri.dataset.ri,1);drawFiles();syncBtn();return}
-  const rm=e.target.closest('[data-rm]');if(rm){const f=cur.files.splice(+rm.dataset.rm,1)[0];if(f)pend=pend.filter(n=>n!==f.name);touch();drawFiles();return}
+  const rm=e.target.closest('[data-rm]');if(rm){const name=rm.dataset.rm;pend=pend.filter(n=>n!==name);cur.files=cur.files.filter(x=>x.name!==name);touch();drawFiles();return}
   const dc=e.target.closest('[data-del]');if(dc){const id=dc.dataset.del;
     if(dc.dataset.arm){convs=convs.filter(c=>c.id!==id);persist();if(cur.id===id)openConv(mk());else drawSide()}
     else{dc.dataset.arm='1';dc.textContent='Delete?';dc.classList.add('arm');setTimeout(()=>{dc.dataset.arm='';dc.innerHTML='<i class="bi bi-x-lg"></i>';dc.classList.remove('arm')},2500)}return}

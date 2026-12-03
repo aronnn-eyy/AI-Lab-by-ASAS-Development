@@ -83,10 +83,23 @@ function key_accounts(): array {
     }
     return $r;
 }
+// ---- Model choice: each AI can use a model picked in Settings (kept in the PHP session) instead of the MODELS default ----
+function model_clean($m): string {   // letters, digits and . _ - : / only (OpenRouter ids contain / and :)
+    $m = is_string($m) ? trim($m) : '';
+    return preg_match('#^[A-Za-z0-9][A-Za-z0-9._:/\-]{0,99}$#', $m) ? $m : '';
+}
+function model_of(string $p): string {
+    $c = model_clean($_SESSION['models'][$p] ?? '');
+    return $c !== '' ? $c : (string)(MODELS[$p] ?? '');
+}
+function model_state(): array {
+    $r = []; foreach (array_keys(PROVIDERS) as $p) $r[$p] = model_of($p); return $r;
+}
 function key_state(): array {
     $use = []; foreach (array_keys(PROVIDERS) as $p) $use[$p] = acct_of($p);
     return ['has' => key_status(), 'src' => key_sources(), 'hint' => key_hints(),
-            'accts' => key_accounts(), 'uni' => $_SESSION['uni'] ?? '', 'pick' => (object)($_SESSION['pick'] ?? []), 'use' => $use];
+            'accts' => key_accounts(), 'uni' => $_SESSION['uni'] ?? '', 'pick' => (object)($_SESSION['pick'] ?? []), 'use' => $use,
+            'models' => model_state(), 'custom' => (object)array_map(fn($m) => $m, array_filter($_SESSION['models'] ?? [], fn($m, $p) => isset(PROVIDERS[$p]) && model_clean($m) !== '', ARRAY_FILTER_USE_BOTH))];
 }
 function stacks(): array {
     static $s = null;
@@ -276,10 +289,10 @@ function call_with_images(string $p, string $sys, string $prompt, array $imgs, b
         $skipped = true; return call_provider($p, $sys, $prompt);
     }
 }
-function call_provider(string $p, string $system, string $prompt, array $imgs = []): string {
+function call_provider(string $p, string $system, string $prompt, array $imgs = [], ?string $model = null): string {
     $key = api_key($p);
     if ($key === '') throw new RuntimeException("No API key set for $p");
-    $m = MODELS[$p]; $c = PROVIDERS[$p];
+    $m = ($model !== null && model_clean($model) !== '') ? model_clean($model) : model_of($p); $c = PROVIDERS[$p];
     switch ($c['kind']) {
         case 'chat':
             $h = $c['headers'] ?? []; if (empty($c['nokey'])) $h[] = "Authorization: Bearer $key";
@@ -292,7 +305,7 @@ function call_provider(string $p, string $system, string $prompt, array $imgs = 
             foreach ($j['output'] ?? [] as $it) foreach ($it['content'] ?? [] as $part) if (($part['type'] ?? '') === 'output_text') $t .= $part['text'] ?? '';
             return $t;
         case 'gemini':
-            $j = post_json("https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent", ["x-goog-api-key: $key"], [
+            $j = post_json("https://generativelanguage.googleapis.com/v1beta/models/" . rawurlencode($m) . ":generateContent", ["x-goog-api-key: $key"], [
                 'system_instruction' => ['parts' => [['text' => $system]]],
                 'contents' => [['role' => 'user', 'parts' => array_merge([['text' => $prompt]], array_map(fn($i) => ['inline_data' => ['mime_type' => $i[0], 'data' => $i[1]]], $imgs))]]], $p);
             return $j['candidates'][0]['content']['parts'][0]['text'] ?? '';
@@ -317,12 +330,12 @@ function run_agent(int $n, string $agent, string $provider, string $system, stri
         $failover = true; $used = $fbp; $error .= " | retried on $fbp";
         try { $out = call_with_images($fbp, $system, $prompt, $o['images'] ?? [], $skipped); } catch (Throwable $e2) { $error .= " | $fbp failed: " . $e2->getMessage(); }
     }
-    return ['images_skipped' => $skipped, 'step' => $n, 'agent' => $agent, 'requested' => $provider, 'used' => $used, 'failover_used' => $failover,
+    return ['images_skipped' => $skipped, 'step' => $n, 'agent' => $agent, 'requested' => $provider, 'used' => $used, 'model' => model_of($used), 'failover_used' => $failover,
             'status' => $out === '' ? 'error' : 'ok', 'ms' => (int)((microtime(true) - $t) * 1000), 'error' => $error, 'output' => $out];
 }
-function test_provider(string $p): array {
-    $t = microtime(true); $base = ['model' => MODELS[$p]];
-    try { $r = call_provider($p, 'Reply with the single word OK.', 'ping'); return $base + ['ok' => true, 'ms' => (int)((microtime(true) - $t) * 1000), 'reply' => substr(trim($r), 0, 40)]; }
+function test_provider(string $p, ?string $model = null): array {
+    $t = microtime(true); $m = ($model !== null && model_clean($model) !== '') ? model_clean($model) : model_of($p); $base = ['model' => $m];
+    try { $r = call_provider($p, 'Reply with the single word OK.', 'ping', [], $m); return $base + ['ok' => true, 'ms' => (int)((microtime(true) - $t) * 1000), 'reply' => substr(trim($r), 0, 40)]; }
     catch (Throwable $e) { return $base + ['ok' => false, 'ms' => (int)((microtime(true) - $t) * 1000), 'error' => $e->getMessage()]; }
 }
 function extract_html(string $s): string {
@@ -363,7 +376,14 @@ function history(): array {
 function agent_spec(string $agent, string $stack, string $prompt, string $ctx, string $ctx2, string $variant, string $server = 'xampp', string $lang = 'auto', string $kind = ''): array {
     $cr = creative_spec($agent, $kind, $prompt, $ctx);
     if ($cr) return $cr;
-    if ($agent === 'analyst') return ['You are the Request Analyst for a web building studio. Work out what the user wants. Reply with ONLY one JSON object, no markdown: {"intent":"build|refine|question|image|logo|banner|video|other","summary":"one sentence restating the request","brief":"for build or refine: a complete, specific brief for the builders (features, fields, behaviour, style, and how to use any attached data); empty for a question","reply":"for a question: a helpful, direct answer using the attached files if relevant; otherwise a one-line note on what will be built","tasks":[{"intent":"same values as intent","summary":"one sentence","brief":"complete brief for this one deliverable only"}]}. MULTIPLE REQUESTS: when the message asks for more than one deliverable (for example a logo and a banner, a website and a logo, an image and a caption), put EACH deliverable in tasks, in the order asked (maximum 4), every task with its own intent, summary and complete brief that covers only that deliverable, and set the top-level intent, summary and brief to the first task. When there is only one deliverable, set tasks to an empty array. Use refine only when a page already exists and the user asks to change it. Use question for anything that is not a request to build or change a page. When the user asks for a picture or illustration use image, for a logo use logo, for a banner or header graphic use banner, for a video or animation clip use video, and for written content (captions, slogans, scripts, names, plans, documents) use other; for those, brief is a complete description of what to create. If the context says the user chose the category website, only use build, refine or question.', "Context:\n" . substr($ctx, 0, 12000) . "\n\nUser message:\n" . $prompt];
+    if ($agent === 'analyst') return ['You are the Request Analyst for a web building studio called AI Lab. Work out what the user wants. Reply with ONLY one JSON object, no markdown: {"intent":"build|refine|question|image|logo|banner|video|other","summary":"one sentence restating the request","brief":"for build or refine: a complete, specific brief for the builders (features, fields, behaviour, style, and how to use any attached data); empty for a question","reply":"for a question: a helpful, direct answer using the attached files if relevant; otherwise a one-line note on what will be built","tasks":[{"intent":"same values as intent","summary":"one sentence","brief":"complete brief for this one deliverable only"}]}. MULTIPLE REQUESTS: when the message asks for more than one deliverable (for example a logo and a banner, a website and a logo, an image and a caption), put EACH deliverable in tasks, in the order asked (maximum 4), every task with its own intent, summary and complete brief that covers only that deliverable, and set the top-level intent, summary and brief to the first task. When there is only one deliverable, set tasks to an empty array.
+
+INTENT RULES (follow strictly):
+- question: the user is chatting, asking for information, reading or summarizing an attached file, asking how something works, or asking to change AI Lab itself (API keys, models, routing, Grok/Gemini/Claude settings, failover, config.php, providers). Answer in reply. Do NOT build or refine a website for these.
+- refine: ONLY when a page already exists in the live preview AND the user clearly asks to change that generated page (layout, colours, text, sections, features of the preview site). Not for AI Lab configuration.
+- build: the user wants a NEW website/page/app created from scratch.
+- image / logo / banner / video / other: media or written content requests as named.
+When unsure between question and refine, prefer question. Mentions of "model", "Grok", "API key", "settings", "routing", "README", "config", or "use X as the model" are almost always question, not refine or build. If the context says the user chose the category website, only use build, refine or question. When attached files are present and the user asks for review or analysis, put concrete findings in reply (quote relevant lines when possible).', "Context:\n" . substr($ctx, 0, 48000) . "\n\nUser message:\n" . $prompt];
     $fsys = 'You are the Frontend Agent. Return ONE self-contained HTML file (inline CSS and JS, no external resources) in a single ```html block, then 3 short bullet notes.' . front_hint($stack);
     if ($agent === 'frontend') {
         if ($variant === 'refine')  return [$fsys . ' Apply the requested change to the supplied page and return the FULL updated file.', "Change request: $prompt\n\nCurrent page:\n" . substr($ctx, 0, 12000)];

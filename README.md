@@ -50,6 +50,12 @@ API plans are billed separately from chat subscriptions, so add API credit first
 **Gemini.** Create key in AI Studio → paste → set `MODELS['gemini']` → Test. Free tier is rate limited, so use 0–1 retries.
 **Codex.** Uses your OpenAI key (leave the Codex field empty to reuse it) → set `MODELS['codex']` to a Codex model your account lists → Test.
 
+### Choosing the model per AI (Settings > API keys and AI models)
+- Once an AI has a key (or needs none, like Ollama), its **free** badge is replaced by a **Model** list: Claude (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5), ChatGPT, Codex, Grok, Gemini and every free AI (Groq, GitHub Models, OpenRouter, Cerebras, Mistral, Ollama) each have their own list, with the free ones marked.
+- Pick **Custom model id...** for any name not listed (letters, digits and `. _ - : /` only). The arrow button returns to the `MODELS` default in `config.php`; the pulse button tests the chosen model.
+- The same list appears on each row of the **AI models** tab. The choice is used by every agent, the failover, and Test connection, and is shown in the routing lists and run steps.
+- It is kept in the PHP session and in this browser (re-applied automatically if the session is lost). Add or edit the lists in `MODEL_CATALOG` in `config.php`.
+
 ## Stacks (what to build with)
 Open **Routing > Target stack** and pick the tools your website should be built with. The agents write the backend, the schema, the security review and the file layout for that stack, and the package gets a `docs/SETUP.md` with the exact commands.
 
