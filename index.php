@@ -101,6 +101,8 @@ if (isset($_GET['api'])) {
                     if ($code >= 400 || !is_array($dj)) throw new RuntimeException("HTTP $code");
                     $ex = ['at' => time(), 'label' => $dj['label'] ?? '', 'used' => $dj['usage'] ?? null, 'limit' => $dj['limit'] ?? null, 'left' => $dj['limit_remaining'] ?? null,
                            'free' => $dj['is_free_tier'] ?? null, 'daily' => $dj['usage_daily'] ?? null, 'weekly' => $dj['usage_weekly'] ?? null, 'monthly' => $dj['usage_monthly'] ?? null];
+                    try { [$c2, $b2] = http_get('https://openrouter.ai/api/v1/credits', ["Authorization: Bearer $k"], 30); $cj = json_decode($b2, true)['data'] ?? null;
+                          if ($c2 < 400 && is_array($cj)) { $ex['credits'] = $cj['total_credits'] ?? null; $ex['spent'] = $cj['total_usage'] ?? null; } } catch (Throwable $e) {}
                     usage_mutate(function (&$d) use ($ex) { $d['p']['openrouter'] = ($d['p']['openrouter'] ?? ['calls' => 0, 'ok' => 0, 'err' => 0, 'in' => 0, 'out' => 0, 'ms' => 0, 'days' => []]); $d['p']['openrouter']['extra'] = $ex; });
                 } catch (Throwable $e) { $ok = false; $msg = $e->getMessage(); }
             } else { $r = test_provider($pp); $ok = $r['ok']; $msg = $r['error'] ?? ''; }
@@ -166,7 +168,7 @@ if (isset($_GET['api'])) {
             [$sys, $pr] = agent_spec($ag, $stack, $ptxt, substr((string)($in['ctx'] ?? ''), 0, 30000), substr((string)($in['ctx2'] ?? ''), 0, 30000), $var, $opt['server'], $opt['lang'], (string)preg_replace('/[^a-z]/', '', (string)($in['kind'] ?? '')));
             session_write_close();   // release the session lock: Stop and queued messages never wait on a running call
             set_time_limit(200);
-            $st = run_agent(max(1, (int)($in['n'] ?? 1)), $ag, $pvd, $sys, $pr, ['retries' => $opt['retries'], 'fallback' => $opt['fallback'], 'outage' => $out, 'images' => $imgs]);
+            $st = run_agent(max(1, (int)($in['n'] ?? 1)), $ag, $pvd, $sys, $pr, ['retries' => $opt['retries'], 'fallback' => $opt['fallback'], 'outage' => $out, 'images' => $imgs, 'disabled' => $dis]);
             if ($ag === 'frontend') $st['html'] = extract_html($st['output']);
             if ($ag === 'vector') $st['svg'] = extract_svg($st['output']);
             pipeline_trace(isset($in['run_id']) ? (int)$in['run_id'] : null, $st);
@@ -326,9 +328,10 @@ kbd{font:11px var(--mono);padding:1px 6px;border:1px solid var(--line);border-bo
 .usbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.uslist{display:grid;gap:8px;margin-bottom:10px}.uslist .none{font:12px var(--mono);color:var(--mut);padding:10px;border:1px dashed var(--line);border-radius:8px}
 .us{padding:10px;border:1px solid var(--line);border-left-width:3px;border-radius:8px;background:var(--bar)}.us.s1{border-left-color:var(--warn)}.us.s2{border-left-color:#f85149}.us.s0{border-left-color:var(--ok)}
 .ush{display:flex;align-items:center;gap:6px}.ush b{font:600 13px var(--mono)}.ush .usn{margin-left:auto;font:700 13px var(--mono)}.ush .kb{width:30px;height:30px}.ush .kb.spin i{animation:spin .8s linear infinite}
+.ust{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;font:12px var(--mono)}.ust b{padding:1px 8px;border-radius:999px;border:1px solid currentColor;font-weight:600}.ust span{color:var(--mut)}.ust.ok{color:var(--ok)}.ust.warn{color:var(--warn)}.ust.bad{color:#f85149}.ust.idle{color:var(--mut)}.ust .bal{color:var(--ink)}
 .usm,.usf{font:11.5px var(--mono);color:var(--mut);margin-top:4px;line-height:1.5}.usm .e,.usf .e,.ul .e{color:#f85149}
 .usb{display:flex;align-items:center;gap:8px;margin-top:8px;font:11.5px var(--mono);color:var(--mut)}.usb span{white-space:nowrap}.usb label{display:flex;align-items:center;gap:6px;margin:0;white-space:nowrap}.ubud{width:120px;padding:4px 8px;font:12px var(--mono);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px}
-.uw{display:grid;grid-template-columns:96px 1fr auto;gap:2px 8px;align-items:center;margin-top:6px;font:11.5px var(--mono)}.uw span{color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.uw em{font-style:normal}.uw small{grid-column:2/4;color:var(--mut);font-size:10.5px}
+.uw{display:grid;grid-template-columns:96px 1fr auto;gap:2px 8px;align-items:center;margin-top:6px;font:11.5px var(--mono)}.uw span{color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.uw em{font-style:normal}.uw em.e,.uw .e{color:#f85149;font-weight:600}.uw small{grid-column:2/4;color:var(--mut);font-size:10.5px}
 .ubar{height:7px;border-radius:99px;background:var(--line);overflow:hidden;flex:1;min-width:60px}.ubar i{display:block;height:100%;border-radius:99px;background:var(--ok);transition:width .4s var(--e)}.ubar i.w{background:var(--warn)}.ubar i.b{background:#f85149}
 .usd{display:flex;align-items:flex-end;gap:3px;height:26px;margin-top:8px}.usd i{flex:1;min-height:2px;background:var(--blue);opacity:.55;border-radius:2px}.usd i:last-child{opacity:1}
 .ul{display:flex;gap:8px;align-items:baseline;padding:4px 0;border-bottom:1px solid var(--line);font:11.5px var(--mono)}.ul b{font-weight:600}.ul em{font-style:normal;margin-left:auto}.ul small{color:var(--mut)}
@@ -520,6 +523,12 @@ dialog[open]::backdrop{opacity:1}
 @starting-style{dialog[open]::backdrop{opacity:0}}
 html.tchg *,html.tchg *::before,html.tchg *::after{transition:background-color .3s,color .3s,border-color .3s,fill .3s!important}}
 @media(max-width:700px) and (prefers-reduced-motion:no-preference){dialog{transform:translateY(44px)}@starting-style{dialog[open]{transform:translateY(44px)}}}
+/* settings: right-hand side panel, half the screen wide, instead of a centred pop-up */
+#dlg{position:fixed;inset:0 0 0 auto;margin:0;width:50vw;min-width:min(520px,100vw);max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;border-width:0 0 0 1px;box-shadow:-12px 0 40px #0003;opacity:1;transform:translateX(100%)}
+#dlg[open]{transform:none}
+@starting-style{#dlg[open]{opacity:1;transform:translateX(100%)}}
+@media(max-width:700px){#dlg{width:100vw;min-width:0;margin:0;border-width:0;transform:translateX(100%)}#dlg[open]{transform:none}}
+@media(max-width:700px) and (prefers-reduced-motion:no-preference){@starting-style{#dlg[open]{transform:translateX(100%)}}}
 @media(max-width:900px){
 .out{display:block;visibility:hidden;opacity:0;transform:translateY(18px);transition:opacity .26s var(--e),transform .26s var(--e),visibility 0s linear .26s}
 body.showout .out{visibility:visible;opacity:1;transform:none;transition-delay:0s}
@@ -633,6 +642,8 @@ const RSEL={fe:'fe',be:'bp',se:'sp',an:'an',cr:'cr',fb:'fb'},PREF=['openai','gem
 let AI={};try{AI=JSON.parse(localStorage.getItem('tri_ai')||'{}')||{}}catch(e){}AI.on=AI.on||{};AI.roles=AI.roles||{};AI.sel=AI.sel||{};
 const aiSave=()=>{try{localStorage.setItem('tri_ai',JSON.stringify(AI))}catch(e){}};
 const aiOn=p=>AI.on[p]!==false,aiRole=(p,r)=>aiOn(p)&&!(AI.roles[p]&&AI.roles[p][r]===false),capable=r=>PREF.filter(p=>NAMES[p]&&aiRole(p,r)),optTx=p=>NAMES[p]+(ready(p)&&curModel(p)?' · '+mLabel(p,curModel(p)):FREE[p]?' (free)':'');
+/* AIs that can answer right now: switched on and holding a key (or needing none) */
+const liveAIs=()=>PREF.filter(p=>NAMES[p]&&aiOn(p)&&ready(p));
 function fillRoles(){
   const none='<option value="" selected disabled>No AI assigned</option>';
   ROLES.forEach(([r])=>{const el=$(RSEL[r]),L=capable(r);let h,keep=AI.sel[r]!==undefined?AI.sel[r]:(DEFSEL[r]||'both');
@@ -749,7 +760,7 @@ async function setModel(p,m,quiet){
   try{applyKS(await api('model',{provider:p,model:m}));if(m)MLS[p]=m;else delete MLS[p];mSaveLS();refreshModels(p);if(!quiet)toast(NAMES[p]+': '+(m?'now using '+mLabel(p,m):'back to the default model'))}
   catch(e){toast(e.message||'Could not change the model');refreshModels(p)}}
 async function testModel(p,b){if(b)b.disabled=true;
-  try{const r=await api('test',{provider:p,model:curModel(p)});toast(r.ok?NAMES[p]+' · '+mLabel(p,r.model)+' works ('+r.ms+' ms)':NAMES[p]+': '+String(r.error||'test failed').slice(0,160))}
+  try{const r=await api('test',{provider:p,model:curModel(p)});const L=testLine(r,p);toast(r.ok?NAMES[p]+' · '+mLabel(p,r.model)+' works ('+r.ms+' ms)':NAMES[p]+': '+L.text)}
   catch(e){toast(e.message||'Test failed')}if(b)b.disabled=false}
 $('keys').addEventListener('change',e=>{const s=e.target.closest('[data-km]');if(!s)return;const p=s.dataset.km;
   if(s.value==='__custom'){const i=s.closest('.kmw').querySelector('.kmc');i.hidden=false;i.value=curModel(p);i.focus();i.select();return}
@@ -773,7 +784,7 @@ $('save').onclick=async()=>{const keys={};Object.keys(NAMES).forEach(p=>{const e
 /* friendly messages: raw provider errors stay in the tooltip, the user sees what to do next */
 function friendlyErr(raw,agent){const e=String(raw||'');if(!e)return '';
   if(/no api key|no key set/i.test(e))return 'No API key is set for this AI. Add one in Settings > API keys, or change the AI model.';
-  if(/no credits remaining|insufficient.?quota|insufficient_quota|billing|add credits to continue/i.test(e))return 'This AI account has no credits left. Add billing credit at the provider, or switch to a free model (e.g. Groq) in Settings > Routing.';
+  if(/no credits remaining|insufficient.?quota|insufficient_quota|billing|add credits to continue/i.test(e))return 'This AI account is low on credit. Add credit at the provider, or switch to a free model (e.g. Groq) in Settings > Routing.';
   if(agent==='video'&&/404|not found|not supported|predictLongRunning|veo|billing|permission|403|quota|402|429|too long|taking too long|no video/i.test(e))return 'Your free AI model can\u2019t generate video. Please change the AI model (Settings > Routing > AI models) or add a paid Gemini key.';
   if(/FREE_LIMIT|free limit|HTTP 402|HTTP 429|rate.?limit|quota|exhausted|resource_exhausted/i.test(e))return 'The free AI model reached its limit. Wait about a minute and try again, or change the AI model.';
   if(/HTTP 40[13]|api key|unauthor|permission|invalid.*key/i.test(e))return 'This AI model didn\u2019t accept the API key. Check your key in Settings, or change the AI model.';
@@ -781,6 +792,23 @@ function friendlyErr(raw,agent){const e=String(raw||'');if(!e)return '';
   if(/HTTP 5\d\d|overloaded|unavailable|timed? ?out|cURL error/i.test(e))return 'The AI model is busy or unreachable right now. Try again, or change the AI model.';
   if(/blocked|filtered|no image|no video|no svg/i.test(e))return 'The AI model returned nothing for this prompt. Try rewording it, or change the AI model.';
   return 'This AI model couldn\u2019t finish the task. Try again or change the AI model.'}
+/* plain text for raw provider errors: returns [state, sentence]. state: low (key works, no credit) | bad | warn */
+function errPlain(raw,p){const e=String(raw||'');
+  if(/no api key|no key set/i.test(e))return ['bad','No API key is set. Paste your key in Settings > API keys.'];
+  if(/credit balance|no credits|insufficient.?quota|insufficient_quota|billing|add credits|out of credit|plans & billing|doesn.t have any credits/i.test(e))return ['low','The key works, but this account is low on credit. Add credit at the provider to keep using it.'];
+  if(/HTTP 40[13]\b|invalid.{0,12}key|incorrect api key|unauthor|permission/i.test(e))return ['bad','The provider did not accept this API key. Check the key and paste it again.'];
+  if(/HTTP 429|rate.?limit|too many requests/i.test(e))return ['warn','Too many requests right now. Wait a minute and try again.'];
+  if(/unavailable for free|paid version/i.test(e))return ['warn','This model is no longer free. Pick another free model in Settings > API keys, or use the paid version.'];
+  if(/HTTP 404|not found|not exist|unavailable|not supported/i.test(e))return ['warn','This model is not available for this key. Pick another model in Settings > API keys.'];
+  if(/curl error|failed to connect|couldn.t connect|could not resolve|connection refused/i.test(e))return ['bad',p==='ollama'?'Cannot connect to Ollama. Start Ollama on this PC, then press Test connection.':'Cannot reach the provider. Check your internet connection and try again.'];
+  if(/HTTP 5\d\d|overloaded|timed? ?out/i.test(e))return ['warn','The provider is busy right now. Try again in a moment.'];
+  if(/HTTP 400/i.test(e))return ['warn','The provider rejected the test request. Check the model name in Settings > API keys.'];
+  return ['warn','The test did not finish. Try again, or pick another model.']}
+/* one status line for a Test connection result: connected, connected with low credit, or not connected */
+function testLine(x,p){if(x.ok)return {cls:'ok',text:'Connected \u00b7 '+(x.model||'')+(x.ms?' \u00b7 '+x.ms+' ms':'')};
+  const q=errPlain(x.error,p);
+  if(q[0]==='low')return {cls:'warn',text:'Connected \u00b7 low credit. '+q[1]};
+  return {cls:'bad',text:'Not connected. '+q[1]}}
 /* the preview runs in an iframe: keep links and forms inside it from loading this app (or any page) in there */
 const PVGUARD='<script>'+"(function(){\nvar tt;function note(m){var t=document.getElementById('__pvn');if(!t){t=document.createElement('div');t.id='__pvn';t.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#111827;color:#fff;font:12px/1.4 system-ui,sans-serif;padding:8px 14px;border-radius:999px;z-index:2147483647;box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center';(document.body||document.documentElement).appendChild(t)}t.textContent=m;t.style.opacity=1;clearTimeout(tt);tt=setTimeout(function(){t.style.opacity=0},2200)}\ndocument.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a');if(!a)return;var h=a.getAttribute('href');if(h===null)return;\n if(/^(mailto:|tel:|javascript:)/i.test(h)){e.preventDefault();return}\n e.preventDefault();\n if(h.charAt(0)==='#'){if(h.length>1){var el=null;try{el=document.getElementById(decodeURIComponent(h.slice(1)))||document.querySelector(h)}catch(x){}if(el){el.scrollIntoView({behavior:'smooth',block:'start'});return}}else{window.scrollTo({top:0,behavior:'smooth'});return}}\n note('Preview only: this link goes to another page that is not built yet')},true);\ndocument.addEventListener('submit',function(e){e.preventDefault();note('Preview only: no data is processed')},true);\ntry{window.open=function(){note('Preview only: pop-ups are disabled');return null}}catch(x){}\nvar of=window.fetch;window.fetch=function(u){var s=String(u&&u.url||u);if(/^(https?:)?\\/\\//i.test(s))return of.apply(this,arguments);return Promise.resolve(new Response('{}',{status:200,headers:{'Content-Type':'application/json'}}))};\nvar ox=window.XMLHttpRequest&&XMLHttpRequest.prototype.open;if(ox)XMLHttpRequest.prototype.open=function(m,u){if(!/^(https?:)?\\/\\//i.test(String(u)))arguments[1]='data:application/json,%7B%7D';return ox.apply(this,arguments)};\n})();"+'<\/script>';
 function pvDoc(h){h=String(h||'');if(!h)return '';return /<head[^>]*>/i.test(h)?h.replace(/<head[^>]*>/i,m=>m+PVGUARD):PVGUARD+h}
@@ -862,26 +890,38 @@ const relReset=v=>{v=String(v||'');if(!v)return '';if(/^\d{4}-\d\d-\d\dT/.test(v
 async function uapi(a,body){if(DEMO)return DEMOAPI(a,body);const r=await fetch('?api='+a,{method:body?'POST':'GET',headers:{'Content-Type':'application/json','X-CSRF':CSRF},body:body?JSON.stringify(body):undefined});const j=await r.json();if(!r.ok)throw new Error(j.error||'Request failed');return j}
 function applyUS(j){if(!j||!j.p)return;US=j;usSkew=j.now-Date.now()/1000;usAt=Date.now();drawUsage()}
 async function usageRefresh(){try{applyUS(await uapi('usage'))}catch(e){}}
+async function usAuto(){try{if(!HAS.openrouter||!US)return;const x=US.p.openrouter.extra;if(x&&nowS()-x.at<300)return;const r=await uapi('usage_probe',{provider:'openrouter'});if(r&&r.snap)applyUS(r.snap)}catch(e){}}
 function usageSoon(){clearTimeout(usSoonT);usSoonT=setTimeout(usageRefresh,250)}
 function usLoop(){clearTimeout(usT);if(usLive&&!document.hidden)usageRefresh();usT=setTimeout(usLoop,$('dlg').open?3000:15000)}
 const winList=r=>{const w=(r.rl&&r.rl.w)||{};return Object.keys(w).map(k=>{const x=w[k],l=parseFloat(x.limit),m=parseFloat(x.remaining);return {k,label:k.replace(/-/g,' '),limit:l,left:m,reset:x.reset,pct:l>0&&m>=0?Math.max(0,Math.min(100,m/l*100)):null}}).filter(x=>x.limit>0||x.left>=0)};
 const sevOf=pct=>pct===null?0:pct<=5?2:pct<=20?1:0;
 function sev(p,r){const b=+BUD[p]||0;let s=0;if(b>0)s=sevOf(Math.max(0,100-(r.today.in+r.today.out)/b*100));winList(r).forEach(x=>{s=Math.max(s,sevOf(x.pct))});return s}
 const bcls=pct=>pct<=5?'b':pct<=20?'w':'';
+function usStat(p,r){const e=r.last_err||'';
+  if(!r.calls)return ['idle','Key connected','no calls yet, press the arrow to check'];
+  if(!e)return ['ok','Working','last call succeeded'];
+  if(/\b40[13]\b|invalid.{0,12}key|incorrect api key|unauthori/i.test(e))return ['bad','Key rejected','check the key in API keys'];
+  if(errPlain(e,p)[0]==='low')return ['warn','Connected \u00b7 low credit','the key works, add credit at the provider'];
+  if(/\b429\b|rate/i.test(e))return ['bad','Rate limited','','rate limit'];
+  if(/\b404\b|not exist|unavailable/i.test(e))return ['warn','Model unavailable','pick another model in API keys'];
+  if(/curl|connect/i.test(e))return ['bad','Cannot connect',errPlain(e,p)[1]];
+  return ['warn','Last call failed','see details below']}
 function usCard(p){const r=US.p[p],t=r.today,tot=t.in+t.out,b=+BUD[p]||0,ws=winList(r),ex=r.extra,mx=Math.max(1,...r.days.map(d=>d[1])),s=sev(p,r);
   let h=`<div class="us s${s}" data-up="${p}"><div class="ush"><b>${NAMES[p]}</b>${FREE[p]?'<small class="free">free</small>':''}<span class="usn">${fmtN(tot)} today</span><button type="button" class="kb" data-upr="${p}" aria-label="Refresh ${NAMES[p]} limits" title="Refresh limits (${p==='openrouter'?'free':'uses a few tokens'})"><i class="bi bi-arrow-repeat"></i></button></div>`;
+  const st=usStat(p,r);h+=st[3]?`<div class="uw lim"><span>${st[3]}</span><div class="ubar"><i class="b" style="width:100%"></i></div><em class="e">reached</em></div>`:`<div class="ust ${st[0]}"><b>${st[1]}</b><span>${st[2]}</span></div>`;
   h+=`<div class="usm">in ${fmtN(t.in)} · out ${fmtN(t.out)} · ${t.c} call${t.c===1?'':'s'}${t.e?' · <span class="e">'+t.e+' failed</span>':''} · all time ${fmtN(r.in+r.out)}${r.price[0]+r.price[1]>0?' · est '+fmtC(r.cost_today)+' today':''}</div>`;
   h+=`<div class="usb"><label>Daily budget<input type="number" min="0" step="1000" class="ubud" data-b="${p}" value="${b||''}" placeholder="tokens" inputmode="numeric" aria-label="${NAMES[p]} daily token budget"></label>`;
-  if(b>0){const left=Math.max(0,b-tot),pc=left/b*100;h+=`<div class="ubar" title="${tot.toLocaleString()} of ${b.toLocaleString()} used"><i class="${bcls(pc)}" style="width:${pc}%"></i></div><span>${fmtN(left)} left</span>`}
+  if(b>0){const left=Math.max(0,b-tot),pc=left/b*100,hit=left<=0;h+=`<div class="ubar" title="${tot.toLocaleString()} of ${b.toLocaleString()} used"><i class="${hit?'b':bcls(pc)}" style="width:${hit?100:pc}%"></i></div><span>${hit?'<span class="e">reached</span>':fmtN(left)+' left'}</span>`}
   h+='</div>';
-  ws.forEach(x=>{h+=`<div class="uw"><span title="${esc(x.k)}">${esc(x.label)}</span><div class="ubar">${x.pct===null?'':`<i class="${bcls(x.pct)}" style="width:${x.pct}%"></i>`}</div><em>${x.left>=0?fmtN(x.left):'?'} / ${fmtN(x.limit)}</em>${x.reset?`<small>${relReset(x.reset)}</small>`:''}</div>`});
-  if(ex){h+=`<div class="usm">Credits: used ${ex.used!=null?'$'+(+ex.used).toFixed(2):'?'}${ex.limit!=null?' of $'+(+ex.limit).toFixed(2)+' ('+(ex.left!=null?'$'+(+ex.left).toFixed(2)+' left':'')+')':' (no spending limit)'}${ex.free?' · free tier':''}</div>`}
+  ws.forEach(x=>{const hit=x.limit>0&&x.left<=0&&x.left>=0;h+=`<div class="uw"><span title="${esc(x.k)}">${esc(x.label)}</span><div class="ubar">${x.pct===null?'':`<i class="${hit?'b':bcls(x.pct)}" style="width:${hit?100:x.pct}%"></i>`}</div><em${hit?' class="e"':''}>${hit?'reached':(x.left>=0?fmtN(x.left):'?')+' / '+fmtN(x.limit)}</em>${x.reset&&!hit?`<small>${relReset(x.reset)}</small>`:''}</div>`});
+  if(ex){if(ex.credits!=null){const left=Math.max(0,ex.credits-(ex.spent||0)),pc=ex.credits>0?left/ex.credits*100:0;h+=`<div class="uw"><span>balance</span><div class="ubar"><i class="${bcls(pc)}" style="width:${pc}%"></i></div><em>$${left.toFixed(2)} / $${(+ex.credits).toFixed(2)}</em><small>checked ${agoS(ex.at)}</small></div>`}
+    else h+=`<div class="usm">Credits: used ${ex.used!=null?'$'+(+ex.used).toFixed(2):'?'}${ex.limit!=null?' of $'+(+ex.limit).toFixed(2)+' ('+(ex.left!=null?'$'+(+ex.left).toFixed(2)+' left':'')+')':' (no spending limit)'}${ex.free?' · free tier':''}</div>`}
   h+=`<div class="usd" title="Tokens per day, last 7 days">${r.days.map(d=>`<i style="height:${Math.max(6,d[1]/mx*100)}%" title="${d[0]}: ${d[1].toLocaleString()} tokens"></i>`).join('')}</div>`;
-  h+=`<div class="usf">${r.calls?'last call '+agoS(r.last_at)+(r.last_model?' · '+esc(r.last_model):''):'no calls yet'}${r.rl?' · limits as of '+agoS(r.rl.at):(r.calls?' · no limit headers from this provider':'')}${r.last_err?'<br><span class="e">'+esc(r.last_err)+'</span>':''}</div></div>`;
+  h+=`<div class="usf">${r.calls?'last call '+agoS(r.last_at)+(r.last_model?' · '+esc(r.last_model):''):'no calls yet'}${r.rl?' · limits as of '+agoS(r.rl.at):(r.calls?' · no limit headers from this provider':'')}${r.last_err?'<br><span class="e" style="'+(errPlain(r.last_err,p)[0]==='low'?'color:var(--warn)':'')+'" title="'+esc(r.last_err)+'">'+esc(errPlain(r.last_err,p)[1])+'</span>':''}</div></div>`;
   return h}
 function drawUsage(force){if(!US)return;const T=US.tot,ps=Object.keys(US.p),tk=T.in+T.out;
   $('tokn').textContent=fmtN(tk);
-  const act=ps.filter(p=>US.p[p].calls||HAS[p]);let worst=0;act.forEach(p=>{worst=Math.max(worst,sev(p,US.p[p]))});
+  const act=ps.filter(p=>HAS[p]||(NOKEY[p]&&US.p[p].calls));let worst=0;act.forEach(p=>{worst=Math.max(worst,sev(p,US.p[p]))});
   $('tokchip').className='tokchip'+(worst===2?' bad':worst===1?' warn':'');$('tokchip').title='Tokens today: '+tk.toLocaleString()+' · '+T.calls+' calls. Tap for details';
   const tl=(a,b,c)=>`<div class="ustile"><small>${a}</small><b>${b}</b><span>${c}</span></div>`;
   $('ustiles').innerHTML=tl('Tokens today',fmtN(tk),'in '+fmtN(T.in)+' · out '+fmtN(T.out))+tl('Calls today',T.calls,T.err?T.err+' failed':'no errors')+tl('Last 7 days',fmtN(T.week),'tokens')+tl('Est. cost today',fmtC(T.cost),'all time '+fmtC(T.tcost));
@@ -889,7 +929,7 @@ function drawUsage(force){if(!US)return;const T=US.tot,ps=Object.keys(US.p),tk=T
   const ae=document.activeElement;if(!force&&ae&&ae.classList&&ae.classList.contains('ubud'))return;
   const fl=USF==='today'?act.filter(p=>US.p[p].today.in+US.p[p].today.out>0):USF==='alerts'?act.filter(p=>sev(p,US.p[p])>0):act;
   const order=fl.sort((a,b)=>(US.p[b].today.in+US.p[b].today.out)-(US.p[a].today.in+US.p[a].today.out));
-  $('uslist').innerHTML=order.length?order.map(usCard).join(''):'<div class="none">'+(USF==='all'?'No usage yet. Send a message, or save a key and press the circular arrow on its row.':USF==='today'?'Nothing used today.':'No alerts. Everything has room left.')+'</div>';
+  $('uslist').innerHTML=order.length?order.map(usCard).join(''):'<div class="none">'+(USF==='all'?'No API key connected yet. Add one in the API keys tab and its usage will show here.':USF==='today'?'Nothing used today.':'No alerts. Everything has room left.')+'</div>';
   $('uslog').innerHTML=US.log.length?US.log.map(x=>`<div class="ul"><small>${new Date(x.t*1000).toLocaleTimeString()}</small><b>${NAMES[x.p]||x.p}</b><small>${esc(x.m||'')}</small><em>${x.ok?fmtN(x.in)+' → '+fmtN(x.out):'<span class="e">failed '+x.code+'</span>'}</em><small>${x.ms} ms</small></div>`).join(''):'<p class="note">No calls recorded yet.</p>'}
 function usLabel(){const l=$('uslive');l.className='live'+(usLive?' on':'');l.textContent=usLive?(usAt?'Live · updated '+Math.max(0,Math.round((Date.now()-usAt)/1000))+'s ago':'Live'):'Paused';$('uspause').innerHTML=usLive?'<i class="bi bi-pause-fill"></i> Pause live':'<i class="bi bi-play-fill"></i> Resume live'}
 setInterval(usLabel,1000);
@@ -897,7 +937,7 @@ $('usref').onclick=async()=>{await usageRefresh();toast('Usage refreshed')};
 $('uspause').onclick=()=>{usLive=!usLive;usLabel();if(usLive)usLoop()};
 $('usreset').onclick=async()=>{if(!confirm('Clear all recorded usage?'))return;try{applyUS(await uapi('usage_reset',{}));toast('Usage cleared')}catch(e){toast(e.message)}};
 $('uslist').addEventListener('click',async e=>{const b=e.target.closest('[data-upr]');if(!b||b.disabled)return;const p=b.dataset.upr;b.disabled=true;b.classList.add('spin');
-  try{const r=await uapi('usage_probe',{provider:p});applyUS(r.snap);toast(r.ok?NAMES[p]+' limits refreshed':NAMES[p]+': '+(r.error||'check failed'))}catch(err){toast(err.message)}
+  try{const r=await uapi('usage_probe',{provider:p});applyUS(r.snap);toast(r.ok?NAMES[p]+' limits refreshed':NAMES[p]+': '+testLine(r,p).text)}catch(err){toast(err.message)}
   b.disabled=false;b.classList.remove('spin')});
 $('uslist').addEventListener('change',e=>{const i=e.target.closest('.ubud');if(!i)return;BUD[i.dataset.b]=Math.max(0,parseInt(i.value,10)||0);try{localStorage.setItem('tri_budget',JSON.stringify(BUD))}catch(x){}FIRED={};saveUA();drawUsage(true)});
 $('tokchip').onclick=()=>{const d=$('dlg');if(!d.open)d.showModal();dtab('usage');placeThumbs(true)};
@@ -999,7 +1039,7 @@ function dtab(n){const prev=DTAB,was=DTABS.indexOf(prev),dir=DTABS.indexOf(n)>=w
   document.querySelectorAll('#dlg [data-tab]').forEach(c=>{const show=c.dataset.tab===n;if(show&&c.hidden&&prev!==n&&$('dlg').open){c.classList.remove('tin-r','tin-l');void c.offsetWidth;c.classList.add(dir);c.addEventListener('animationend',()=>c.classList.remove('tin-r','tin-l'),{once:true})}c.hidden=!show});
   document.querySelectorAll('#dtabs .dt').forEach(b=>{const on=b.dataset.t===n;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;if(on&&$('dlg').open)b.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'})});
   if($('dlg').open){placeThumbs(false);$('dlg').scrollTo({top:0,behavior:'smooth'})}
-  if(n==='usage'){usageRefresh();drawChart(true)}}
+  if(n==='usage'){usageRefresh().then(usAuto);drawChart(true)}}
 $('dtabs').addEventListener('click',e=>{const b=e.target.closest('.dt');if(b&&b.dataset.t!==DTAB)dtab(b.dataset.t)});
 let usFT=null;
 $('usflt').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b||b.dataset.f===USF)return;USF=b.dataset.f;
@@ -1047,7 +1087,10 @@ const GUIDE={
 function drawGuide(){
   const xp=`<details class="g"><summary><span class="gi" aria-hidden="true"><i class="bi bi-hdd-stack"></i></span><span class="gn">0. XAMPP setup (do this once)</span></summary><div class="b"><ol><li>Copy <code>ai-lab</code> to <code>htdocs</code>, start Apache and MySQL in the XAMPP panel.</li><li>In phpMyAdmin, import <code>database.sql</code>.</li><li>Open <code>php.ini</code> (XAMPP panel, Apache, Config) and remove the leading <code>;</code> from <code>extension=curl</code>, <code>extension=openssl</code> and <code>extension=zip</code>. Restart Apache.</li><li>If a call fails with an SSL certificate error, download <code>cacert.pem</code> from curl.se and set <code>curl.cainfo="C:\\xampp\\php\\extras\\ssl\\cacert.pem"</code> in <code>php.ini</code>. Restart Apache.</li><li>Open <code>http://localhost/ai-lab/</code>.</li></ol></div></details>`;
   $('guide').innerHTML=xp+mediaGuide()+['groq','github','openrouter','cerebras','mistral','ollama','gemini','grok','claude','openai','codex'].map((p,i)=>{const g=GUIDE[p];return `<details class="g"><summary><span class="gi" style="--pc:${PCOL[p]||'var(--blue)'}" aria-hidden="true"><i class="bi bi-${PICON[p]||'key'}"></i></span><span class="gn">${i+1}. ${g.n}</span>${FREE[p]?' <small class="free">FREE</small>':''} <i class="dot ${HAS[p]?'on':''}"></i></summary><div class="b"><p class="note">Get a key: <a href="${g.u}" target="_blank" rel="noopener">${g.u.replace('https://','')}</a> · env var <code>${g.k}</code> · example model <code>${g.m}</code></p><ol>${g.s.map(x=>'<li>'+x+'</li>').join('')}</ol><p class="note">Model: pick it in Settings &gt; API keys (list under this AI), then press Test connection.</p><button class="tst" data-p="${p}">Test connection</button><span class="res" id="r_${p}"></span></div></details>`}).join('');
-  document.querySelectorAll('.tst').forEach(b=>b.onclick=async()=>{const p=b.dataset.p,r=$('r_'+p);r.textContent='Testing…';try{const x=await api('test',{provider:p});r.style.color=x.ok?'var(--ok)':'var(--err)';r.textContent=x.ok?`Connected · ${x.model} · ${x.ms} ms`:'Failed: '+(x.error||'unknown error')}catch(e){r.style.color='var(--err)';r.textContent=e.message}})}
+  /* accordion: opening one guide closes the others */
+  const gd=[...document.querySelectorAll('#guide > details.g')];
+  gd.forEach(d=>d.addEventListener('toggle',()=>{if(!d.open)return;gd.forEach(o=>{if(o!==d)o.open=false});d.scrollIntoView({block:'nearest',behavior:'smooth'})}));
+  document.querySelectorAll('.tst').forEach(b=>b.onclick=async()=>{const p=b.dataset.p,r=$('r_'+p);r.textContent='Testing…';try{const x=await api('test',{provider:p});const L=testLine(x,p);r.style.color=L.cls==='ok'?'var(--ok)':L.cls==='warn'?'var(--warn)':'var(--err)';r.textContent=L.text;r.title=x.error||''}catch(e){r.style.color='var(--err)';r.textContent='Not connected. '+e.message}})}
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2000)}
 const TH=['auto','light','dark'],TI={auto:'<i class="bi bi-circle-half"></i>',light:'<i class="bi bi-sun-fill"></i>',dark:'<i class="bi bi-moon-stars-fill"></i>'};let th='auto';try{th=localStorage.getItem('tri_theme')||'dark'}catch(e){}
 function setTheme(t){if(document.readyState==='complete'){document.documentElement.classList.add('tchg');clearTimeout(setTheme.c);setTheme.c=setTimeout(()=>document.documentElement.classList.remove('tchg'),420)}th=t;document.documentElement.dataset.theme=t;$('theme').innerHTML=TI[t];document.documentElement.dataset.bsTheme=t==='light'||(t==='auto'&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';$('theme').title='Theme: '+t;try{localStorage.setItem('tri_theme',t)}catch(e){}}
@@ -1283,7 +1326,7 @@ const fb=(text,why)=>{
   if(build)return{...base,intent:'build',summary:'Analyzer unavailable — building your request directly'};
   const help=tip||'The Analyzer AI did not answer.';
   return{...base,intent:'question',summary:'Could not read your message',
-    reply:help+' Nothing was built. Open Settings → API keys, add a key for the Analyzer AI (or turn on a free one such as Groq), press Test connection, then send your message again. If you wanted a website, describe what it should do in a full sentence, or pick the Website category.'};
+    reply:help+' I tried every AI that is switched on and none could answer, so nothing was built. Open Settings → API keys, check one AI (Gemini and Groq both have free keys), press Test connection, then send your message again.'};
 };
 async function handle(text){const imgs=pimg.slice();pimg=[];ACTIMG=imgs;api.w=0;drawFiles();try{await handle0(text,imgs)}finally{ACTIMG=[]}}
 async function handle0(text,imgs){
@@ -1293,9 +1336,12 @@ async function handle0(text,imgs){
   const ro=opts(),ael=bub('a','<div class="an"><span class="sp"></span><span>Analyzing your request…</span></div>');let an;
   if(CREATIVE.includes(cat)){const ks=kindsIn(text);if(ks.length>1&&ks.includes(cat)){await runTasks(ael,{intent:ks[0],summary:'',tasks:taskList(text,ks,'Category: '+cat)},text);return}
     an={intent:cat,summary:text.slice(0,160),brief:text,reply:'',by:'Category: '+cat};ael.innerHTML=anHtml(an)+'<div class="st"></div>';await runCreative(ael,an,text);return}
-  if(!ro.analyst)an=fb(text,'No AI is assigned as Analyzer');else try{const s=await api('step',{agent:'analyst',provider:ro.analyst,n:0,prompt:text,ctx:analystCtx(),...ro}),j=s.status==='ok'?parseJSON(s.output):null;
-    an=j&&ALLINT.includes(j.intent)?{intent:j.intent==='refine'&&!lastHtml?'build':j.intent,summary:String(j.summary||text).slice(0,160),brief:String(j.brief||text),reply:String(j.reply||''),by:NAMES[s.used]+' · '+s.ms+' ms'}:fb(text,s.error);
-    if(j&&Array.isArray(j.tasks)){const by=NAMES[s.used]+' · '+s.ms+' ms',tl=j.tasks.filter(x=>x&&ALLINT.includes(x.intent)&&x.intent!=='question').slice(0,4).map(x=>({intent:x.intent==='refine'&&!lastHtml?'build':x.intent,summary:String(x.summary||x.brief||text).slice(0,160),brief:String(x.brief||text),reply:'',by}));if(tl.length>1)an.tasks=tl}
+  const aby=s=>(s.failover_used&&s.requested!==s.used?(NAMES[s.requested]||s.requested)+' unavailable \u2192 ':'')+(NAMES[s.used]||s.used)+' \u00b7 '+s.ms+' ms';
+  if(!liveAIs().length)an=fb(text,'No AI is active');else try{const lv=liveAIs(),pv=ro.analyst&&lv.includes(ro.analyst)?ro.analyst:lv[0],s=await api('step',{agent:'analyst',provider:pv,n:0,prompt:text,ctx:analystCtx(),...ro}),j=s.status==='ok'?parseJSON(s.output):null;
+    if(j&&ALLINT.includes(j.intent))an={intent:j.intent==='refine'&&!lastHtml?'build':j.intent,summary:String(j.summary||text).slice(0,160),brief:String(j.brief||text),reply:String(j.reply||''),by:aby(s)};
+    else if(s.status==='ok'&&s.output){/* the AI answered in plain words instead of JSON: use its words as the reply */const g=fb(text,'');an=g.intent==='question'?{intent:'question',summary:text.slice(0,160),brief:text,reply:String(s.output).trim(),by:aby(s)}:{...g,by:aby(s)}}
+    else an=fb(text,s.error);
+    if(j&&Array.isArray(j.tasks)){const by=aby(s),tl=j.tasks.filter(x=>x&&ALLINT.includes(x.intent)&&x.intent!=='question').slice(0,4).map(x=>({intent:x.intent==='refine'&&!lastHtml?'build':x.intent,summary:String(x.summary||x.brief||text).slice(0,160),brief:String(x.brief||text),reply:'',by}));if(tl.length>1)an.tasks=tl}
     if(!an.tasks&&!an.fallback){const ks=kindsIn(text);if(ks.length>1&&CREATIVE.includes(an.intent)&&ks.includes(an.intent))an.tasks=taskList(text,ks,an.by)}}
   catch(e){an=fb(text,e.message)}
   if(stopped)return stoppedMsg(ael,null);
