@@ -1,0 +1,8 @@
+# Optional pretty URLs for the resumable chat API (needs mod_rewrite; the app itself uses index.php?api=... and works without this file).
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteRule ^api/chat/?$                          index.php?api=chat [QSA,L]
+RewriteRule ^api/chat/([a-f0-9]{32})/stop/?$      index.php?api=chat_stop&id=$1 [QSA,L]
+RewriteRule ^api/chat/([a-f0-9]{32})/stream/?$    index.php?api=chat_stream&id=$1 [QSA,L]
+RewriteRule ^api/chat/([a-f0-9]{32})/?$           index.php?api=chat_status&id=$1 [QSA,L]
+</IfModule>

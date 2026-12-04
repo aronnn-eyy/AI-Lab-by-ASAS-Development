@@ -25,3 +25,25 @@ CREATE TABLE IF NOT EXISTS agent_trace_logs (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (run_id) REFERENCES pipeline_runs(id) ON DELETE CASCADE
 );
+
+-- Resumable chat (created automatically on first use as well). One row per message; an assistant row starts as
+-- status 'generating' and ends as 'completed', 'stopped' (Stop button) or 'error'.
+CREATE TABLE IF NOT EXISTS chat_messages (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  conv_id VARCHAR(40) NOT NULL,
+  role VARCHAR(10) NOT NULL,
+  content MEDIUMTEXT NOT NULL,
+  status VARCHAR(12) NOT NULL DEFAULT 'completed',
+  stream_id CHAR(32) NULL,
+  provider VARCHAR(16) NULL,
+  model VARCHAR(100) NULL,
+  ms INT NOT NULL DEFAULT 0,
+  meta TEXT NULL,
+  error TEXT NULL,
+  cancel_requested TINYINT(1) NOT NULL DEFAULT 0,
+  created_at INT NOT NULL,
+  updated_at INT NOT NULL,
+  UNIQUE KEY uq_stream (stream_id),
+  KEY idx_conv (conv_id, id),
+  KEY idx_status (status, updated_at)
+) CHARACTER SET utf8mb4;

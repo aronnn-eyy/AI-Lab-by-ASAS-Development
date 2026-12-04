@@ -56,6 +56,24 @@ API plans are billed separately from chat subscriptions, so add API credit first
 - The same list appears on each row of the **AI models** tab. The choice is used by every agent, the failover, and Test connection, and is shown in the routing lists and run steps.
 - It is kept in the PHP session and in this browser (re-applied automatically if the session is lost). Add or edit the lists in `MODEL_CATALOG` in `config.php`.
 
+## Resumable chat (refresh or close the page, the reply keeps going)
+Chat replies (the **Chat** category, greetings and short Auto messages) are written by a worker on the server, not by the open page. Needs MySQL (`chat_messages` is created automatically; it is also in `database.sql`). Without MySQL the old one-shot reply is used.
+
+| What | Endpoint (query form works everywhere; the `api/...` form needs `.htaccess` + mod_rewrite) |
+|---|---|
+| Send: saves the user message and an assistant row (`status: generating`, `stream_id`), then streams the AI answer into MySQL | `POST index.php?api=chat` or `POST api/chat` |
+| **Stop**: the only thing that cancels. Sets the cancel flag, aborts the upstream AI call, saves the partial text, `status: stopped` | `POST index.php?api=chat_stop&id=STREAM_ID` or `POST api/chat/STREAM_ID/stop` |
+| Read-only live stream (Server-Sent Events: `snap`, `delta`, `done`) | `GET index.php?api=chat_stream&id=STREAM_ID` or `GET api/chat/STREAM_ID/stream` |
+| Same data as JSON, polled every second if the stream is blocked | `GET index.php?api=chat_status&id=STREAM_ID` |
+| Saved conversation, read on every page load | `GET index.php?api=chat_history&conv=CHAT_ID` |
+
+- The worker ignores the browser connection (`ignore_user_abort(true)`), so a refresh, a closed tab or a lost connection never touches it. The page has no `beforeunload`, `unload` or cleanup code that calls Stop.
+- On page load the page reads the history. A reply with `status: generating` shows the text so far and reconnects to the stream (or polls), and the **Stop** button is shown, also right after a refresh.
+- PHP has no memory shared between requests, so the cancel flag is the `cancel_requested` column. The worker checks it on every chunk and once a second while the AI is silent.
+- A reply whose worker disappeared (Apache restarted) is closed as an error after 45 seconds with the text received so far.
+- Each running reply uses one web server thread. XAMPP Apache has plenty. For the **built-in dev server** start it with several workers, for example `PHP_CLI_SERVER_WORKERS=4 php -S localhost:8000`, otherwise Stop and the stream cannot be answered while a reply is being written.
+- Other work (website builds, images, video, the Analyzer) still runs from the open page as before.
+
 ## Stacks (what to build with)
 Open **Routing > Target stack** and pick the tools your website should be built with. The agents write the backend, the schema, the security review and the file layout for that stack, and the package gets a `docs/SETUP.md` with the exact commands.
 
@@ -154,6 +172,17 @@ After a run, the **Build website package** card appears. Pick what to include (f
 Layout: PHP/MySQL runs get `public/`, `api/`, `database/`, `docs/`; React/Node runs get `client/`, `server/`, `database/`, `docs/`.
 Paths are validated (no `..`, no absolute paths) and the package is limited to 60 files / 2 MB. Review all generated code before running it.
 
+## Skills (`skills/`)
+A skill is a Markdown file in `skills/` (front matter, then the instructions). `skills/.htaccess` blocks web access; the server reads them with `skill_load('<id>')` in `orchestrator.php`.
+
+**Support bot (skill `support-assistant`).** Pick **Support bot** in the chips above the chat box and describe your business: name, what you sell, persona, support email, live-agent link. The Creative AI (Writer) fills the template and returns the finished system prompt in one text block, with a short *Still needed* list for anything you did not give. The prompt appears in the chat as normal text with **Copy**, **Save .txt** and **Expand** buttons. Before writing, an **intake check** (the Creative AI) reads every message of the current Support bot conversation, keeps the details you already gave, and asks only for what is missing (business name and what it offers are required; persona, support contact and live-agent link are optional). If you ask "how to fill?" it explains and shows an example. It answers in your language (English, Filipino or Taglish). If no AI is available it falls back to a simple local check.
+- The prompt keeps `{{current_date}}`, `{{current_page_url}}`, `{{logged_in_status_or_tier}}` and `{{retrieved_documents}}` as written: your site's backend fills these on every message.
+- To change the rules, edit `skills/support-assistant.md`. To add another skill, drop a new `.md` file there and add a `kind` branch like the `support` one in `creative_spec()`.
+
+**AI Lab assistant (skill `ai-lab-assistant`).** This is AI Lab's own voice: a general multi-skill assistant, not a support bot. It is added in front of the Request Analyst prompt (so answers to questions use it) and the Writer's **Other** category. The JSON output format and the build/refine/question rules of the Analyst still win where they conflict. Edit `skills/ai-lab-assistant.md` to change the persona; delete the file to switch it off.
+
+**Chat category and Auto fast path.** Pick **Chat** for quick answers: no Analyzer step, one direct reply with the last messages as context, written in the AI Lab assistant voice. It uses whichever AI you set for the **Creative** function (then the Analyzer's AI, then the first AI that is on), with your retries and failover, so any AI works: Gemini, Groq, Claude, ChatGPT, Mistral and the rest. In **Auto**, plain questions, greetings and small talk (no build/change/creative words, no attached files or images) take the same fast path and skip the Analyzer; anything that looks like building, changing or creating still goes through the Analyzer. The Analyzer itself no longer carries the long assistant persona, so it is lighter and faster. Your name comes from what you say ("call me Harvs", "my name is ...", "ako si ..."), kept in this browser, or else from the selected profile name in Settings > API keys (generic names like Default, personal and work are ignored).
+
 ## Troubleshooting
 | Symptom | Fix |
 |---|---|
@@ -164,3 +193,10 @@ Paths are validated (no `..`, no absolute paths) and the package is limited to 6
 | `HTTP 429` | Rate limit or no credit; raise retries or add credit |
 | `Enable extension=zip` | Enable `extension=zip` in `php.ini`, restart Apache |
 | History empty | MySQL off or `database.sql` not imported (the app still runs) |
+
+## Access backup (alternative to the MySQL backup)
+Open **Configuration > Backup**. It copies `pipeline_runs`, `agent_trace_logs` and the recent usage log into Microsoft Access.
+- **Access kit (.zip), works on any server** (Windows, Linux, a phone server). Unzip on a Windows PC and double-click `make-access-backup.vbs`. It creates `AI-Lab-backup.accdb` next to the files (tables `pipeline_runs`, `agent_trace_logs`, `usage_log`). It needs the Microsoft Access Database Engine, which comes with Microsoft Access / Office or the free "Access Database Engine 2016 Redistributable" (install the 32-bit one if your Office is 32-bit; the script retries in 32-bit mode by itself).
+- **Direct .accdb download**, only when the server is PHP on Windows (XAMPP): in `php.ini` remove the `;` before `extension=com_dotnet` and `extension=zip`, restart Apache, and have the Access Database Engine installed (the PHP and Access builds must both be 64-bit or both 32-bit).
+- MySQL stays the main database. The backup is a read-only copy; if MySQL is off, only the usage log is exported.
+- Files: `access_backup.php` (new, copy it next to `index.php`) and the Backup tab in `index.php`.

@@ -13,6 +13,7 @@ function accts_init(): void {   // call once with the session open (index.php do
         if (empty($_SESSION['uni'])) $_SESSION['uni'] = $id;
     }
     unset($_SESSION['keys']);
+    if (empty($_SESSION['prof_loaded'])) prof_load();
     if (!empty($_SESSION['uni']) && !isset($_SESSION['accts'][$_SESSION['uni']])) $_SESSION['uni'] = '';
 }
 function acct_clean(string $s): string {
@@ -24,11 +25,79 @@ function acct_dup(string $name, string $exceptId = ''): bool {
     foreach (($_SESSION['accts'] ?? []) as $id => $a) if ($id !== $exceptId && strcasecmp($a['name'] ?? '', $name) === 0) return true;
     return false;
 }
-function acct_create(string $name): string {
+// ---- Profiles: an account plus a colour, an icon, a note and an optional "remember on this computer" switch ----
+const PROFILE_COLORS = ['#4f8ef7', '#7fb77e', '#d9a441', '#e5655c', '#b07be8', '#2fb6b0', '#e57fb0', '#8a8f98'];
+const PROFILE_ICONS  = ['person', 'briefcase', 'building', 'house', 'rocket-takeoff', 'code-slash', 'mortarboard', 'shop', 'controller', 'star', 'heart', 'lightning-charge'];
+function acct_note(string $s): string {
+    $s = preg_replace('/[\x00-\x1F\x7F<>]+/u', ' ', $s) ?? '';
+    return preg_match('/^.{0,120}/us', trim($s), $m) ? trim($m[0]) : '';
+}
+function prof_clean_meta(array $in, array $base = []): array {   // only known colours and icons are accepted
+    $c = (string)($in['color'] ?? ($base['color'] ?? ''));
+    if (!in_array($c, PROFILE_COLORS, true)) $c = in_array($base['color'] ?? '', PROFILE_COLORS, true) ? $base['color'] : PROFILE_COLORS[count($_SESSION['accts'] ?? []) % count(PROFILE_COLORS)];
+    $i = (string)($in['icon'] ?? ($base['icon'] ?? ''));
+    if (!in_array($i, PROFILE_ICONS, true)) $i = in_array($base['icon'] ?? '', PROFILE_ICONS, true) ? $base['icon'] : 'person';
+    $n = array_key_exists('note', $in) ? acct_note((string)$in['note']) : (string)($base['note'] ?? '');
+    $r = array_key_exists('remember', $in) ? (bool)$in['remember'] : (bool)($base['remember'] ?? false);
+    return ['color' => $c, 'icon' => $i, 'note' => $n, 'remember' => $r];
+}
+function acct_create(string $name, array $meta = []): string {
     $base = $name; $n = 2; while (acct_dup($name)) $name = $base . ' ' . $n++;
     $id = 'a' . bin2hex(random_bytes(4));
-    $_SESSION['accts'][$id] = ['name' => $name, 'keys' => []];
+    $_SESSION['accts'][$id] = ['name' => $name, 'keys' => [], 'created' => time()] + prof_clean_meta($meta);
     return $id;
+}
+// Remembered profiles are stored AES-256-GCM encrypted in ~/.ai-lab (or AI_LAB_DATA), outside the web folder, with the key in a separate file.
+function prof_dir(): string {
+    $d = getenv('AI_LAB_DATA') ?: '';
+    if ($d === '') { $h = getenv('HOME') ?: (getenv('USERPROFILE') ?: ''); $d = $h !== '' ? rtrim($h, '/\\') . DIRECTORY_SEPARATOR . '.ai-lab' : dirname(__DIR__) . DIRECTORY_SEPARATOR . '.ai-lab-data'; }
+    return $d;
+}
+function prof_can_store(): bool { return function_exists('openssl_encrypt') && in_array('aes-256-gcm', openssl_get_cipher_methods(), true); }
+function prof_key(bool $make): string {
+    $f = prof_dir() . DIRECTORY_SEPARATOR . 'profiles.key';
+    $k = is_file($f) ? (string)@file_get_contents($f) : '';
+    if (strlen($k) === 32) return $k;
+    if (!$make) return '';
+    if (!is_dir(prof_dir()) && !@mkdir(prof_dir(), 0700, true)) return '';
+    $k = random_bytes(32);
+    if (@file_put_contents($f, $k, LOCK_EX) === false) return '';
+    @chmod($f, 0600);
+    return $k;
+}
+function prof_save(): void {   // runs at the end of a request that changed profiles
+    if (!prof_can_store() || empty($_SESSION['prof_loaded'])) return;   // never overwrite the file before it was read
+    $out = [];
+    foreach (($_SESSION['accts'] ?? []) as $id => $a) if (!empty($a['remember'])) $out[$id] = $a;
+    $f = prof_dir() . DIRECTORY_SEPARATOR . 'profiles.enc';
+    if (!$out) { if (is_file($f)) @unlink($f); return; }
+    $key = prof_key(true); if ($key === '') return;
+    $iv = random_bytes(12); $tag = '';
+    $uni = (string)($_SESSION['uni'] ?? '');
+    $pl = json_encode(['v' => 1, 'uni' => isset($out[$uni]) ? $uni : '', 'accts' => $out]);
+    $ct = openssl_encrypt($pl, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag);
+    if ($ct === false) return;
+    @file_put_contents($f, base64_encode($iv . $tag . $ct), LOCK_EX);
+}
+function prof_load(): void {   // once per session: bring remembered profiles back
+    $_SESSION['prof_loaded'] = true;
+    $f = prof_dir() . DIRECTORY_SEPARATOR . 'profiles.enc';
+    if (!prof_can_store() || !is_file($f)) return;
+    $key = prof_key(false); if ($key === '') return;
+    $raw = base64_decode((string)@file_get_contents($f), true);
+    if ($raw === false || strlen($raw) < 29) return;
+    $pl = openssl_decrypt(substr($raw, 28), 'aes-256-gcm', $key, OPENSSL_RAW_DATA, substr($raw, 0, 12), substr($raw, 12, 16));
+    $j = $pl === false ? null : json_decode($pl, true);
+    if (!is_array($j) || !is_array($j['accts'] ?? null)) return;
+    foreach ($j['accts'] as $id => $a) {
+        if (!is_string($id) || !preg_match('/^a[0-9a-f]{8}$/', $id) || isset($_SESSION['accts'][$id]) || !is_array($a)) continue;
+        $keys = [];
+        foreach ((array)($a['keys'] ?? []) as $p => $k) if (isset(API_KEYS[$p]) && is_string($k) && $k !== '') $keys[$p] = substr($k, 0, 600);
+        $nm = acct_clean((string)($a['name'] ?? ''));
+        $_SESSION['accts'][$id] = ['name' => $nm !== '' ? $nm : 'Profile', 'keys' => $keys, 'created' => (int)($a['created'] ?? 0), 'remember' => true] + prof_clean_meta($a);
+    }
+    $u = (string)($j['uni'] ?? '');
+    if (empty($_SESSION['uni']) && $u !== '' && isset($_SESSION['accts'][$u])) $_SESSION['uni'] = $u;
 }
 // Which account supplies provider $p right now: this AI's own pick first, then the universal account (only if it holds a key for $p).
 function acct_of(string $p): string {
@@ -79,7 +148,9 @@ function key_accounts(): array {
     foreach (($_SESSION['accts'] ?? []) as $id => $a) {
         $has = []; $hint = [];
         foreach (($a['keys'] ?? []) as $p => $k) if (isset(PROVIDERS[$p]) && is_string($k) && $k !== '') { $has[$p] = true; $hint[$p] = key_mask($k); }
-        $r[] = ['id' => $id, 'name' => (string)($a['name'] ?? ''), 'n' => count($has), 'has' => (object)$has, 'hint' => (object)$hint];
+        $r[] = ['id' => $id, 'name' => (string)($a['name'] ?? ''), 'n' => count($has), 'has' => (object)$has, 'hint' => (object)$hint,
+                'color' => in_array($a['color'] ?? '', PROFILE_COLORS, true) ? $a['color'] : PROFILE_COLORS[0], 'icon' => in_array($a['icon'] ?? '', PROFILE_ICONS, true) ? $a['icon'] : 'person',
+                'note' => (string)($a['note'] ?? ''), 'remember' => !empty($a['remember']), 'created' => (int)($a['created'] ?? 0)];
     }
     return $r;
 }
@@ -98,7 +169,7 @@ function model_state(): array {
 function key_state(): array {
     $use = []; foreach (array_keys(PROVIDERS) as $p) $use[$p] = acct_of($p);
     return ['has' => key_status(), 'src' => key_sources(), 'hint' => key_hints(),
-            'accts' => key_accounts(), 'uni' => $_SESSION['uni'] ?? '', 'pick' => (object)($_SESSION['pick'] ?? []), 'use' => $use,
+            'accts' => key_accounts(), 'canstore' => prof_can_store(), 'uni' => $_SESSION['uni'] ?? '', 'pick' => (object)($_SESSION['pick'] ?? []), 'use' => $use,
             'models' => model_state(), 'custom' => (object)array_map(fn($m) => $m, array_filter($_SESSION['models'] ?? [], fn($m, $p) => isset(PROVIDERS[$p]) && model_clean($m) !== '', ARRAY_FILTER_USE_BOTH))];
 }
 function stacks(): array {
@@ -195,7 +266,8 @@ function usage_record(string $p, $j, array $hdr, int $code, bool $ok, int $ms, s
     if ($p === '' || !isset(PROVIDERS[$p])) return;
     [$in, $out] = usage_tokens($j);
     $win = usage_windows($hdr); $ra = $hdr['retry-after'] ?? null; $day = date('Y-m-d'); $now = time();
-    usage_mutate(function (&$d) use ($p, $in, $out, $win, $ra, $day, $now, $ok, $ms, $model, $err, $code) {
+    $aid = acct_of($p);   // the profile whose key made this call
+    usage_mutate(function (&$d) use ($p, $in, $out, $win, $ra, $day, $now, $ok, $ms, $model, $err, $code, $aid) {
         $r = &$d['p'][$p];
         $r = ($r ?? []) + ['calls' => 0, 'ok' => 0, 'err' => 0, 'in' => 0, 'out' => 0, 'ms' => 0, 'days' => []];
         $r['calls']++; $ok ? $r['ok']++ : $r['err']++;
@@ -211,7 +283,11 @@ function usage_record(string $p, $j, array $hdr, int $code, bool $ok, int $ms, s
         foreach (array_keys($r['days']) as $k) if ($k < $keep) unset($r['days'][$k]);
         if ($win) $r['rl'] = ['at' => $now, 'w' => $win, 'retry' => $ra];
         elseif ($ra !== null) $r['rl'] = ['at' => $now, 'w' => $r['rl']['w'] ?? [], 'retry' => $ra];
-        $d['log'][] = ['t' => $now, 'p' => $p, 'm' => $model, 'in' => $in, 'out' => $out, 'ms' => $ms, 'ok' => $ok, 'code' => $code];
+        if ($aid !== '') {   // tokens per profile and day, for the "By profile" view
+            $d['acct'][$aid][$day] = (int)($d['acct'][$aid][$day] ?? 0) + $in + $out;
+            foreach (array_keys($d['acct'][$aid]) as $k) if ($k < $keep) unset($d['acct'][$aid][$k]);
+        }
+        $d['log'][] = ['t' => $now, 'p' => $p, 'm' => $model, 'in' => $in, 'out' => $out, 'ms' => $ms, 'ok' => $ok, 'code' => $code, 'a' => $aid];
         $d['log'] = array_slice($d['log'], -40);
     });
 }
@@ -237,7 +313,13 @@ function usage_snapshot(): array {
         $tot['in'] += $t['in']; $tot['out'] += $t['out']; $tot['calls'] += $t['c']; $tot['err'] += $t['e']; $tot['cost'] += $out[$p]['cost_today']; $tot['week'] += $wk;
         $tot['tin'] += $r['in'] ?? 0; $tot['tout'] += $r['out'] ?? 0; $tot['tcalls'] += $r['calls'] ?? 0; $tot['tcost'] += $out[$p]['cost_total'];
     }
-    return ['now' => $now, 'today' => $today, 'since' => $d['since'], 'p' => $out, 'tot' => $tot, 'log' => array_reverse(array_slice($d['log'], -15))];
+    $ac = [];
+    foreach (($d['acct'] ?? []) as $aid => $days) {
+        if (!is_array($days)) continue;
+        $wk = 0; for ($i = 6; $i >= 0; $i--) $wk += (int)($days[date('Y-m-d', $now - $i * 86400)] ?? 0);
+        $ac[$aid] = ['today' => (int)($days[$today] ?? 0), 'week' => $wk];
+    }
+    return ['now' => $now, 'today' => $today, 'since' => $d['since'], 'p' => $out, 'tot' => $tot, 'acct' => (object)$ac, 'log' => array_reverse(array_slice($d['log'], -15))];
 }
 function usage_reset(?string $p): void {
     usage_mutate(function (&$d) use ($p) {
@@ -446,6 +528,19 @@ function pipeline_load(int $id): ?array {
 }
 
 /* ---- Creative studio: director, vector designer, writer, image and video generators ---- */
+// ---- Skills: reusable instruction files in skills/*.md (front matter + body) ----
+function skill_load(string $id): string {
+    if (!preg_match('/^[a-z0-9-]{1,40}$/', $id)) return '';
+    $f = __DIR__ . '/skills/' . $id . '.md';
+    if (!is_file($f)) return '';
+    $t = (string)file_get_contents($f);
+    return trim(preg_replace('/\A---\R.*?\R---\R/s', '', $t, 1));   // drop the front matter
+}
+function assistant_persona(): string {   // skills/ai-lab-assistant.md: AI Lab's own voice for chat replies
+    $p = skill_load('ai-lab-assistant');
+    if ($p === '') return '';
+    return "PERSONA AND SKILLS (they shape the wording and quality of everything you write for the user, including the reply field). The output format and the intent rules further below always win where they conflict with this persona.\n<<<PERSONA\n" . $p . "\nPERSONA>>>\n\n";
+}
 function creative_spec(string $agent, string $kind, string $prompt, string $ctx): ?array {
     if ($agent === 'director') {
         $hints = ['logo' => 'A logo: simple flat mark, few shapes, centered, plain background, no photo realism. Describe the symbol only, with no letters or words in the prompt. Aspect must be 1:1.',
@@ -465,8 +560,20 @@ function creative_spec(string $agent, string $kind, string $prompt, string $ctx)
                 'Create a ' . ($kind === 'banner' ? 'banner' : 'logo') . ":\n" . $prompt];
     }
     if ($agent === 'writer') {
+        if ($kind === 'chat') {   // Chat category: one quick, conversational reply (no analyzer)
+            return [assistant_persona() . 'QUICK CHAT MODE: reply directly and briefly, like a fast messaging assistant. Lead with the answer, keep it short unless the user asks for depth, and use the user\'s language (English, Filipino or Taglish). Use the user\'s name only when it is given in the context and it feels natural, not in every message. Do not offer to build a website unless the user asks for one. If the message is only a greeting, greet back warmly in the same language, use the user\'s name if the context gives one, and ask in one short sentence what they need.',
+                "Context (first line is the user name, then the recent conversation):\n" . substr($ctx, 0, 8000) . "\n\nUser: " . $prompt];
+        }
+        if ($kind === 'supportintake') {
+            return ['You are the intake checker for the "Website Support Assistant" skill. The user must give business details so the skill can be filled in. Read ALL the user messages (the context lists every message so far, oldest first) and reply with ONLY one JSON object, no markdown: {"intent":"help|details|unclear","ready":true|false,"fields":{"name":"","offer":"","persona":"","contact":"","live":""},"missing":["name","offer","persona","contact","live"],"reply":""}. Field meanings: name = website or business name, offer = what it sells or does, persona = tone or character of the assistant, contact = support email or contact page link, live = live-agent button or link. RULES: copy a field only if the user actually wrote it, never invent or guess one, and combine details spread over several messages. intent: help = the user asks how this works or how to fill it in; details = the message contains at least one business detail; unclear = random words, a general question, or nothing usable. ready = true ONLY when name AND offer are both present and believable (not placeholders like "my business" or "something"); persona, contact and live are optional. missing = the keys not yet given (for ready=true still list the optional ones that are empty). reply = empty when ready is true. When ready is false, write reply in the user\'s language (English, Filipino or Taglish, mirror them), maximum 900 characters, plain text, no markdown symbols: (1) one friendly sentence saying what you understood so far, or that you need details, or for intent help a two-sentence explanation of what this does (it fills a ready-made website support-assistant prompt with your business details); (2) a short numbered list of ONLY the details still needed, each with a tiny example; (3) one copy-ready example message on a line starting with "Example:". Never repeat details back that the user did not give.', "All user messages so far:\n" . substr($ctx, 0, 6000) . "\n\nLatest message:\n" . $prompt];
+        }
+        if ($kind === 'support') {
+            $sk = skill_load('support-assistant');
+            if ($sk === '') return ['You are a clear, practical writer.', $prompt . "\n\n(The skill file skills/support-assistant.md is missing, so say so and stop.)"];
+            return ['You are applying the "Website Support Assistant" skill. The text between the SKILL markers is a system-prompt template for a website chat assistant. Using the business details in the user message, return the COMPLETE, final system prompt in a single ```text block: replace [Website Name], [describe your business/platform...], [Insert specific persona...], [Support Email / Contact Page Link] and [Live Agent Button/Link] with the user\'s details, keep every section (0 to 7) and its rules unchanged, and keep the {{current_date}}, {{current_page_url}}, {{logged_in_status_or_tier}} and {{retrieved_documents}} runtime variables exactly as written. Never invent details: for anything the user did not give, keep the bracket placeholder as is. After the block add a short "Still needed" list (maximum 5 bullets) naming the placeholders left open. Translate nothing: the template language stays as written.' . "\n\n<<<SKILL\n" . $sk . "\nSKILL>>>", $prompt];
+        }
         if ($kind === 'storyboard') return ['You are a video storyboard writer. Write a numbered shot list (3 to 6 shots with seconds and camera moves) and finish with a line starting "Prompt:" holding one ready-to-paste text-to-video prompt.', $prompt];
-        return ['You are a clear, practical writer. Produce exactly what the user asks for (copy, captions, slogans, scripts, names, plans or documents). Be concise, use the attached data when relevant, and do not add commentary about being an AI.', $prompt];
+        return [assistant_persona() . 'You are a clear, practical writer. Produce exactly what the user asks for (copy, captions, slogans, scripts, names, plans or documents). Be concise, use the attached data when relevant, and do not add commentary about being an AI.', $prompt];
     }
     return null;
 }
