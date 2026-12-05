@@ -51,7 +51,7 @@ body.showside .side{box-shadow:0 0 50px #0007}
 .sfoot{padding:14px 2px calc(14px + env(safe-area-inset-bottom,0px))}
 .newc{height:56px;padding:0 26px;font-size:18px}.setb{width:58px;height:58px}.setb .av{width:42px;height:42px}
 }
-/* ---- Plugins / Extensions / Templates sheet ---- */
+/* ---- Plugins / Create (output type) / Templates sheet ---- */
 .xl{display:grid;gap:8px;margin-top:10px}
 .xi{display:flex;align-items:center;gap:14px;width:100%;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);text-align:left;cursor:pointer}
 .xi>i{font-size:21px;width:26px;text-align:center;flex:none;color:var(--blue)}

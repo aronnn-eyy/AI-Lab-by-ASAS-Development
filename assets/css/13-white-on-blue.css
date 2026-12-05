@@ -4,6 +4,11 @@
 #dlg .usflt button.on,
 #dlg .pfseg button.on,
 #dlg .dev button.on,
-.cat.on,.pfic button.on,.pfseg button.on,.newc,.send,.box .send,.setb .av,.m.u,.btn:not(.ghost),#dlg #save,#dlg .btn:not(.ghost){color:#fff}
+.cat.on,.pfic button.on,.pfseg button.on,.newc,.send,.box .send,.setb .av,.btn:not(.ghost):not(.btn-outline-primary),#dlg #save,#dlg .btn:not(.ghost):not(.btn-outline-primary){color:#fff}
 #dlg .dt[aria-selected=true] i,#dlg .dt.on i,#dlg .usflt button.on i,.cat.on i,.send i,.box .send i,.newc i{color:inherit}
-.m.u .ed{color:#fff}
+/* User chat bubbles are light-grey (09-composer-theme.css) and keep their own dark text; do not force white here. */
+/* Segmented toggles such as Run on (Localhost / Online): the inactive side is a plain outlined button with readable text, only the active side is blue with white text. */
+.btn-outline-primary{background:var(--card);color:var(--mut);border-color:var(--line)}
+.btn-outline-primary:hover:not(.active){background:var(--soft);color:var(--blue);border-color:var(--line);filter:none}
+.btn-outline-primary.active,.btn-outline-primary:active,.btn-outline-primary.active:hover{background:var(--blue);color:#fff;border-color:var(--blue);filter:none}
+.btn-outline-primary.active i,.btn-outline-primary:active i{color:inherit}

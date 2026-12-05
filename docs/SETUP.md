@@ -175,12 +175,22 @@ After a run, the **Build website package** card appears. Pick what to include (f
 Layout: PHP/MySQL runs get `public/`, `api/`, `database/`, `docs/`; React/Node runs get `client/`, `server/`, `database/`, `docs/`.
 Paths are validated (no `..`, no absolute paths) and the package is limited to 60 files / 2 MB. Review all generated code before running it.
 
+## Build target (every category)
+The sliders button next to the category chip opens **Build target**. What it shows depends on the category you are in:
+
+- **Website / Auto:** Run on (Localhost or Online), Language, Stack, Server and **Styling**. Styling is **Native CSS** by default (hand-written CSS, no framework); choose Tailwind CSS or Bootstrap if you want them, or Auto to let the AI pick. The choice overrides any CSS framework named in a stack description (for example Laravel + Livewire + Tailwind). New styles can be added in `config/targets.json` under `styles`.
+- **Image:** aspect ratio, style, mood, lighting, number of variations (1 to 4), image model, and an Avoid list.
+- **Logo:** brand name and tagline (placed exactly as typed), style, logo type, main color (hex or name, with a color picker), background, variations, output (image, SVG or both), image model, Avoid.
+- **Banner:** headline and subtext or button text (placed exactly as typed), size, style, text position, main color, variations, output, image model, Avoid.
+- **Video:** orientation, style, mood, camera motion, video mode (Veo or free storyboard), Avoid.
+- **Chat:** tone, reply length. **Other:** format, tone, length.
+- The model, output and video-mode fields are the same switches as in Settings > Routing, so changing one changes the other. **Reset to defaults** clears the options of the current category. Variations make one image request each (the limit is 12 image or video requests per minute).
+
+Choices are saved in your browser and added to every request in that category. Auto means the AI decides. The option lists live in `assets/js/14-category-options.js` (`COPT`).
+
 ## Skills (`skills/`)
 A skill is a Markdown file in `skills/` (front matter, then the instructions). The folder is blocked from web access; the server reads them with `skill_load('<id>')` in `app/lib/agents.php`.
 
-**Support bot (skill `support-assistant`).** Pick **Support bot** in the chips above the chat box and describe your business: name, what you sell, persona, support email, live-agent link. The Creative AI (Writer) fills the template and returns the finished system prompt in one text block, with a short *Still needed* list for anything you did not give. The prompt appears in the chat as normal text with **Copy**, **Save .txt** and **Expand** buttons. Before writing, an **intake check** (the Creative AI) reads every message of the current Support bot conversation, keeps the details you already gave, and asks only for what is missing (business name and what it offers are required; persona, support contact and live-agent link are optional). If you ask "how to fill?" it explains and shows an example. It answers in your language (English, Filipino or Taglish). If no AI is available it falls back to a simple local check.
-- The prompt keeps `{{current_date}}`, `{{current_page_url}}`, `{{logged_in_status_or_tier}}` and `{{retrieved_documents}}` as written: your site's backend fills these on every message.
-- To change the rules, edit `skills/support-assistant.md`. To add another skill, drop a new `.md` file there and add a `kind` branch like the `support` one in `creative_spec()`.
 
 **AI Lab assistant (skill `ai-lab-assistant`).** This is AI Lab's own voice: a general multi-skill assistant, not a support bot. It is added in front of the Request Analyst prompt (so answers to questions use it) and the Writer's **Other** category. The JSON output format and the build/refine/question rules of the Analyst still win where they conflict. Edit `skills/ai-lab-assistant.md` to change the persona; delete the file to switch it off.
 

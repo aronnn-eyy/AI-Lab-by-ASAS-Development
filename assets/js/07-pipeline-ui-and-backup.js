@@ -44,7 +44,7 @@ function handoff(){
 function drawInsp(){if(!last)return;const s=last.steps[sel];if(!s)return;
   $('insp').textContent=tab==='hand'?handoff():tab==='out'?(s.output||'(empty)')+(s.error?'\n\n— '+s.error:''):JSON.stringify({run_id:last.run_id,status:last.status,failover_used:last.failover_used,step:{...s,output:(s.output||'').slice(0,160)+'…',html:undefined}},null,2)}
 $('copy').onclick=async()=>{const t=handoff();try{await navigator.clipboard.writeText(t);toast('Handoff copied')}catch(e){tab='hand';drawInsp();$('copy').textContent='Select text above'}setTimeout(()=>$('copy').textContent='Copy handoff',1800)};
-function drawTl(){const t=last.steps.reduce((a,s)=>a+s.ms,0);$('tl').innerHTML='<div class="tl">'+last.steps.map(s=>`<i class="${s.failover_used?'fo':''}" style="flex:${Math.max(s.ms,1)}" title="${ROLE[s.agent]} · ${NAMES[s.used]} · ${s.ms} ms"></i>`).join('')+`</div><p class="note">Total ${t} ms · ${last.failover_used?'Grok failover used (orange)':'no failover'}</p>`}
+function drawTl(){const t=last.steps.reduce((a,s)=>a+s.ms,0);$('tl').innerHTML='<div class="tl">'+last.steps.map(s=>`<i class="${s.failover_used?'fo':''}" style="flex:${Math.max(s.ms,1)}" title="${ROLE[s.agent]} · ${NAMES[s.used]} · ${s.ms} ms"></i>`).join('')+`</div><p class="note">Total ${t} ms · ${last.failover_used?'failover used (orange)':'no failover'}</p>`}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));drawInsp()});
 async function loadHist(){}
 

@@ -26,12 +26,12 @@ body.pvlock{overflow:hidden}
 .hist{display:grid;gap:6px;font-size:13px}.hist div{display:flex;gap:8px;justify-content:space-between;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bar);color:var(--mut);font-family:var(--mono)}.hist b{color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .note{font-size:12.5px;color:var(--mut)}
 .adv{margin-top:12px}.adv summary{cursor:pointer;font:600 12.5px var(--mono);color:var(--blue)}
-.tl{display:flex;gap:3px;height:6px;margin-top:12px}.tl i{background:var(--blue);border-radius:2px;min-width:6px}.tl i.fo{background:var(--warn)}
+.tl{display:flex;gap:3px;height:6px;margin-top:12px}.tl i{background:var(--blue);border-radius:2px;min-width:6px}.tl i.fo{background:var(--warn);margin:0;padding:0;border:0;font:inherit;color:inherit}.tl+.note{margin-top:8px}
 .g{border:1px solid var(--line);border-radius:8px;margin-bottom:8px;background:var(--bar)}.g summary{cursor:pointer;padding:10px 12px;font-weight:600;display:flex;gap:8px;align-items:center}
 .g .b{padding:0 12px 12px;font-size:13.5px}.g ol{margin:6px 0 10px;padding-left:20px}.g li{margin-bottom:4px}.g code{background:var(--soft);padding:1px 5px;border-radius:4px;font:12px var(--mono)}
 .g a{color:var(--blue)}.tst{padding:6px 11px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--blue);font:600 12px var(--mono)}.res{margin-left:8px;font:12px var(--mono)}
 .opts{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.opts label{display:flex;align-items:center;gap:6px;margin:0;padding:5px 10px;border:1px solid var(--line);border-radius:6px;font:12px var(--mono);color:var(--ink);background:var(--bar);cursor:pointer}.opts input{width:auto;accent-color:var(--blue)}
-.ft{display:grid;gap:4px;margin-bottom:10px}.ff{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bar);color:var(--ink);text-align:left;font:12.5px var(--mono)}.ff.on{border-color:var(--blue);background:var(--soft)}.ff small{color:var(--mut)}
+.pkft{display:grid;gap:4px;margin-bottom:10px;max-height:240px;overflow-y:auto}.pkft .ff{width:100%;min-width:0}.pkft .ff span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.pkft .ff small{flex:none}.ff{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bar);color:var(--ink);text-align:left;font:12.5px var(--mono)}.ff.on{border-color:var(--blue);background:var(--soft)}.ff small{color:var(--mut)}
 .sb{position:fixed;left:0;right:0;bottom:0;z-index:8;box-sizing:border-box;height:calc(28px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:14px;padding:0 14px env(safe-area-inset-bottom,0px);background:color-mix(in srgb,var(--bar) 92%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--line);color:var(--mut);font:11.5px var(--mono);white-space:nowrap;overflow:hidden}
 .sb::before{content:"";position:absolute;left:0;right:0;top:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--blue),#8b5cf6,transparent);opacity:.6}
 .sb .r{margin-left:auto;opacity:.8}.sg{display:inline-flex;align-items:center;gap:6px;transition:color .25s var(--e)}.sg .bi{font-size:12px;opacity:.9}.sg .v{color:var(--ink)}
@@ -52,3 +52,9 @@ body{padding-bottom:0;overflow:hidden}
 .ci{display:flex;align-items:center;gap:6px;min-width:0;padding:8px 10px;border-radius:7px;cursor:pointer;color:var(--mut);font-size:13px}.ci span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ci:hover{background:var(--card);color:var(--ink)}.ci.on{background:var(--soft);color:var(--ink)}
 .ci i{font:normal 11px var(--mono);opacity:0;padding:2px 5px;border-radius:5px}.ci:hover i,.ci:focus-within i,.ci i.arm{opacity:1}.ci i:hover,.ci i.arm{color:var(--err)}
+
+/* Package card: Bootstrap's .row adds negative side margins (and padding on its children) that only cancel out for the input row. The Copy file / Build package buttons stuck out past the card padding, so rows inside this card use no gutter. */
+#pkgcard .row{--bs-gutter-x:0;--bs-gutter-y:0;margin-left:0;margin-right:0}
+#pkgcard .row>*{padding-left:0;padding-right:0}
+#pkgcard .row>.btn{padding:9px 12px}
+@media(max-width:420px){#pkgcard .row:has(>.btn){flex-direction:column;gap:0}}

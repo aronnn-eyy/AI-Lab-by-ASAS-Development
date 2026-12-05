@@ -1,6 +1,7 @@
 <?php
 /* API: build pipeline (agents, runs, history). Every function receives the decoded JSON body and writes its own JSON reply. */
 function ropts(array $in): array {
+    $GLOBALS['ailab_css'] = pick_css($in['css'] ?? '');
     $fe = $in['frontend'] ?? '';
     $fb = $in['fallback'] ?? 'groq';
     return [($fe === 'both' || pick_provider($fe, '') !== '') ? $fe : 'both',
@@ -10,6 +11,7 @@ function ropts(array $in): array {
              'security' => pick_provider($in['security'] ?? '', 'claude'),
              'lang' => pick_lang($in['lang'] ?? ''),
              'server' => pick_server($in['server'] ?? ''),
+             'css' => $GLOBALS['ailab_css'],
              'retries' => max(0, min(2, (int)($in['retries'] ?? 1))),
              'fallback' => $fb === 'none' ? 'none' : pick_provider($fb, 'groq')]];
 }

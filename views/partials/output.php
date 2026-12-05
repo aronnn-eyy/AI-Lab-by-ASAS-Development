@@ -4,7 +4,7 @@
   <div class="card" id="pkgcard" hidden><div class="hd"><h2>Build website package</h2><span class="badge" id="pkst"></span></div>
     <div class="row"><div><label for="pkn">Package name</label><input type="text" id="pkn" value="ai-lab-site" maxlength="40" autocomplete="off"></div><div><label for="pko">Output</label><select id="pko"><option value="zip">Download ZIP</option><option value="folder">Save to exports/ folder</option></select></div></div>
     <div class="opts"><label><input type="checkbox" id="pk_fe" checked>Frontend page</label><label><input type="checkbox" id="pk_be" checked>Backend code and notes</label><label><input type="checkbox" id="pk_db" checked>Database schema</label><label><input type="checkbox" id="pk_se" checked>Security report</label><label><input type="checkbox" id="pk_st" checked>Starter files</label><label><input type="checkbox" id="pk_rd" checked>README and handoff</label><label><input type="checkbox" id="pk_tr">Trace JSON</label></div>
-    <div class="ft" id="ft"></div><pre id="fpre"></pre>
+    <div class="pkft" id="ft"></div><pre id="fpre"></pre>
     <div class="row"><button class="btn ghost" id="pcopy">Copy file</button><button class="btn" id="pbuild">Build package</button></div>
     <p class="note">Generated code is a starting point. Review it, and docs/SECURITY.md, before running it.</p></div>
   <div class="card"><h2>Inspector</h2><div class="tabs"><button class="on" data-t="out">Step output</button><button data-t="trace">Trace JSON</button><button data-t="hand">Handoff</button><button id="copy" style="margin-left:auto">Copy handoff</button></div><pre id="insp">Select a step.</pre></div>

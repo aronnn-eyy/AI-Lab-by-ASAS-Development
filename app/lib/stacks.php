@@ -12,10 +12,10 @@ function stack_spec(string $id): string {
     return 'Target stack: ' . stack_label($id) . '. ' . (stacks()[$id]['spec'] ?? '');
 }
 function backend_sys(string $stack, string $server = 'xampp', string $lang = 'auto'): string {
-    return 'You are the Backend Agent. ' . stack_spec($stack) . target_note($server, $lang) . ' Output: REST endpoints or routes, request validation rules, SQL schema in a ```sql block (skip it if the stack has no SQL), server workflow, and the code files.';
+    return 'You are the Backend Agent. ' . stack_spec($stack) . target_note($server, $lang) . css_note() . ' Output: REST endpoints or routes, request validation rules, SQL schema in a ```sql block (skip it if the stack has no SQL), server workflow, and the code files.';
 }
 function front_hint(string $stack): string {
-    return ' Target stack: ' . stack_label($stack) . '. This single HTML file is the visual prototype, so structure its sections so they map cleanly onto that stack\'s templates or components.';
+    return ' Target stack: ' . stack_label($stack) . '. This single HTML file is the visual prototype, so structure its sections so they map cleanly onto that stack\'s templates or components.' . css_note();
 }
 function targets(): array {
     static $t = null;
@@ -23,6 +23,7 @@ function targets(): array {
     return $t;
 }
 function pick_lang($v): string { return is_string($v) && isset(targets()['languages'][$v]) ? $v : 'auto'; }
+function pick_css($v): string { return is_string($v) && isset(targets()['styles'][$v]) ? $v : 'native'; }
 function pick_server($v): string { return is_string($v) && isset(targets()['servers'][$v]) ? $v : 'xampp'; }
 /** Extra instructions for the agents: which language to use and which server the site will run on (localhost or online). */
 function target_note(string $server, string $lang = 'auto'): string {
@@ -31,5 +32,10 @@ function target_note(string $server, string $lang = 'auto'): string {
     $s = targets()['servers'][$server] ?? null;
     if ($s) $n .= ' Run target: ' . $s['label'] . ' (' . ($s['mode'] === 'online' ? 'online, production' : 'localhost, development') . '). ' . ($s['spec'] ?? '');
     return $n;
+}
+/** Styling instruction (native CSS, Tailwind, Bootstrap) for the frontend and backend agents. The choice comes from the request (ropts sets it). */
+function css_note(): string {
+    $t = targets()['styles'][$GLOBALS['ailab_css'] ?? 'native']['spec'] ?? '';
+    return $t === '' ? '' : ' ' . $t . ' The Styling choice overrides any CSS framework named in the stack description.';
 }
 function pick_provider($v, string $default): string { return is_string($v) && isset(PROVIDERS[$v]) ? $v : $default; }

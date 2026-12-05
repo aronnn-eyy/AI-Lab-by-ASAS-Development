@@ -15,7 +15,7 @@ function pipeResume(c){if(busy||!c)return;let rs=null;try{rs=JSON.parse(localSto
   const el=bub('a',anHtml(rs.an)+'<div class="st"></div>');toast('Page was refreshed: continuing your build at step '+(rs.done.length+1)+' of '+rs.fixed.length);
   guard(()=>runPipeline(el,rs.an,rs.text,rs.refine,rs))}
 const mk=()=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),title:'New chat',t:Date.now(),msgs:[],files:[]});
-const opts=()=>({imgp:$('imgp').value,vdp:$('vdp').value,lgo:$('lgo').value,frontend:$('fe').value,stack:$('stack').value,lang:$('lang').value,server:$('srv').value,outage:$('outage').value,backend:$('bp').value,security:$('sp').value,retries:+$('rt').value,fallback:$('fb').value,analyst:$('an').value,creative:$('cr').value,disabled:PREF.filter(p=>!aiOn(p))});
+const opts=()=>({imgp:$('imgp').value,vdp:$('vdp').value,lgo:$('lgo').value,frontend:$('fe').value,stack:$('stack').value,lang:$('lang').value,server:$('srv').value,css:$('css').value,outage:$('outage').value,backend:$('bp').value,security:$('sp').value,retries:+$('rt').value,fallback:$('fb').value,analyst:$('an').value,creative:$('cr').value,disabled:PREF.filter(p=>!aiOn(p))});
 const scrollEnd=()=>{$('msgs').scrollTop=1e9};
 function extractHtml(o){const m=/```html\s*([\s\S]*?)```/.exec(o||'');return m?m[1].trim():(/<html/i.test(o||'')?o:'')}
 function parseJSON(t){try{const m=/\{[\s\S]*\}/.exec(t||'');return m?JSON.parse(m[0]):null}catch(e){return null}}

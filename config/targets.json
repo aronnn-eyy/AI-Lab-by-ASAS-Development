@@ -54,5 +54,15 @@
    "spec": "It will be deployed online as a static or serverless front end on Netlify, Vercel or GitHub Pages, so there is no PHP server: use serverless functions or an external API for any backend and never put secrets in client code.",
    "run": ["Push the project to GitHub.", "Import the repo in Netlify or Vercel (build command npm run build, output dist or build).", "Add environment variables in the host dashboard.", "Open the https URL it gives you."]
   }
+ },
+ "styles": {
+  "native":    {"label": "Native CSS", "desc": "Hand-written CSS, no framework (recommended)",
+                "spec": "Styling: write native CSS only, either in the page's <style> block or in a plain stylesheet such as public/css/style.css. Do NOT use Tailwind CSS, Bootstrap, any utility-class framework or CDN stylesheet, even if the chosen stack normally ships with one. Use CSS variables for colours and spacing, flexbox and grid for layout, media queries for responsiveness, and semantic class names (BEM-style)."},
+  "tailwind":  {"label": "Tailwind CSS", "desc": "Utility classes in the templates",
+                "spec": "Styling: use Tailwind CSS utility classes in the stack's templates and include its setup (config file, build step). The single-file HTML preview cannot load external resources, so inline equivalent CSS there so it looks the same."},
+  "bootstrap": {"label": "Bootstrap", "desc": "Bootstrap 5 components and grid",
+                "spec": "Styling: use Bootstrap 5 components, grid and utilities in the stack's templates and include how to load it. The single-file HTML preview cannot load external resources, so inline equivalent CSS there so it looks the same."},
+  "auto":      {"label": "Auto", "desc": "Let AI pick what fits the stack",
+                "spec": ""}
  }
 }

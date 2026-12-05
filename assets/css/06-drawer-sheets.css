@@ -39,3 +39,6 @@ dialog.sheet{padding:0;overflow:hidden}.sheet-in{display:flex;flex-direction:col
 .pvd .stage .ph{display:grid;place-content:center;gap:6px;min-height:150px;padding:16px;text-align:center;color:var(--mut);font:12.5px var(--mono)}
 .pvd .acts{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;border-top:1px solid var(--line);background:var(--bar)}.pvd .acts .mini{display:inline-flex;align-items:center;gap:5px;min-height:34px;text-decoration:none}
 @media(max-width:700px){#pvdlg{width:100%;max-width:100%}.pvd .acts .mini{flex:1;justify-content:center}.cats{margin-left:-2px;margin-right:-2px}}
+
+.target[hidden],.tinfo[hidden]{display:none}.tcatl{font:500 12px var(--mono);color:var(--mut);margin-left:4px}.target .tdesc.full{grid-column:1/-1;margin:2px 0 0}
+.target .form-control{min-height:46px;background-color:var(--card);color:var(--ink);border-color:var(--line);font:13px var(--mono)}.coc{display:flex;gap:8px}.coc .form-control{flex:1;min-width:0}.coc input[type=color]{width:46px;height:46px;padding:3px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer}.cofoot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.cofoot .tdesc{margin:0;flex:1 1 220px}

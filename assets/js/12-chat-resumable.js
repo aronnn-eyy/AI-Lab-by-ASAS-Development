@@ -69,7 +69,7 @@ async function runChat(ael,text,ro){
   if(!p){const a0={intent:'question',summary:text.slice(0,160),brief:text,reply:'',by:'Chat'},t0='No AI is switched on. Open Settings > API keys, save a key (Groq and Gemini are free) and try again.';cur.msgs.push({r:'a',k:'text',t:t0,an:a0});touch();await showText(ael,a0,t0);return}
   ael.innerHTML='<div class="an"><span class="sp"></span><span>Thinking…</span></div>';
   const hist=cur.msgs.slice(-13,-1).filter(m=>(m.r==='u'&&m.t)||(m.r==='a'&&m.k==='text'&&m.t)).map(m=>(m.r==='u'?'User: ':'Assistant: ')+String(m.t).slice(0,1200)).join('\n'),
-    ctx=(userName()||'(name unknown)')+'\n'+hist;
+    ctx=(userName()||'(name unknown)')+'\n'+hist+(coText('chat')?'\n\nResponse preferences from the user (these override the default brevity): '+coText('chat'):'');
   let st=null,s=null;
   try{st=await capi('chat',{conv:cur.id,prompt:text,ctx,data:fileData(),images:ACTIMG,provider:p,...ro})}   // saved + started on the server: it no longer depends on this page
   catch(e){
@@ -94,19 +94,19 @@ function creativePlan(kind,ro){
 async function pollVideo(op,tick){for(let i=0;i<110;i++){await sleep(i<2?4000:8000);if(stopped)throw new Error('STOP');const r=await api('video_poll',{op});if(r.status==='done')return r;if(r.status==='error')throw new Error(r.error||'Video failed');tick(i)}throw new Error('The video is taking too long. Try again later.')}
 async function runCreative(el,an,text){
   const ro=opts(),kind=an.intent,plan=creativePlan(kind,ro),st=el.querySelector('.st'),done=[],items=[],t0=Date.now();
-  const defA={logo:'1:1',banner:'21:9',video:'16:9',image:'1:1'}[kind]||'1:1';let dir={prompt:an.brief,aspect:defA,title:kind,notes:''};
+  const defA=coAspect(kind)||{logo:'1:1',banner:'21:9',video:'16:9',image:'1:1'}[kind]||'1:1',brief=withOpts(kind,an.brief);let dir={prompt:brief,aspect:defA,title:kind,notes:''};
   const paint=c=>{st.innerHTML=stepsHtml(plan,done,c,st);scrollEnd()};
   for(let i=0;i<plan.length;i++){try{await gate()}catch(e){return stoppedMsg(el,an)}st.dataset.t=Date.now();paint(i);const [a,p]=plan[i];let s;const t1=Date.now();
     try{
-      if(a==='director'){s=await api('step',{n:i+1,agent:'director',kind,provider:p,prompt:an.brief,...ro});
+      if(a==='director'){s=await api('step',{n:i+1,agent:'director',kind,provider:p,prompt:brief,...ro});
         const j=s.status==='ok'?parseJSON(s.output):null;
         if(j&&j.prompt){dir={prompt:String(j.prompt).slice(0,1800),aspect:ASP.includes(j.aspect)?j.aspect:defA,title:String(j.title||kind).slice(0,60),notes:String(j.notes||'').slice(0,200),text:String(j.text||'').slice(0,160)}}
-        if(kind==='logo')dir.aspect='1:1';if(kind==='video'&&!['16:9','9:16'].includes(dir.aspect))dir.aspect='16:9'}
-      else if(a==='writer'){const sb=kind==='video';s=await api('step',{n:i+1,agent:'writer',kind:sb?'storyboard':(kind==='support'?'support':'other'),provider:p,prompt:sb?dir.prompt:an.brief,data:fileData(),...ro});
+        if(kind==='logo')dir.aspect='1:1';if(kind==='video'&&!['16:9','9:16'].includes(dir.aspect))dir.aspect='16:9';const pa=coAspect(kind);if(pa)dir.aspect=pa;coApply(kind,dir)}
+      else if(a==='writer'){const sb=kind==='video';s=await api('step',{n:i+1,agent:'writer',kind:sb?'storyboard':(kind==='support'?'support':'other'),provider:p,prompt:sb?dir.prompt:brief,data:fileData(),...ro});
         if(s.status==='ok'&&s.output){let tt=s.output.trim(),ex='';if(kind==='support'){const fm=tt.match(/```[a-z]*\r?\n([\s\S]*?)```/i);if(fm){ex=tt.replace(fm[0],'').trim();tt=fm[1].trim()}}items.push({type:'text',t:tt,extra:ex})}}
       else if(a==='vector'){
         const bgItem=kind==='banner'?items.find(x=>x.type==='image'&&!/vector|final/.test(x.title||'')):null,ov=bgItem?'overlay':'';
-        const vp=an.brief+(dir.text?'\n\nExact text to show (spell it exactly): "'+dir.text+'"':'')+(dir.notes?'\n\nStyle notes: '+dir.notes:'');
+        const vp=brief+(dir.text?'\n\nExact text to show (spell it exactly): "'+dir.text+'"':'')+(dir.notes?'\n\nStyle notes: '+dir.notes:'');
         s=await api('step',{n:i+1,agent:'vector',kind,provider:p,prompt:vp,ctx:ov,...ro});
         if(!s.svg){(done.log||(done.log=[])).push({t:'The Vector Designer returned no SVG, retrying with a simpler brief',after:i,st:'err',n:String(s.error||s.output||'').slice(0,200)});paint(i);
           s=await api('step',{n:i+1,agent:'vector',kind,provider:p,prompt:vp+'\n\nKeep it very simple: a background, the text and 2 or 3 shapes. Reply with the ```svg block first.',ctx:ov,...ro})}
@@ -117,8 +117,10 @@ async function runCreative(el,an,text){
         catch(e){le.st='err';le.n=e.message;toast('JPEG export failed: '+e.message+'. The SVG is still available.')}
         le.ms=Date.now()-tj;paint(i);
         items.push({type:'svg',svg:s.svg,title:dir.title+(ov?' text overlay':'')})}
-      else if(a==='image'){s=await api('image',{prompt:dir.prompt,aspect:dir.aspect,kind,provider:p,fallback:true});
-        if(s.url)items.push({type:'image',url:s.url,title:dir.title})}
+      else if(a==='image'){const nv=coCount(kind);let ok=0;
+        for(let v=0;v<nv;v++){if(v){try{await gate()}catch(e){break}}
+          try{s=await api('image',{prompt:dir.prompt,aspect:dir.aspect,kind,provider:p,fallback:true});if(s.url){items.push({type:'image',url:s.url,title:dir.title+(nv>1?' '+(v+1):'')});ok++}}
+          catch(e){if(!ok)throw e;toast('Variation '+(v+1)+' failed: '+e.message)}}}
       else if(a==='video'){const v=await api('video_start',{prompt:dir.prompt,aspect:dir.aspect});
         const r=await pollVideo(v.op,()=>{const sm=st.querySelector('.s-run small');if(sm)sm.textContent='Veo rendering… '+Math.round((Date.now()-t1)/1000)+' s'});
         s={status:'ok',used:'veo',requested:'veo',ms:Date.now()-t1};items.push({type:'video',url:r.url,demo:!!r.demo,title:dir.title})}
