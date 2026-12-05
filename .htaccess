@@ -1,8 +1,35 @@
-# Optional pretty URLs for the resumable chat API (needs mod_rewrite; the app itself uses index.php?api=... and works without this file).
+# AI Lab by ASAS Development: Apache rules. (PHP's built-in server ignores this file: start it with `php -S localhost:8000 router.php`.)
+Options -Indexes -MultiViews
+ServerSignature Off
+
 <IfModule mod_rewrite.c>
 RewriteEngine On
+# Code, settings, screens, database files, docs and tools are never served.
+RewriteRule ^(app|config|views|database|skills|docs|bin|tests)(/|$) - [F,L]
+# Optional pretty URLs for the resumable chat API (the app itself uses index.php?api=... and works without them).
 RewriteRule ^api/chat/?$                          index.php?api=chat [QSA,L]
 RewriteRule ^api/chat/([a-f0-9]{32})/stop/?$      index.php?api=chat_stop&id=$1 [QSA,L]
 RewriteRule ^api/chat/([a-f0-9]{32})/stream/?$    index.php?api=chat_stream&id=$1 [QSA,L]
 RewriteRule ^api/chat/([a-f0-9]{32})/?$           index.php?api=chat_status&id=$1 [QSA,L]
 </IfModule>
+
+# Hidden files, database dumps, logs, keys, backups and markdown are not downloadable.
+<FilesMatch "(^\.|\.(sql|log|key|env|ini|bak|md|json|lock|dist|sh)$|~$)">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Deny from all
+  </IfModule>
+</FilesMatch>
+# Only index.php is a web entry point.
+<FilesMatch "\.(php|phtml|phar)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+</FilesMatch>
+<Files "index.php">
+  <IfModule mod_authz_core.c>
+    Require all granted
+  </IfModule>
+</Files>

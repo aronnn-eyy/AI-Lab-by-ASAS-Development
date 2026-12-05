@@ -1,0 +1,147 @@
+/* ---- Chat box: Grok-style (phone and desktop) ---- */
+.cats{display:none!important}
+.hero{max-width:none}.hlogo{display:block;width:min(34vw,150px);height:auto;opacity:.14;filter:grayscale(1)}
+.sugg{display:none;flex-direction:column;align-items:flex-start;gap:8px;margin:0 0 12px}
+.chatcol:has(.hero) .sugg{display:flex}
+.sugg .sg{display:inline-flex;align-items:center;gap:12px;padding:12px 18px;border:0;border-radius:99px;background:color-mix(in srgb,var(--ink) 8%,var(--bg));color:var(--mut);font-size:16px;line-height:1.2;cursor:pointer}
+.sugg .sg i{font-size:18px}.sugg .sg:hover,.sugg .sg:active{color:var(--ink);background:color-mix(in srgb,var(--ink) 13%,var(--bg))}
+.box{flex-wrap:wrap;align-items:center;gap:8px;padding:14px 14px 12px;border-radius:28px;box-shadow:0 2px 14px #0000001a}
+.box textarea{order:-1;flex:1 1 100%;min-height:48px;padding:2px 6px 8px;font-size:16.5px}
+.box .att{order:1;width:40px;height:40px;border-radius:50%;font-size:20px;color:var(--ink);background:color-mix(in srgb,var(--ink) 8%,var(--card))}
+.box .att:hover{background:color-mix(in srgb,var(--ink) 14%,var(--card))}
+.box .att.tpill{order:3;width:40px;height:40px;border-radius:50%;font-size:17px}
+.mpill{order:2;display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border:0;border-radius:99px;background:color-mix(in srgb,var(--ink) 8%,var(--card));color:var(--ink);font-size:15.5px;cursor:pointer;white-space:nowrap}
+.mpill:hover{background:color-mix(in srgb,var(--ink) 14%,var(--card))}.mpill i{font-size:17px}.mpill .bi-chevron-down{font-size:12px;opacity:.7}
+.box .pzb{order:4;width:40px;height:40px;border-radius:50%;margin-left:auto}
+.box .send{order:5;display:inline-flex;align-items:center;justify-content:center;gap:9px;width:auto;height:40px;padding:0 20px;border-radius:99px;margin-left:auto;background:var(--ink);color:var(--bg);font-size:15.5px;font-weight:600}
+.box .pzb:not([hidden])+.send{margin-left:0}
+.box .send.stop{background:var(--err);color:#fff}.box .send i{font-size:16px}
+.amenu .ami .ck{margin-left:auto;color:var(--blue);font-size:18px}
+
+/* ---- Black and white theme: Claude layout, monochrome palette, serif headings, soft pill buttons ---- */
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+pre,.tx .cb pre,.tx code.ic,.g code,kbd,.ard,.sre,.ucc-plot .ax{font-family:var(--cmono)}
+h2{letter-spacing:.06em}
+.sbrand span,.hero h1,.hgreet,.sh-hd h2,.crumb b{font-family:var(--serif);font-weight:500;letter-spacing:-.01em}
+.sbrand span{font-size:26px}
+.crumb b{font-size:16px}
+header{border-bottom-color:var(--line)}
+.tag::before{background:var(--blue)}
+/* hero greeting */
+.hero{display:flex;flex-direction:column;align-items:center;gap:14px}
+.hlogo{width:56px;opacity:1;filter:none}
+.hgreet{margin:0;font-size:clamp(28px,5vw,38px);line-height:1.15;color:var(--ink)}
+/* sidebar */
+.sn:hover,.sn:active,.ci:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.ci.on,.ci.on:hover{background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.sqb,.setb{box-shadow:none;border:1px solid var(--line)}
+.newc{background:var(--ink);color:var(--bg);box-shadow:none;font-weight:500}
+.setb .av{background:var(--blue);color:var(--onblue)}
+.sfoot{background:linear-gradient(to bottom,transparent,var(--bar) 35%)}
+/* messages */
+.m.u{background:color-mix(in srgb,var(--ink) 7%,var(--bg));color:var(--ink);border-radius:18px;border-bottom-right-radius:18px}
+.m.u .ed{color:var(--mut)}
+.tx{font-size:15px;line-height:1.7}
+.tx code.ic{background:color-mix(in srgb,var(--ink) 6%,var(--bg))}
+:root[data-theme] .tx .cb,.tx .cb{background:var(--cbbg);color:var(--cbfg);border-color:var(--cbbd)}
+:root[data-theme] .tx .cb .cbtn,.tx .cb .cbtn{background:var(--card);color:var(--cbfg);border-color:var(--cbbd)}
+.tx .cb .cbtn:hover{border-color:var(--mut)}
+.tcur{background:var(--blue)}
+/* markdown in chat replies */
+.tx h2,.tx h3,.tx h4,.tx h5,.tx h6{font-family:var(--serif);font-weight:600;line-height:1.3;margin:1.15em 0 .45em;letter-spacing:-.005em}
+.tx h2{font-size:1.35em}.tx h3{font-size:1.18em}.tx h4{font-size:1.05em}.tx h5,.tx h6{font:600 .8em var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.tx>:first-child{margin-top:0}
+.tx hr{border:0;border-top:1px solid var(--line);margin:1.2em 0}
+.tx blockquote{margin:.8em 0;padding:.1em 0 .1em 14px;border-left:3px solid var(--line);color:var(--mut)}
+.tx blockquote p{margin:.4em 0}
+.tx a{color:var(--ink);text-decoration:underline;text-underline-offset:2px;word-break:break-word}
+.tx li>ul,.tx li>ol{margin:.25em 0}
+.tx .tbl{overflow-x:auto;margin:.8em 0;border:1px solid var(--line);border-radius:10px}
+.tx table{border-collapse:collapse;width:100%;font-size:.93em}
+.tx th,.tx td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.tx th{background:color-mix(in srgb,var(--ink) 5%,var(--bg));font-weight:600;white-space:nowrap}
+.tx tr:last-child td{border-bottom:0}
+.tx td code.ic{white-space:nowrap}
+.tx .cb pre{padding:36px 14px 12px}
+.tx .cbl{position:absolute;top:10px;left:14px;font:600 11px var(--mono);text-transform:lowercase;letter-spacing:.04em;color:var(--mut)}
+.tx .cbtn{top:6px;right:6px;padding:5px 10px;font:600 12px var(--mono)}
+/* composer */
+.box{background:var(--card);border-color:var(--line);border-radius:26px;box-shadow:0 1px 3px rgba(20,20,19,.06),0 6px 20px rgba(20,20,19,.05)}
+.box:focus-within{border-color:color-mix(in srgb,var(--blue) 55%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 16%,transparent)}
+.box .send{background:var(--blue);color:var(--onblue);font-weight:500}
+.box .send:not(:disabled):hover{filter:brightness(1.06)}
+.box .send.stop{background:var(--ink);color:var(--bg)}
+.sugg .sg{background:color-mix(in srgb,var(--ink) 5%,var(--bg));border:1px solid var(--line)}
+/* buttons and fields */
+.btn{border-radius:10px;font-weight:600}
+.ghost{background:var(--card)}
+.mini,.tst{border-radius:99px;background:var(--card);color:var(--ink)}
+.mini:hover{color:var(--blue)}
+textarea,select,input[type=password],input[type=text]{background:var(--card);border-radius:10px}
+.card{border-radius:14px;box-shadow:none}
+.card>h2:first-child,.card>.hd:first-child{background:transparent}
+dialog{background:var(--bg);border-radius:18px}
+#dlg{border-radius:0}
+dialog::backdrop{background:rgba(20,20,19,.45)}
+.amenu{border-radius:22px;box-shadow:0 10px 36px rgba(20,20,19,.18)}
+.sw{background:color-mix(in srgb,var(--ink) 20%,var(--bg))}
+.xi.on .sw{background:var(--blue)}.xi.on .sw::after{background:var(--onblue)}
+.dt[aria-selected=true]{color:var(--ink)}
+.thumb{background:color-mix(in srgb,var(--blue) 14%,var(--bg));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--blue) 55%,transparent)}
+.sb::before{background:linear-gradient(90deg,transparent,var(--blue),transparent);opacity:.5}
+/* footer: icons only, no text and no LIVE label */
+.sb #sbm,.sb .sg .v,.sb .r{display:none!important}
+.sb{gap:20px;justify-content:flex-start}
+.sb .sg .bi{font-size:14px}
+.sb .sg.warn .bi{color:var(--warn);opacity:1}
+.pvf{background:#fff}
+/* header buttons match the composer buttons (40px, soft fill); footer removed */
+header{padding:5px 16px}
+header .iconbtn,header .tokchip{height:40px;border:0;background:color-mix(in srgb,var(--ink) 8%,var(--card));color:var(--ink);font-size:20px}
+header .iconbtn{width:40px;border-radius:50%;display:inline-grid;place-items:center;padding:0}
+header .iconbtn:hover,header .tokchip:hover{background:color-mix(in srgb,var(--ink) 14%,var(--card));color:var(--ink)}
+header .tokchip{gap:8px;padding:0 14px;border-radius:99px;font-size:15.5px;font-weight:500}
+header .tokchip i{font-size:17px}
+header .tokchip.warn{color:var(--warn)}header .tokchip.bad{color:var(--err)}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 60px)}
+.sb{display:none!important}
+.app{height:calc(100dvh - 51px - env(safe-area-inset-top,0px))}
+#dbg{position:fixed;left:4px;bottom:4px;z-index:99999;background:#000c;color:#0f0;font:11px/1.3 monospace;padding:4px 6px;border-radius:6px;pointer-events:none;white-space:pre}
+body.kbo .hlogo,body.kbo .hint2{display:none}
+body.kbo .hgreet{font-size:22px}
+body.kbo .hero{margin:auto;gap:0}
+body.kbo .sugg{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px}
+body.kbo .sugg .sg{flex:none;padding:8px 14px;font-size:14px;gap:8px}
+body.kbo .composer{padding-bottom:8px}
+.composer{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+.toast{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+@media(max-width:900px){.out{top:calc(61px + env(safe-area-inset-top,0px));bottom:0}}
+
+/* ---- Fix: app shell is pinned to the visible area (no gap above the keyboard, no sticky/transform header) ---- */
+html{height:100%;overflow:hidden}
+body{position:fixed;left:0;top:var(--vvt,0px);width:var(--vvw,100%);height:var(--vvh,100dvh);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);overflow:hidden}
+header{position:relative;top:auto;flex:none;transform:none}
+.app,body.kbo .app{flex:1 1 auto;height:auto;min-height:0;grid-template-rows:minmax(0,1fr)}
+body.kbo{width:var(--vvw,100%)}
+/* ---- Fix: composer buttons always on one line; Send is an icon ---- */
+.box{display:grid;grid-template-columns:auto auto auto minmax(0,1fr) auto auto;align-items:center;column-gap:8px;row-gap:8px;container-type:inline-size}
+.box .fchips{grid-row:1;grid-column:1/-1;order:0}
+.box textarea{grid-row:2;grid-column:1/-1;order:0;width:100%;min-width:0}
+.box #attach{grid-row:3;grid-column:1;order:0}
+.box #catbtn{grid-row:3;grid-column:2;order:0;min-width:0}
+.box #tbtn{grid-row:3;grid-column:3;order:0}
+.box #pause{grid-row:3;grid-column:5;order:0;margin:0}
+.box #run,.box .pzb:not([hidden])+.send{grid-row:3;grid-column:6;order:0;width:40px;height:40px;padding:0;margin:0;gap:0;border-radius:50%;font-size:17px}
+.box .send span{display:none}
+@container (max-width:262px){.box #catbtn{width:40px;padding:0;justify-content:center}.box #catbtn span,.box #catbtn .bi-chevron-down{display:none}}
+@container (max-width:312px){.box:has(#pause:not([hidden])) #catbtn{width:40px;padding:0;justify-content:center}.box:has(#pause:not([hidden])) #catbtn span,.box:has(#pause:not([hidden])) #catbtn .bi-chevron-down{display:none}}
+.hint2{flex-wrap:wrap;white-space:normal;row-gap:2px}
+/* no pinch or double-tap zoom (scrolling still works) */
+*{touch-action:pan-x pan-y}
+/* phone/tablet: theme toggle moves from the navbar into the sidebar menu */
+#theme{display:none}.snt{display:flex}
+@media(min-width:901px){#theme{display:inline-grid}.snt{display:none}}
+/* phone/tablet: slightly taller navbar */
+@media(max-width:900px){header{padding:8px 16px}header .iconbtn,header .tokchip{flex:none}header .iconbtn{width:44px;height:44px;font-size:22px}header .tokchip{height:44px;font-size:16.5px}header .tokchip i{font-size:19px}.logo{width:34px;height:34px}.crumb{font-size:14px}.crumb b{font-size:17px}}
+/* phone: Send keeps its label; desktop: icon only */
+@media(max-width:700px){.box #run,.box .pzb:not([hidden])+.send{width:auto;padding:0 20px;gap:9px;border-radius:99px;font-size:15.5px}.box .send span{display:inline}}

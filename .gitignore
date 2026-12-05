@@ -1,0 +1,13 @@
+# Never commit secrets or user data
+.env
+*.key
+*.enc
+*.log
+/.ai-lab/
+/.ai-lab-data/
+/exports/
+/media/
+/usage/
+access_log
+*.sql.gz
+triagent.sql

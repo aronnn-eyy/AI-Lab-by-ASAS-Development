@@ -1,0 +1,73 @@
+<?php
+/* API: build pipeline (agents, runs, history). Every function receives the decoded JSON body and writes its own JSON reply. */
+function ropts(array $in): array {
+    $fe = $in['frontend'] ?? '';
+    $fb = $in['fallback'] ?? 'groq';
+    return [($fe === 'both' || pick_provider($fe, '') !== '') ? $fe : 'both',
+            pick_stack($in['stack'] ?? ''),
+            pick_provider($in['outage'] ?? '', 'none'),
+            ['backend' => pick_provider($in['backend'] ?? '', 'claude'),
+             'security' => pick_provider($in['security'] ?? '', 'claude'),
+             'lang' => pick_lang($in['lang'] ?? ''),
+             'server' => pick_server($in['server'] ?? ''),
+             'retries' => max(0, min(2, (int)($in['retries'] ?? 1))),
+             'fallback' => $fb === 'none' ? 'none' : pick_provider($fb, 'groq')]];
+}
+function api_run(array $in): void {
+    $prompt = trim(substr($in['prompt'] ?? '', 0, 2000));
+    if ($prompt === '') { http_response_code(422); exit('{"error":"Prompt is required"}'); }
+    [$mode, $stack, $out, $opt] = ropts($in);
+    $now = time(); $_SESSION['runs'] = array_values(array_filter($_SESSION['runs'] ?? [], fn($x) => $now - $x < 60));
+    if (count($_SESSION['runs']) >= 6) { http_response_code(429); exit('{"error":"Rate limit: max 6 runs per minute"}'); }
+    $_SESSION['runs'][] = $now;
+    session_write_close();
+    set_time_limit(400);
+    echo json_encode(run_pipeline($prompt, $mode, $stack, $out, $opt)); return;
+}
+function api_test(array $in): void {
+    $tp = $in['provider'] ?? '';
+    if (!isset(API_KEYS[$tp])) { http_response_code(422); exit('{"error":"unknown provider"}'); }
+    echo json_encode(test_provider($tp, isset($in['model']) && is_string($in['model']) ? $in['model'] : null)); return;
+}
+function api_begin(array $in): void {
+    [$mode, $stack, $out, $opt] = ropts($in);
+    $prompt = trim(substr($in['prompt'] ?? '', 0, 2000));
+    if ($prompt === '') { http_response_code(422); exit('{"error":"Prompt is required"}'); }
+    $now = time(); $_SESSION['runs'] = array_values(array_filter($_SESSION['runs'] ?? [], fn($x) => $now - $x < 60));
+    if (count($_SESSION['runs']) >= 6) { http_response_code(429); exit('{"error":"Rate limit: max 6 runs per minute"}'); }
+    $_SESSION['runs'][] = $now;
+    echo json_encode(['run_id' => pipeline_begin($prompt, $mode, $stack, $out)]); return;
+}
+function api_step(array $in): void {
+    [$mode, $stack, $out, $opt] = ropts($in);
+    $ag = $in['agent'] ?? ''; $pvd = $in['provider'] ?? '';
+    if (!in_array($ag, ['analyst', 'frontend', 'backend', 'security', 'director', 'vector', 'writer'], true) || !isset(PROVIDERS[$pvd])) { http_response_code(422); exit('{"error":"bad agent or provider"}'); }
+    $dis = array_values(array_filter((array)($in['disabled'] ?? []), 'is_string'));   // AIs switched off in Routing > AI models
+    if (in_array($pvd, $dis, true)) { http_response_code(422); exit('{"error":"This AI is turned off in Settings > Routing > AI models"}'); }
+    if (in_array($opt['fallback'], $dis, true)) $opt['fallback'] = 'none';
+    $var = in_array($in['variant'] ?? '', ['draft', 'improve', 'refine'], true) ? $in['variant'] : 'draft';
+    $ptxt = trim(substr($in['prompt'] ?? '', 0, 4000)); $data = substr((string)($in['data'] ?? ''), 0, 400000);
+    if ($data !== '' && in_array($ag, ['frontend', 'backend', 'writer'], true)) $ptxt .= "\n\nAttached data (reference files the user provided):\n" . $data;
+    $imgs = in_array($ag, ['analyst', 'frontend', 'writer', 'director', 'vector'], true) ? clean_images($in['images'] ?? []) : [];
+    if ($imgs) $ptxt .= "\n\n(The user attached " . count($imgs) . " image(s) to this message. Look at them and use them as visual reference.)";
+    [$sys, $pr] = agent_spec($ag, $stack, $ptxt, substr((string)($in['ctx'] ?? ''), 0, 30000), substr((string)($in['ctx2'] ?? ''), 0, 30000), $var, $opt['server'], $opt['lang'], (string)preg_replace('/[^a-z]/', '', (string)($in['kind'] ?? '')));
+    session_write_close();   // release the session lock: Stop and queued messages never wait on a running call
+    set_time_limit(200);
+    $st = run_agent(max(1, (int)($in['n'] ?? 1)), $ag, $pvd, $sys, $pr, ['retries' => $opt['retries'], 'fallback' => $opt['fallback'], 'outage' => $out, 'images' => $imgs, 'disabled' => $dis]);
+    if ($ag === 'frontend') $st['html'] = extract_html($st['output']);
+    if ($ag === 'vector') $st['svg'] = extract_svg($st['output']);
+    pipeline_trace(isset($in['run_id']) ? (int)$in['run_id'] : null, $st);
+    echo json_encode($st); return;
+}
+function api_finish(array $in): void {
+    pipeline_finish(isset($in['run_id']) ? (int)$in['run_id'] : null, (string)($in['status'] ?? 'ok'), !empty($in['failover_used']));
+    echo '{"ok":true}'; return;
+}
+function api_load(array $in): void {
+    $lr = pipeline_load((int)($_GET['id'] ?? 0));
+    if (!$lr) { http_response_code(404); exit('{"error":"Run not found (history needs MySQL)"}'); }
+    echo json_encode($lr); return;
+}
+function api_history(array $in): void {
+    echo json_encode(history()); return;
+}

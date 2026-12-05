@@ -1,0 +1,28 @@
+/* API keys panel polish */
+.keys{gap:10px}
+.keys .kr{padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);transition:border-color .15s,background .15s;min-width:0;overflow:hidden}
+.keys .kr:hover{border-color:color-mix(in srgb,var(--blue) 45%,var(--line))}
+.keys .kr.has{border-left:3px solid var(--ok)}
+.keys .kr>span.kl{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:104px;font:600 12px var(--mono);color:var(--ink)}
+.keys .kl .pi{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:var(--soft);color:var(--blue);font-size:13px;margin-bottom:1px}
+.kin,.sel{position:relative;flex:1;min-width:0;display:flex;align-items:center;overflow:hidden}
+.kin>i,.sel>i.lead{position:absolute;left:10px;color:var(--mut);font-size:14px;pointer-events:none;transition:color .15s;z-index:1}
+.kin>input,.sel>select{width:100%;min-width:0;padding-left:32px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kr.has .kin>i{color:var(--ok)}.kr.dirty .kin>i{color:var(--warn)}.kin:focus-within>i,.sel:focus-within>i.lead{color:var(--blue)}
+.keys .kr input.kshown::placeholder{color:var(--ink);opacity:.85;letter-spacing:.6px}
+.sel>select{appearance:none;-webkit-appearance:none;padding-right:30px;cursor:pointer}
+.sel>i.chev{position:absolute;right:10px;color:var(--mut);font-size:12px;pointer-events:none;z-index:1}
+.keys .kst{display:flex;align-items:center;gap:6px;padding-left:112px;font:11.5px var(--mono);min-width:0;overflow:hidden}
+.keys .kst i{font-size:12px;flex:none}
+.keys .kst span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.keys .ksw{padding-left:112px}
+.keys .ksw .sel{flex:1;min-width:0}
+.keys .kmw{flex:1 0 100%;display:flex;gap:6px;align-items:center;padding-left:112px;min-width:0}.keys .kmw[hidden]{display:none}.keys .kmw .swl{font:600 11px var(--mono);color:var(--mut);white-space:nowrap;flex:none}.keys .kmw .sel{flex:1;min-width:0}.keys .kmw select{flex:1;min-width:0;width:auto;max-width:100%;padding:5px 30px 5px 32px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.keys .kmw .kmc{flex:1;min-width:0;height:34px;font-size:12px}.keys .kmw .kmc[hidden]{display:none}.aih .mpick{font:600 11px var(--mono)}
+@media(max-width:560px){.keys .kmw{padding-left:0;flex-wrap:wrap}}
+.keys .ksw .swl{font:600 11px var(--mono);color:var(--mut);white-space:nowrap;flex:none}
+.acct .ah .sel{flex:1;min-width:0;overflow:hidden}
+.acct .ah .sel>select{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct{border-radius:10px;min-width:0;overflow:hidden}
+.acct .ah label{display:flex;align-items:center;gap:6px}
+.note b{color:var(--ink);word-break:break-all}
+@media(max-width:560px){.keys .kst,.keys .ksw{padding-left:0}.keys .ksw{flex-wrap:wrap}.keys .kr>span.kl{flex-direction:row;align-items:center;gap:8px}}

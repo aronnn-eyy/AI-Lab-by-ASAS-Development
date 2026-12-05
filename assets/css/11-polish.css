@@ -1,0 +1,128 @@
+/* ---- Monochrome icons (follow light/dark theme) + budget field fix ---- */
+.keys .kr>span.kpi,.gi,.g summary .gi{color:var(--ink)!important;background:var(--soft)!important;border-color:var(--line)!important}
+.pfchip{background:var(--ink)!important;color:var(--bg)!important}
+@media(max-width:700px){
+#dlg .shr .shi{color:var(--ink)!important;background:var(--soft)!important}
+#dlg[data-view=page] .usb{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+#dlg[data-view=page] .usb label{display:grid!important;grid-template-columns:minmax(0,1fr);gap:6px;margin:0!important;font-size:13px;color:var(--mut);white-space:normal;min-width:0}
+#dlg[data-view=page] .usb .ubud{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+#dlg[data-view=page] .usb .ubar{min-width:0;width:100%}
+#dlg[data-view=page] .us{min-width:0;overflow:hidden}
+}
+
+/* ---- Black accents in Settings (follow theme: black on light, white on dark) ---- */
+#dlg .pfav{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
+#dlg .pfav i{color:var(--bg)!important}
+#dlg .pfedit,#dlg .shedit{background:var(--ink);color:var(--bg);border-color:var(--card)}
+#dlg .pfbar i{background:var(--ink)}
+#dlg .pfbadge.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#dlg .pfcard.on{border-color:var(--ink)}
+@media(max-width:700px){
+#dlg .shr .shi{background:var(--ink)!important;color:var(--bg)!important}
+#dlg .shprof{box-shadow:inset 0 0 0 1.5px var(--ink)}
+#dlg .shprof .pfhm b{color:var(--ink)}
+#dlg .shr:active{background:var(--soft)}
+#dlg .shr.warn .shi{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--warn)}
+}
+
+/* ---- Soft-black accent for ALL Settings sections (blends with the surface, not pure black) ---- */
+#dlg{--hl:var(--blue);--hlfg:var(--onblue);accent-color:var(--blue)}
+#dlg .pfav,#dlg .shr .shi,#dlg .keys .kr>span.kpi,#dlg .gi,#dlg .g summary .gi{background:var(--hl)!important;color:var(--hlfg)!important;border-color:var(--hl)!important}
+#dlg .pfav i,#dlg .keys .kr>span.kpi i,#dlg .gi i{color:var(--hlfg)!important}
+#dlg .pfchip{background:var(--hl)!important;color:var(--hlfg)!important}
+#dlg .pfedit,#dlg .shedit{background:var(--hl);color:var(--hlfg)}
+#dlg .pfbar i,#dlg .pfbadge.on{background:var(--blue);color:var(--onblue);border-color:var(--blue)}
+#dlg .pfcard.on{border-color:var(--blue)}
+#dlg .shprof{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--blue) 45%,var(--card))}
+#dlg .pfseg button.on,#dlg .usflt button.on,#dlg .rc.on{background:var(--blue);color:var(--onblue);border-color:var(--blue)}
+#dlg .form-check-input:checked{background-color:var(--blue);border-color:var(--blue)}
+#dlg #save,#dlg .btn:not(.ghost){background:var(--blue);color:var(--onblue)}
+#dlg .thumb{background:var(--blue)}
+
+/* ---- AI models: bigger switch, aligned rows, icon dropdown ---- */
+@media(max-width:700px){
+#dlg[data-view=page] [data-tab=models] .aibar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;overflow:visible;margin:12px 0 14px;padding:0}
+#dlg[data-view=page] [data-tab=models] .aibar .mini{width:100%;min-height:46px;justify-content:center;border-radius:14px;font-size:14.5px;padding:0 6px}
+#dlg[data-view=page] .aim{padding:16px}
+#dlg[data-view=page] .aih{display:flex;align-items:center;flex-wrap:wrap;gap:10px 12px}
+#dlg[data-view=page] .aih .form-check{display:flex;align-items:center;gap:12px;flex:1 1 auto;min-width:0;margin:0;padding:0}
+#dlg[data-view=page] .aih .form-check-input{float:none;margin:0;flex:none;width:3.4rem;height:2rem;border-radius:2rem;border-width:1.5px;cursor:pointer}
+#dlg[data-view=page] .aih .form-check-label{margin:0!important;font-size:17px;font-weight:600;color:var(--ink)!important}
+#dlg[data-view=page] .aih .ks{margin-left:auto;font-size:12.5px;display:inline-flex;align-items:center}
+#dlg[data-view=page] .aih .free{padding:2px 9px;border:1px solid var(--ok);border-radius:99px;color:var(--ok);font-size:11.5px}
+#dlg[data-view=page] .aih .dot{width:10px;height:10px}
+#dlg[data-view=page] .aih .msel{order:5;flex:1 0 100%}
+#dlg[data-view=page] .msel>i.lead{left:14px;font-size:16px;color:var(--ink)}
+#dlg[data-view=page] .msel>i.chev{right:14px;font-size:14px}
+#dlg[data-view=page] .msel>select{min-height:48px;padding:0 38px 0 42px;font-size:15.5px;border-radius:14px;background-color:var(--bar);border:1px solid var(--line);color:var(--ink)}
+#dlg[data-view=page] .air{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+#dlg[data-view=page] .rc{width:100%;min-height:44px;padding:0 6px;font-size:13.5px;text-align:center}
+#dlg[data-view=page] .sel>select:focus,#dlg[data-view=page] .card select:focus,#dlg[data-view=page] .card input:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 25%,transparent)}
+}
+
+/* ---- Smooth switch + card transitions (AI models) ---- */
+#dlg .aim{transition:opacity .3s ease,background-color .3s ease,transform .3s cubic-bezier(.2,.8,.2,1)}
+#dlg .aim .rc,#dlg .aim .mpick{transition:background-color .25s ease,color .25s ease,border-color .25s ease,opacity .25s ease}
+#dlg .aim .ks,#dlg .aim .dot{transition:color .25s ease,background-color .25s ease}
+#dlg .form-switch .form-check-input{transition:background-position .3s cubic-bezier(.34,1.35,.5,1),background-color .25s ease,border-color .25s ease,box-shadow .2s ease}
+#dlg .form-switch .form-check-input:active{filter:brightness(.95)}
+@media(prefers-reduced-motion:reduce){#dlg .aim,#dlg .aim .rc,#dlg .aim .mpick,#dlg .form-switch .form-check-input{transition:none!important}}
+
+/* ---- Brand theme: logo blue (#0078d0) + charcoal (#282830) ---- */
+:root{--bg:#14161b;--card:#1d2027;--bar:#101216;--ink:#eef2f8;--mut:#98a2b5;--line:#2c313b;--blue:#0a7ee0;--onblue:#fff;--soft:#232a36;--ok:#5fc08a;--warn:#e0a844;--err:#ec6a62;--code:#101216;--cbbg:#101216;--cbbd:#2c313b;--fe:#3a9bf0;--be:#eef2f8;--se:#a9b4c8;--sb:#eef2f8}
+@media(prefers-color-scheme:light){:root[data-theme=auto]{--bg:#fbfcfe;--card:#fff;--bar:#f1f4f9;--ink:#171a21;--mut:#5f6b80;--line:#dfe5ee;--blue:#0078d0;--onblue:#fff;--soft:#e7f1fb;--ok:#2a8a57;--warn:#a8741a;--err:#c0392b;--code:#f1f4f9;--cbbg:#f1f4f9;--cbbd:#dfe5ee;--fe:#0078d0;--be:#171a21;--se:#3d4658}}
+:root[data-theme=light]{--bg:#fbfcfe;--card:#fff;--bar:#f1f4f9;--ink:#171a21;--mut:#5f6b80;--line:#dfe5ee;--blue:#0078d0;--onblue:#fff;--soft:#e7f1fb;--ok:#2a8a57;--warn:#a8741a;--err:#c0392b;--code:#f1f4f9;--cbbg:#f1f4f9;--cbbd:#dfe5ee;--fe:#0078d0;--be:#171a21;--se:#3d4658}
+header{background:color-mix(in srgb,var(--bar) 92%,var(--blue))}
+.send,.newc{background:var(--blue);color:var(--onblue)}
+.sg i,.att:hover,.mpill i{color:var(--blue)}
+.ci.on,.ci.on:hover{background:color-mix(in srgb,var(--ink) 9%,transparent);box-shadow:none}
+.dt.on,.dev button.on{border-color:var(--blue)}
+
+/* ---- Setup guide: each step is its own tappable card ---- */
+@media(max-width:700px){
+#dlg[data-view=page] [data-tab=guide]>.note{padding:0 6px;font-size:13px;color:var(--mut);margin-bottom:12px}
+#dlg[data-view=page] #guide{display:grid;gap:10px}
+#dlg[data-view=page] #guide details.g,#dlg[data-view=page] #guide .g{margin:0;padding:0;border:0;border-radius:18px;background:var(--card);overflow:hidden}
+#dlg[data-view=page] #guide .g>summary{display:flex;align-items:center;gap:12px;padding:14px 16px;min-height:60px;font-size:15.5px;list-style:none}
+#dlg[data-view=page] #guide .g>summary::-webkit-details-marker{display:none}
+#dlg[data-view=page] #guide .g>.b{padding:0 16px 16px}
+}
+/* desktop sidebar footer: same two round buttons as mobile (Chat, Profile). Configuration opens from Profile. */
+@media(min-width:901px){
+.side .sfoot{justify-content:space-between;padding:12px 2px 14px}
+.side .sfoot .setb:not(.pfb){display:none}
+.side .sfoot .pfb,.side .sfoot .newc{flex:none;width:56px;height:56px;padding:0;border:0;border-radius:50%;background:var(--card);color:var(--ink);box-shadow:none;display:grid;place-items:center}
+.side .sfoot .pfb .av{width:42px;height:42px}.side .sfoot .pfb .av i{font-size:21px}
+.side .sfoot .newc .lbl{display:none}.side .sfoot .newc i{font-size:22px}
+.side .sfoot .newc:hover,.side .sfoot .pfb:hover{filter:none;background:color-mix(in srgb,var(--ink) 8%,var(--card))}
+body.sidecol .side .sfoot{justify-content:center}
+body.sidecol .side .sfoot .pfb,body.sidecol .side .sfoot .newc{width:44px;height:44px}
+body.sidecol .side .sfoot .pfb .av{width:34px;height:34px}body.sidecol .side .sfoot .pfb .av i{font-size:17px}
+body.sidecol .side .sfoot .newc i{font-size:20px}
+}
+/* collapsed desktop sidebar: slightly smaller icons */
+@media(min-width:901px){
+body.sidecol .sbrand img{width:24px;height:24px}
+body.sidecol .sn{width:38px;height:38px;border-radius:12px}
+body.sidecol .sn i{font-size:18px;width:auto}
+body.sidecol .ssep{width:26px}
+body.sidecol .ci{width:34px;height:34px}
+body.sidecol .ci::before{font-size:11px}
+body.sidecol .side .sfoot .pfb,body.sidecol .side .sfoot .newc{width:40px;height:40px}
+body.sidecol .side .sfoot .pfb .av{width:30px;height:30px}body.sidecol .side .sfoot .pfb .av i{font-size:15px}
+body.sidecol .side .sfoot .newc i{font-size:18px}
+body.sidecol .side .sfoot{gap:8px}
+}
+/* expanded desktop sidebar: slightly smaller icons and text */
+@media(min-width:901px){
+body:not(.sidecol) .sbrand img{width:25px;height:25px}
+body:not(.sidecol) .sbrand span{font-size:22px}
+body:not(.sidecol) .sqb{width:38px;height:38px;font-size:16px}
+body:not(.sidecol) .sn{font-size:15px;gap:14px;padding:7px 10px}
+body:not(.sidecol) .sn i{font-size:18px;width:24px}
+body:not(.sidecol) .nb{font-size:11px;padding:2px 8px}
+body:not(.sidecol) .ci{padding:7px 10px;font-size:14px}
+body:not(.sidecol) .side .sfoot .pfb,body:not(.sidecol) .side .sfoot .newc{width:48px;height:48px}
+body:not(.sidecol) .side .sfoot .pfb .av{width:36px;height:36px}body:not(.sidecol) .side .sfoot .pfb .av i{font-size:18px}
+body:not(.sidecol) .side .sfoot .newc i{font-size:20px}
+}

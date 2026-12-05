@@ -1,0 +1,9 @@
+/* White text (and icons) on every blue highlight: the selected settings tab, the active chips and segments, the Send button, buttons. */
+#dlg .dt[aria-selected=true],
+#dlg .dt.on,
+#dlg .usflt button.on,
+#dlg .pfseg button.on,
+#dlg .dev button.on,
+.cat.on,.pfic button.on,.pfseg button.on,.newc,.send,.box .send,.setb .av,.m.u,.btn:not(.ghost),#dlg #save,#dlg .btn:not(.ghost){color:#fff}
+#dlg .dt[aria-selected=true] i,#dlg .dt.on i,#dlg .usflt button.on i,.cat.on i,.send i,.box .send i,.newc i{color:inherit}
+.m.u .ed{color:#fff}

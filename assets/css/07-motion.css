@@ -1,0 +1,45 @@
+/* ---- Motion: smooth transitions for buttons, dialogs, sidebar, panels and page changes ---- */
+html{scroll-behavior:smooth}.scrim{display:none}
+@keyframes fadein{from{opacity:0}}@keyframes swapin{from{opacity:0;transform:translateY(8px)}}
+.msgs.swap{animation:swapin .28s var(--e)}.msgs.swap .m{animation:none}
+.pv iframe.fin{animation:fadein .4s var(--e)}
+.g[open]>.b{animation:in .25s var(--e)}
+@media(prefers-reduced-motion:no-preference){
+body{animation:fadein .4s var(--e)}.hero{animation:in .4s var(--e)}
+button,.btn,.mini,.cat,.ci,.step,.fl,.newc,.setb,.iconbtn,.att,.send,.pzb,.rc,a.mini,.g summary,.aim,.ci i{transition:background-color .18s var(--e),border-color .18s var(--e),color .18s var(--e),transform .14s var(--e),box-shadow .18s var(--e),opacity .2s var(--e),filter .18s var(--e)}
+.send:not(:disabled):hover,.pzb:hover{transform:translateY(-1px)}.iconbtn:hover{transform:translateY(-1px)}
+button:not(:disabled):active,.btn:not(:disabled):active,a.mini:active{transform:scale(.96)}.step:active,.fl:active,.ci:active,.setb:active,.newc:active{transform:scale(.985)}
+.g summary:hover{background:var(--card)}
+dialog{opacity:0;transform:translateY(14px) scale(.98);transition:opacity .22s var(--e),transform .22s var(--e),overlay .22s allow-discrete,display .22s allow-discrete}
+dialog[open]{opacity:1;transform:none}
+@starting-style{dialog[open]{opacity:0;transform:translateY(14px) scale(.98)}}
+dialog::backdrop{opacity:0;transition:opacity .22s var(--e),overlay .22s allow-discrete,display .22s allow-discrete}
+dialog[open]::backdrop{opacity:1}
+@starting-style{dialog[open]::backdrop{opacity:0}}
+html.tchg *,html.tchg *::before,html.tchg *::after{transition:background-color .15s,color .15s,border-color .15s,fill .15s!important}}
+@media(max-width:700px) and (prefers-reduced-motion:no-preference){dialog{transform:translateY(44px)}@starting-style{dialog[open]{transform:translateY(44px)}}}
+/* settings: right-hand side panel, half the screen wide, instead of a centred pop-up */
+#dlg{position:fixed;inset:0 0 0 auto;margin:0;width:50vw;min-width:min(520px,100vw);max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;border-width:0 0 0 1px;box-shadow:-12px 0 40px #0003;opacity:1;transform:translateX(100%)}
+#dlg[open]{transform:none}
+@starting-style{#dlg[open]{opacity:1;transform:translateX(100%)}}
+@media(max-width:700px){#dlg{width:100vw;min-width:0;margin:0;border-width:0;transform:translateX(100%)}#dlg[open]{transform:none}}
+@media(max-width:700px) and (prefers-reduced-motion:no-preference){@starting-style{#dlg[open]{transform:translateX(100%)}}}
+@media(max-width:900px){
+.out{display:block;visibility:hidden;opacity:0;transform:translateY(18px);transition:opacity .26s var(--e),transform .26s var(--e),visibility 0s linear .26s}
+body.showout .out{visibility:visible;opacity:1;transform:none;transition-delay:0s}
+.scrim{display:block;position:fixed;z-index:28;inset:49px 0 28px 0;background:#0007;opacity:0;visibility:hidden;transition:opacity .25s var(--e),visibility 0s linear .25s}
+body.showside .scrim{opacity:1;visibility:visible;transition-delay:0s}}
+
+/* API keys: icon is display-only on the left, AI name sits above the key field */
+.keys .kr{flex-wrap:nowrap;align-items:flex-start;gap:12px}
+.keys .kr>span.kpi,.gi{display:inline-grid;place-items:center;flex:none;width:38px;height:38px;border-radius:10px;font-size:19px;color:var(--pc,var(--blue));background:color-mix(in srgb,var(--pc,var(--blue)) 14%,var(--soft));border:1px solid color-mix(in srgb,var(--pc,var(--blue)) 30%,var(--line));pointer-events:none;user-select:none;margin-top:2px}
+.keys .kbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.keys .kt{display:flex;align-items:center;gap:6px;font:700 13px var(--mono);color:var(--ink);min-height:18px}
+.keys .kt .knm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.keys .kt small{margin:0}
+.keys .kline{display:flex;align-items:center;gap:6px;min-width:0}
+.keys .kbody .kst,.keys .kbody .ksw,.keys .kbody .kmw{flex:none;width:100%;padding-left:0}
+.keys .kbody .kst:empty{display:none}
+@media(max-width:560px){.keys .kr{gap:10px}.keys .kr>span.kpi{width:32px;height:32px;font-size:16px}.keys .kbody .ksw,.keys .kbody .kmw{flex-wrap:wrap}}
+.g summary .gi{width:28px;height:28px;border-radius:8px;font-size:15px;margin-top:0}
+.g summary .gn{flex:0 1 auto;min-width:0}

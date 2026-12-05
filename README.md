@@ -1,202 +1,236 @@
-# AI Lab by ASAS Development: setup guide
+# AI Lab by ASAS Development
 
-Defaults: Frontend = ChatGPT + Gemini, Backend = Claude, Security = Claude, failover = Groq (free). Any model below can fill any role in Advanced routing.
-Everything below is also in the app's **Setup guide** panel, with a Test connection button per model.
+A multi-agent AI workspace that runs on your own computer (or phone). You describe what you want in a chat; a team of AI agents analyses the request, builds it, reviews it for security, and shows the result live. It can build whole websites, make images, logos, banners and short videos, and write documents. You bring the API keys; nothing goes through anyone else's server.
 
-## 0. XAMPP (once)
-1. Copy this folder to `C:\xampp\htdocs\ai-lab`. Start **Apache** and **MySQL**.
-2. phpMyAdmin → Import → `database.sql`.
-3. XAMPP panel → Apache → Config → `php.ini`: remove the `;` before `extension=curl`, `extension=openssl` and `extension=zip`. Restart Apache.
-4. SSL certificate error? Download `cacert.pem` from curl.se, then set `curl.cainfo="C:\xampp\php\extras\ssl\cacert.pem"` in `php.ini`. Restart Apache.
-5. Open http://localhost/ai-lab/
+* **Runs locally:** PHP + MySQL (XAMPP, or PHP's built-in server, or Termux on Android).
+* **Your keys, your data:** saved prompts, AI replies and generated pictures are **encrypted at rest** (AES-256-GCM). See [Security](#security).
+* **Many AI providers, one chat:** ChatGPT, Gemini, Claude, Grok, Groq, GitHub Models, OpenRouter, Cerebras, Mistral, Ollama (local) and more, with automatic failover.
 
-## Where keys can live (first match wins)
-Web UI account (PHP session only) → `API_KEYS` in `config.php` → environment variable. Never commit real keys.
+> Step-by-step setup for every provider: [docs/SETUP.md](docs/SETUP.md) · Security design: [docs/SECURITY.md](docs/SECURITY.md) · Code map: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
-### Several keys per AI: usernames, universal account and switch (Settings > API keys)
-- **Username (account).** Press the person+ button to add a username (for example `personal`, `work`, `client-A`). Each username holds its own set of keys, one per AI. Rename or delete it with the pencil and bin next to the list. Up to 20 usernames.
-- **Universal account.** The list at the top picks the username every AI uses. Select `work` and Groq, Gemini, Claude and the rest all use the `work` keys at once. An AI that has no key under that username falls back to `config.php` or the environment. Codex reuses that username's ChatGPT key when it has no Codex key of its own.
-- **Save keys.** A key you type (disk icon, Enter or *Save keys to session*) is saved under the username selected at the top. If no username exists yet it is saved under `Default`.
-- **Switch one AI.** When two or more usernames have a key for the same AI, a small list appears under that row. Choose another username to use it for that AI only, or `Follow universal` to go back. Choosing a universal account again clears these per-AI switches.
-- Everything stays in the PHP session. Only the last 4 characters of a key are ever sent back to the browser.
+---
 
-| Model | Cost | Get a key | Env variable | Example `MODELS` value |
-|---|---|---|---|---|
-| Groq | **free**, no card | console.groq.com/keys | `GROQ_API_KEY` | `llama-3.3-70b-versatile` |
-| GitHub Models (the free GitHub/Copilot-style route) | **free** with a GitHub account | github.com/settings/personal-access-tokens, give it **Models: read** | `GITHUB_TOKEN` | `openai/gpt-4.1` |
-| OpenRouter | **free** `:free` models | openrouter.ai/keys | `OPENROUTER_API_KEY` | `meta-llama/llama-3.3-70b-instruct:free` |
-| Cerebras | **free** tier | cloud.cerebras.ai | `CEREBRAS_API_KEY` | `gpt-oss-120b` |
-| Mistral | **free** Experiment tier | console.mistral.ai/api-keys | `MISTRAL_API_KEY` | `mistral-small-latest` |
-| Ollama (local) | **free**, runs on your PC, no key | ollama.com/download, then `ollama pull llama3.1` | none | `llama3.1` |
-| Google Gemini | **free** tier | aistudio.google.com/apikey | `GEMINI_API_KEY` | `gemini-2.5-flash` |
-| xAI Grok | paid | console.x.ai → API Keys | `XAI_API_KEY` | `grok-4` |
-| Anthropic Claude | paid | console.anthropic.com → Settings → API keys | `ANTHROPIC_API_KEY` | `claude-sonnet-5-5` |
-| OpenAI ChatGPT | paid | platform.openai.com → API keys | `OPENAI_API_KEY` | `gpt-4o` |
-| OpenAI Codex | paid (reuses your OpenAI key) | platform.openai.com → API keys | `OPENAI_API_KEY` | `gpt-5.1-codex` |
+## Contents
 
-**About Copilot and Codex.** GitHub Copilot chat has no public API for other apps, so it cannot be added directly. GitHub Models is the free GitHub equivalent. Codex models have no free API tier and only work through the OpenAI Responses API (already built in). Free-tier model lists and limits change often, so check each provider's page if a Test connection fails.
+1. [How the AI works](#how-the-ai-works)
+2. [Feature highlights](#feature-highlights)
+3. [Quick start](#quick-start)
+4. [Configuration](#configuration)
+5. [Security](#security)
+6. [Project structure](#project-structure)
+7. [Command-line tool](#command-line-tool)
+8. [Troubleshooting](#troubleshooting)
+9. [License](#license)
 
-Model names change often. Set `MODELS` in `config.php` to names your account lists.
-API plans are billed separately from chat subscriptions, so add API credit first.
+---
 
-## Per-model steps
-**Groq (do first, free).** Sign up with email → create key → paste in the Groq field → Test connection. It is the default failover.
-**GitHub Models (free).** Create a fine-grained token with Models: read → paste in the GitHub Models field → Test.
-**OpenRouter, Cerebras, Mistral (free).** Create a key → paste → Test. For OpenRouter use model names ending in `:free`.
-**Ollama (free, local).** Install, run `ollama pull llama3.1`, no key needed → Test.
-**Grok.** Add credits → create key → paste → set `MODELS['grok']` → Test.
-**Claude.** Add credits → create key → paste → set `MODELS['claude']` → Test. Headers `x-api-key` and `anthropic-version: 2023-06-01` are already set.
-**ChatGPT.** Add billing credit → create secret key → paste → set `MODELS['openai']` → Test.
-**Gemini.** Create key in AI Studio → paste → set `MODELS['gemini']` → Test. Free tier is rate limited, so use 0–1 retries.
-**Codex.** Uses your OpenAI key (leave the Codex field empty to reuse it) → set `MODELS['codex']` to a Codex model your account lists → Test.
+## How the AI works
 
-### Choosing the model per AI (Settings > API keys and AI models)
-- Once an AI has a key (or needs none, like Ollama), its **free** badge is replaced by a **Model** list: Claude (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5), ChatGPT, Codex, Grok, Gemini and every free AI (Groq, GitHub Models, OpenRouter, Cerebras, Mistral, Ollama) each have their own list, with the free ones marked.
-- Pick **Custom model id...** for any name not listed (letters, digits and `. _ - : /` only). The arrow button returns to the `MODELS` default in `config.php`; the pulse button tests the chosen model.
-- The same list appears on each row of the **AI models** tab. The choice is used by every agent, the failover, and Test connection, and is shown in the routing lists and run steps.
-- It is kept in the PHP session and in this browser (re-applied automatically if the session is lost). Add or edit the lists in `MODEL_CATALOG` in `config.php`.
+AI Lab is not one model answering one question. Each message goes through a small **pipeline of specialised agents**. Every agent has its own instructions (and, where useful, its own model), so each does one job well.
 
-## Resumable chat (refresh or close the page, the reply keeps going)
-Chat replies (the **Chat** category, greetings and short Auto messages) are written by a worker on the server, not by the open page. Needs MySQL (`chat_messages` is created automatically; it is also in `database.sql`). Without MySQL the old one-shot reply is used.
+```
+ your message ──► Request Analyst ──► Frontend ──► Backend ──► Security review ──► result
+                  (what do they       (page /      (API,       (finds problems,    (live preview,
+                   really want?)       UI code)     database)   suggests fixes)     files, handoff)
+                         │
+                         └── Creative path: Creative Director ──► Image Generator / Vector Designer / Video / Writer
+```
 
-| What | Endpoint (query form works everywhere; the `api/...` form needs `.htaccess` + mod_rewrite) |
+| Step | What happens |
 |---|---|
-| Send: saves the user message and an assistant row (`status: generating`, `stream_id`), then streams the AI answer into MySQL | `POST index.php?api=chat` or `POST api/chat` |
-| **Stop**: the only thing that cancels. Sets the cancel flag, aborts the upstream AI call, saves the partial text, `status: stopped` | `POST index.php?api=chat_stop&id=STREAM_ID` or `POST api/chat/STREAM_ID/stop` |
-| Read-only live stream (Server-Sent Events: `snap`, `delta`, `done`) | `GET index.php?api=chat_stream&id=STREAM_ID` or `GET api/chat/STREAM_ID/stream` |
-| Same data as JSON, polled every second if the stream is blocked | `GET index.php?api=chat_status&id=STREAM_ID` |
-| Saved conversation, read on every page load | `GET index.php?api=chat_history&conv=CHAT_ID` |
+| **1. Analyse** | The Request Analyst reads your message (and any pasted images or attached files) and decides whether it is a question, a website, an image, a logo, a video or a document. |
+| **2. Build** | For websites, the **Frontend** agent writes the interface (one or two models can work in parallel, for example ChatGPT and Gemini) and the **Backend** agent writes the server code and database schema for the stack you chose (PHP/MySQL, Node, React, and more). |
+| **3. Review** | The **Security** agent audits the generated code and lists findings. |
+| **4. Show** | The page appears in a live preview (desktop, tablet and mobile frames). You can download a ZIP or save the files to a folder. |
+| **Creative** | For images, logos, banners and video, a **Creative Director** writes the generation prompt, then an image model, a vector designer (editable SVG) or a video model produces the file. |
 
-- The worker ignores the browser connection (`ignore_user_abort(true)`), so a refresh, a closed tab or a lost connection never touches it. The page has no `beforeunload`, `unload` or cleanup code that calls Stop.
-- On page load the page reads the history. A reply with `status: generating` shows the text so far and reconnects to the stream (or polls), and the **Stop** button is shown, also right after a refresh.
-- PHP has no memory shared between requests, so the cancel flag is the `cancel_requested` column. The worker checks it on every chunk and once a second while the AI is silent.
-- A reply whose worker disappeared (Apache restarted) is closed as an error after 45 seconds with the text received so far.
-- Each running reply uses one web server thread. XAMPP Apache has plenty. For the **built-in dev server** start it with several workers, for example `PHP_CLI_SERVER_WORKERS=4 php -S localhost:8000`, otherwise Stop and the stream cannot be answered while a reply is being written.
-- Other work (website builds, images, video, the Analyzer) still runs from the open page as before.
+**Failover.** Every agent can be assigned to any provider. If a provider is busy, out of quota or unreachable, AI Lab retries (0 to 2 times with backoff), then switches to a backup model such as Groq (free) and records it in the timeline. You can simulate an outage to see it work.
 
-## Stacks (what to build with)
-Open **Routing > Target stack** and pick the tools your website should be built with. The agents write the backend, the schema, the security review and the file layout for that stack, and the package gets a `docs/SETUP.md` with the exact commands.
+**Skills.** Reusable instruction files in `skills/*.md` give the agents house rules (for example the assistant's voice or a support-writer style). Add a file to teach it something new.
 
-| Group | Options |
+**Resumable chat.** Chat replies are generated on the server and written to MySQL as they arrive. If you refresh, lock your phone or lose the connection, the reply keeps going and the page picks it up again. The *Stop* button is the only thing that cancels it.
+
+**Where the AI "lives".** AI Lab calls the providers' own APIs with the keys you give it. It does not train anything and has no cloud of its own.
+
+---
+
+## Feature highlights
+
+**Build**
+* Websites from a sentence: frontend + backend + database schema + security report + starter files + README, packaged as a ZIP or saved to a folder.
+* Choose the **stack** (PHP/MySQL, Node/Express, React, Laravel-style and more) and the **language and server** target (local or online hosting).
+* Live preview with desktop / tablet / mobile frames and full-screen view. Previews run in a **sandbox with no network**.
+
+**Create**
+* **Images, logos, banners, video and writing** from one chat. Logos and banners can be editable SVG.
+* Free image option (Pollinations) plus Gemini and ChatGPT image models, and Veo video.
+
+**Chat**
+* Paste screenshots, drag images, attach text/CSV/JSON/code files (vision works with Gemini, ChatGPT, Claude and GitHub Models).
+* **Pause, Stop, Queue and Edit-and-resend** while the AI works.
+* Conversations saved in your browser; search, reopen and delete them from the sidebar.
+* Phone-friendly layout: the keyboard never covers the last message, pinch-zoom is off, and the menu is a drawer.
+
+**Control**
+* **Models tab:** switch each AI on or off and decide which functions it may do (Frontend, Backend, Security, Analyzer, Creative, Failover). "Free only" turns every paid AI off.
+* **API keys:** several named **profiles** (personal, work, client-A), a universal account, per-AI switching, show/hide, save and remove per key. Only the last four characters of a key ever return to the browser.
+* **Usage monitor:** live tokens, calls, errors, rate limits, estimated cost per provider, a chart for 24 h / 7 days / 30 days, daily budgets and pop-up alerts.
+* **Access backup:** copy your run history into a Microsoft Access file or a portable kit.
+
+**Security** (details below)
+* Encrypted storage for documents and pictures, private data folder outside the web folder, CSP and security headers, CSRF and origin checks, rate limiting, optional password lock, audit log, sandboxed previews, validated uploads.
+
+---
+
+## Quick start
+
+You need **PHP 8.0+** with the `openssl`, `curl`, `mbstring`, `pdo_mysql` and `zip` extensions (and `gd` if you want camera data stripped from photos), plus **MySQL/MariaDB**.
+
+### Option A: XAMPP (Windows / macOS)
+
+1. Copy this folder to `C:\xampp\htdocs\ai-lab`. Start **Apache** and **MySQL** in the XAMPP panel.
+2. Open phpMyAdmin, **Import** `database/schema.sql`.
+3. In `php.ini` remove the `;` before `extension=curl`, `extension=openssl`, `extension=zip`, then restart Apache.
+4. Open <http://localhost/ai-lab/>.
+5. Open **Settings > API keys**, add at least one key (Groq and Gemini both have free keys), press **Test connection**.
+
+### Option B: PHP built-in server (Linux, macOS, Windows, Termux on Android)
+
+```bash
+mysql -u root < database/schema.sql          # once
+php -S localhost:8000 router.php             # always start with router.php
+```
+
+Then open <http://localhost:8000>. **Use `router.php`**: the built-in server ignores `.htaccess`, and `router.php` is what keeps your code, config and database files from being downloadable.
+
+### First-run check
+
+```bash
+php bin/ailab.php check      # PHP extensions, folders, database, encryption key
+php bin/ailab.php status     # how much of your data is encrypted
+```
+
+The encryption key is created automatically the first time you use the app. **Back it up** (`php bin/ailab.php export-key`): without it, encrypted data cannot be opened.
+
+### Upgrading from an older copy (unencrypted)
+
+```bash
+php bin/ailab.php migrate --from=/path/to/old/ai-lab
+```
+
+This encrypts the prompts, replies and chats already in MySQL and imports the old `media/` pictures and usage log into the private folder, encrypted. Then delete the old `media/` folder.
+
+---
+
+## Configuration
+
+| Where | What |
 |---|---|
-| Auto | The agents choose the best fit (they prefer native PHP + MySQL on XAMPP unless your request needs more) |
-| Classic, XAMPP ready | Native PHP + MySQL, CodeIgniter 4 + MySQL |
-| Laravel | Laravel + Blade, Laravel API + React (Vite), Laravel API + Vue 3 (Vite), Laravel + Livewire + Tailwind |
-| JavaScript | React + Node/Express + MySQL, MERN, Next.js + Prisma + MySQL, Vue 3 + Node/Express |
-| Python | Django, Flask + SQLite, FastAPI + React |
-| CMS | WordPress theme/plugin on XAMPP |
-| Static | HTML + CSS + JavaScript, no backend |
+| `config/config.php` | Providers, default model names, prices, media and usage settings, database login. Keys can be set here, in the environment, or in the app (session only). |
+| `config/security.php` | Encryption switch, allowed host names, optional unlock password hash, session timeout, rate limit. |
+| `config/stacks.json`, `config/targets.json` | The build stacks and language/server targets. Copy an entry to add your own. |
+| Environment variables | `AI_LAB_DATA` (private folder), `AI_LAB_MASTER_KEY`, `AI_LAB_ACCESS_HASH`, `AI_LAB_ALLOWED_HOSTS`, `AI_LAB_DB_DSN`, `AI_LAB_DB_USER`, `AI_LAB_DB_PASS`, and each provider's key (for example `GROQ_API_KEY`). |
 
-The stack list lives in `stacks.json`. To add your own combination, copy one entry and change its `label`, `group`, `spec` (instructions for the agents), `fe`/`be` (where files go) and `run` (setup steps). Laravel, CodeIgniter and WordPress need Composer or an installer, and your XAMPP PHP version must match what the framework requires. The generated files are meant to be copied into a fresh project made with the commands in `docs/SETUP.md`.
+Key lookup order (first match wins): the account you pick in the app → `API_KEYS` in `config/config.php` → environment variable.
 
-## Build target: language and server
-Above the chat box pick **Run on** (Localhost or Online), **Language**, **Stack** and **Server**. Language filters the stack list; Run on + Language filter the server list. The choice is remembered in your browser and sent with every message, so the agents write code for that language and server (for Online servers the Security agent also reviews for production: HTTPS, secrets in environment variables, debug off). The package's `docs/SETUP.md` and README get a "Run on <server>" section with the steps.
+**Database user.** XAMPP's `root` with no password is fine on your own laptop. For anything else run `database/create-user.sql` to create a limited `ailab` user and set `AI_LAB_DB_USER` / `AI_LAB_DB_PASS`.
 
-| Run on | Servers |
+---
+
+## Security
+
+The goal: if someone gets a copy of your project folder, your database, a backup, or a stray session file, they should not be able to read your documents or pictures.
+
+| Layer | What it does |
 |---|---|
-| Localhost | XAMPP, Laragon, Built-in dev server, Docker Compose |
-| Online | Shared hosting (cPanel), VPS (Ubuntu + Nginx), Render / Railway, Netlify / Vercel / GitHub Pages |
+| **Encryption at rest** | Prompts, AI replies, chat messages and run traces are stored in MySQL as AES-256-GCM ciphertext (`enc1:...`). Pictures and video are stored as AES-256-GCM encrypted files (chunked, so large videos stream and seek). Each value is bound to its column, so ciphertext copied elsewhere will not open. |
+| **Key management** | One master key, split with HKDF into separate keys for database, files and sessions. It lives **outside the project** in `~/.ai-lab/keys/master.key` (mode 0600) or in `AI_LAB_MASTER_KEY`. Never in the database, a backup or this folder. `bin/ailab.php rotate-key` changes it and re-encrypts everything. |
+| **Private data folder** | Pictures, exports, usage log, sessions, logs and keys live in `~/.ai-lab` (Windows: `C:\Users\you\.ai-lab`), outside the web folder. Pictures are only reachable through `?api=media`, which decrypts them for your signed-in session. |
+| **Encrypted sessions** | The session file (it holds API keys you type into the app) is encrypted and kept in the private folder. Cookies are `HttpOnly`, `SameSite=Lax`, `Secure` on HTTPS; sessions expire after 8 idle hours. |
+| **Web hardening** | Content-Security-Policy (no inline scripts, nonce only), `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, COOP/CORP, HSTS on HTTPS. Host-header allow-list (DNS-rebinding guard). |
+| **Request checks** | CSRF token **and** same-origin check on every state-changing call, per-address rate limiting, 16 MB body cap, strict file-name validation (no path traversal), prepared SQL everywhere. |
+| **Uploads and media** | Images must really be images of the declared type; JPEGs are re-encoded to strip camera/location data; a renamed script or HTML file is rejected. |
+| **Sandboxed preview** | Generated pages are shown from `?api=preview` with `sandbox` + `connect-src 'none'`: they cannot read AI Lab, your cookies or storage, and cannot call out to the network. |
+| **Exports** | "Save to folder" writes outside the web folder, so generated PHP can never execute inside AI Lab. ZIP paths are validated against zip-slip. |
+| **Optional lock** | Set an access password (`php bin/ailab.php hash-password`, stored as an **Argon2id** hash) to put an unlock page in front of everything. Recommended whenever other devices can reach the app. |
+| **Audit log** | `~/.ai-lab/logs/security.log` records blocked requests, logins, key reveals and exports (never message text or keys). |
+| **Algorithms** | AES-256-GCM for data, Argon2id for passwords, HKDF-SHA256 for key derivation, HMAC-SHA256 for lookups, SHA-256 for file fingerprints. No MD5, SHA-1, DES or ECB anywhere (a test enforces it). |
+| **File integrity** | `php bin/ailab.php integrity` compares every program file to a SHA-256 baseline and reports anything changed, added or missing. |
+| **Fail closed** | If the encryption key or cipher is unavailable, the app refuses to store documents rather than saving them as plain text. |
 
-Languages and servers live in `targets.json` (add your own entry: `label`, `mode` local/online, `langs`, `desc`, `spec`, `run`). Each stack in `stacks.json` has a `lang` field.
+**What this does not protect against.** Someone who can run code as your user on the same machine can read the key file. An exported Access backup is written readable on purpose. Anything you send to an AI provider is handled under that provider's own terms. Read [docs/SECURITY.md](docs/SECURITY.md) for the full picture and a hardening checklist for hosting online.
 
-## Chat
-**Images:** paste a screenshot (Ctrl+V) into the message box, drag image files onto the chat, or use the paperclip. Up to 4 per message; they are shrunk to 960 px, shown in the message (click to enlarge) and sent to the Analyzer, Frontend, Creative and Writer AIs. Vision works with Gemini, ChatGPT, Claude and GitHub Models (GPT-4.1); a text-only model (for example the default Groq Llama) gets your text without the picture and a notice appears.
+---
 
-The app is a chat with a sidebar. **Sidebar:** every conversation is saved in your browser (localStorage), so you can search, reopen and delete past chats. **Attach** (paperclip, drag and drop, or paste a long block of text) adds text/CSV/JSON/code files up to 150 KB each (400 KB per chat). They stay with the chat and are sent to the agents on every prompt until you remove them. **Free typing:** there are no suggestions. A Request Analyst (the Backend provider, with retries and backup-model failover) reads each message first and decides: build a new page, refine the current one, or just answer your question. If the analyzer is unavailable the message is run directly. Builds run Frontend, Backend and Security one step at a time with live progress, the **Live preview** updates as soon as the page is ready, and every run is still logged to MySQL.
+## Project structure
 
-## Using the app
-- **Advanced routing:** choose the provider for Backend and Security, retries (0–2, with backoff), and whether failover to a backup model is on.
-- **Outage simulation:** fails the chosen provider on purpose so you can see the backup-model failover (orange in the timeline, `failover_used` in the log).
-- **Handoff tab:** one-click summary (prompt, stack, models, security findings, backend plan) for another developer or AI.
-- **Limits:** 6 runs per minute per session. History and traces are stored in MySQL (`pipeline_runs`, `agent_trace_logs`).
+```
+ai-lab/
+├── index.php                 Front controller (page, API, unlock screen)
+├── router.php                Start script for `php -S` (blocks private paths)
+├── .htaccess                 Apache rules (blocks private paths and file types)
+├── README.md  LICENSE
+├── config/                   Settings you edit
+│   ├── config.php            Providers, models, prices, database
+│   ├── security.php          Security switches
+│   ├── stacks.json           Build stacks
+│   └── targets.json          Language and server targets
+├── app/                      All PHP code (never served)
+│   ├── bootstrap.php         Start-up for every web request
+│   ├── bootstrap_cli.php     Start-up for bin/ and tests/
+│   ├── assets.php            Serves the script bundle
+│   ├── security/             paths, crypto, filestore, http, session, access
+│   ├── lib/                  accounts, models, stacks, db, usage, providers,
+│   │                         pipeline, agents, media, profile_store
+│   ├── chat/chatstream.php   Resumable chat (MySQL + server-sent events)
+│   ├── backup/               Access backup
+│   └── api/                  router.php + one file per area (keys, usage,
+│                             pipeline, media, chat, export, plugins)
+├── views/                    HTML: app.php, unlock.php, partials/
+├── assets/
+│   ├── css/                  12 small stylesheets, loaded in order
+│   ├── js/                   13 small scripts, bundled in order at serve time
+│   ├── img/  vendor/         Icons, Bootstrap, Bootstrap Icons
+├── skills/                   Instruction files for the agents
+├── database/                 schema.sql, upgrade-encryption.sql, create-user.sql
+├── bin/ailab.php             Command-line tool
+├── tests/                    Self-tests (php tests/run.php)
+└── docs/                     SETUP.md, SECURITY.md, ARCHITECTURE.md
+```
 
-## AI models: turn each AI on or off and assign its functions
-Open **Settings > Routing > AI models**. Every AI has an on/off switch and six function chips: **Frontend**, **Backend**, **Security**, **Analyzer** (reads each message first), **Creative** (director, SVG logos and banners, writer) and **Failover** (backup).
-- An AI that is off, or not ticked for a function, no longer appears in that function's list in Routing, and it is never called, not even as failover. The server also refuses calls to an AI you turned off.
-- Turning Gemini off also removes Gemini image and Veo video. Turning ChatGPT off removes ChatGPT image.
-- **Frontend: Auto** uses the first two AIs ticked for Frontend (ChatGPT then Gemini when both are on).
-- If a function has no AI left, the chat stops with a clear message instead of failing in the middle of a run.
-- Buttons: **Enable all**, **Free only** (turns off every paid AI), **Reset**. Your choices are remembered in this browser.
+No file is a monolith: the old 3,000-line `index.php` is now a 12-line front controller, and the code is split by job into small files (the biggest is about 30 KB).
 
-## Footer and composer
-The bottom status bar is now a slim, theme-aware strip: a mode pill (DEMO or a pulsing LIVE), stack and server of the last build, failover status (turns amber with a different icon when failover was used), run number and total time (shown in seconds from 1 s). On phones it keeps only mode, failover and time. The hint under the message box is one short line (keyboard tips are hidden on touch devices), and the category chips fade at the edges when they scroll and keep the selected chip in view.
+---
 
-## Settings tabs
-Settings is split into tabs so each job has its own screen: **Routing**, **Models**, **API keys**, **Usage** and **Guide**. The app remembers the last tab you used. The lightning chip in the header opens Settings straight on **Usage**. Changing tab or filter is animated: a highlight slides to the selected button, tab panels slide in from the side, and the provider list fades out and back in one card after another (turned off automatically if the device asks for reduced motion). In Usage, the filter buttons show **All**, **Used today** or **Alerts** (only providers near a limit or budget).
+## Command-line tool
 
-## API keys: per-key save, show/hide and remove
-In **Settings > API configuration** each model row has its own controls:
-- **Eye**: show or hide. With a typed key it reveals the text you typed. With a saved key it switches between `saved (hidden)` and `saved ••••1234` (last 4 characters only). Greyed out when the row is empty.
-- **Disk**: saves only that key (Enter in the box does the same). Greyed out until you type something; turns blue while there is an unsaved key.
-- **Bin**: removes that key from this session. Shown only for keys saved in the web UI.
-- A small line under each row says where the key comes from: saved in this session, from `config.php`, from the environment, or reusing the ChatGPT key (Codex). Keys from `config.php` or the environment cannot be removed from the UI.
-- The green dot shows a key is available. The full key is never sent back to the browser. **Save keys to session** still saves every box you filled in at once.
-- On phones each row wraps to two lines (name above, box and buttons below).
+```text
+php bin/ailab.php status          Encryption, key and folder health; how much data is encrypted
+php bin/ailab.php check           Setup doctor (extensions, permissions, database)
+php bin/ailab.php migrate         Encrypt older data; add --from=DIR to import pictures from an older copy
+php bin/ailab.php rotate-key      New master key, everything re-encrypted (safe to re-run)
+php bin/ailab.php export-key      Print the key so you can store a copy
+php bin/ailab.php hash-password   Make the Argon2id hash for the optional unlock page
+php bin/ailab.php integrity       Check program files against a SHA-256 baseline (add --write to save one)
+php tests/run.php                 Run the self-tests
+```
 
-## Usage monitor: live tokens, limits and cost
-Open **Settings > Usage monitor**, or tap the **lightning chip** in the header (it shows today's tokens and turns amber or red when something is nearly used up).
-- **Live:** the panel refreshes every 3 seconds while it is open (15 s in the background) and right after every model call. **Pause live** stops it; **Refresh** forces it.
-- **Tokens:** read from each provider's own reply (OpenAI-style, Responses, Anthropic and Gemini formats), per provider, per day, with a 7-day bar chart and all-time totals. Image and Veo calls made with your keys are counted too.
-- **Available usage:** (1) the rate-limit windows each provider sends in its response headers (requests, tokens, with remaining, limit and time to reset; Groq, OpenAI, Anthropic, Cerebras, Mistral and others), shown as bars; (2) OpenRouter's credit used and left; (3) an optional **Daily budget** you type per provider, which shows how many tokens are left today. Gemini's free tier and Ollama send no limit headers, so use a budget there.
-- **Usage over time (line chart):** pick 24 hours (per hour), 7 days or 30 days (per day). Each provider has its own colour plus a white Total line with a soft fill; tap a legend chip to hide or show a line. Touch or hover anywhere on the chart for an exact tooltip (every provider's tokens at that time and the total). Above it you get Total (in and out), Peak, Average and the Top provider with its share. Dashed lines mark your daily budgets (day ranges). Hourly data starts being recorded after you install this version.
-- **Pop-up alerts:** when a daily budget or a provider's rate-limit window (requests or tokens) reaches the chosen level (80, 90 or 95 %, default 90 %), a card slides in with a progress bar and a **View usage** button that jumps to that provider. At 100 % it becomes a red "limit reached" card that stays until dismissed; the 90 % card closes itself after 20 s. Each alert fires once per budget per day (rate-limit windows at most every 10 minutes), appears even while Settings is open, and the header chip turns amber or red. Alerts only work while the page is open, and a provider needs a daily budget or send limit headers to be measured.
-- **Refresh limits** (circular arrow on a row): free for OpenRouter, a ping of a few tokens for the others.
-- **Cost:** an estimate from `PRICES` in `config.php` (USD per million tokens, input and output). Check each provider's pricing page and edit the numbers. Free tiers and Ollama are 0.
-- **Recent calls:** the last 15 calls with model, tokens, time and failures. **Reset all** clears the history.
-- **Not available through API keys:** chat plan limits (claude.ai, ChatGPT Plus) and prepaid balances. Only calls made through this app are counted.
-- Data lives in `usage/usage.json` (written with a file lock; `usage/.htaccess` blocks web access). Day buckets use the server's date and are kept for 35 days. Budgets are stored in your browser.
-
-## Motion and review notes
-- **Smooth transitions:** buttons, chips and list rows fade colour and give a small press effect. Settings, Build target and preview pop-ups fade and slide in and out (a bottom sheet on phones). On phones the sidebar slides over a dimmed backdrop (tap the backdrop or press Esc to close) and the Preview panel slides up. Switching chats, changing theme, loading a new preview and opening guide sections are all animated. Everything is switched off automatically if the device asks for reduced motion.
-- **Hardening added during the review:** session cookie is HttpOnly and SameSite=Lax; `X-Content-Type-Options`, `X-Frame-Options` and `Referrer-Policy` headers are sent; "Save to exports/" now writes an `.htaccess` that stops generated PHP from running inside the AI Lab folder (copy the generated project to its own folder to run it).
-
-## Chat controls: pause, stop, queue, edit
-- **Pause / Resume** (button left of Send while the AI works): the current step finishes, then the run waits until you tap Resume.
-- **Stop** (the Send button turns into a red stop button when the box is empty): cancels the request in your browser right away and keeps everything finished so far.
-- **Queue:** type while the AI is generating and press Send. The message waits above the box (edit or remove it with the pencil or X) and runs automatically after the current reply, in the same chat. The queue lives in the page, so a reload clears it.
-- **Edit and resend:** tap *Edit* under any of your messages, change it, then *Save and resend*. That message and every reply after it are replaced by a fresh run. Switching chats is blocked while a reply is running.
-- Server note: the API calls now release the PHP session lock before calling a model, so Stop and queued messages are never stuck behind a slow request.
-
-## Creative studio: images, logos, banners, video, writing
-Pick **Image, Logo, Banner, Video or Other** in the chips above the chat box (or leave **Auto** and just describe it). A Creative Director agent writes the generation prompt, then the Image Generator (Pollinations free, Gemini image, or ChatGPT image) or the Vector Designer (editable SVG for logos and banners) makes the file. Video uses Veo through your Gemini key (about 8 seconds, paid), or **Storyboard only** for a free shot list.
-
-**Results are shown as files.** Each generated item appears as a row with a small icon preview and its file name (for example `ai-lab-logo.png`, `ai-lab-logo.svg`). Tap a row to open a popup with the full preview and its actions: Download, Open, Copy code (SVG), Copy / Save .txt (text). **Regenerate** stays under the rows.
-
-Files are saved in the `media/` folder next to `index.php` (created automatically; it needs write permission) and deleted after 30 days. Model names and the retention time are in `config.php` (`MEDIA_MODELS`, `MEDIA_DAYS`). Image requests fall back to Pollinations if the chosen model fails. Free option: choose Pollinations in Settings > Routing, no key needed (prompts are sent to pollinations.ai, so keep private text out of them).
-
-## Build a website package
-After a run, the **Build website package** card appears. Pick what to include (frontend page, backend code and notes, database schema, security report, starter files, README and handoff, trace), set a package name, then choose:
-- **Download ZIP**: needs `extension=zip` in `php.ini`.
-- **Save to exports/ folder**: writes the files to `ai-lab/exports/<name>/` so you can open them from localhost.
-
-Layout: PHP/MySQL runs get `public/`, `api/`, `database/`, `docs/`; React/Node runs get `client/`, `server/`, `database/`, `docs/`.
-Paths are validated (no `..`, no absolute paths) and the package is limited to 60 files / 2 MB. Review all generated code before running it.
-
-## Skills (`skills/`)
-A skill is a Markdown file in `skills/` (front matter, then the instructions). `skills/.htaccess` blocks web access; the server reads them with `skill_load('<id>')` in `orchestrator.php`.
-
-**Support bot (skill `support-assistant`).** Pick **Support bot** in the chips above the chat box and describe your business: name, what you sell, persona, support email, live-agent link. The Creative AI (Writer) fills the template and returns the finished system prompt in one text block, with a short *Still needed* list for anything you did not give. The prompt appears in the chat as normal text with **Copy**, **Save .txt** and **Expand** buttons. Before writing, an **intake check** (the Creative AI) reads every message of the current Support bot conversation, keeps the details you already gave, and asks only for what is missing (business name and what it offers are required; persona, support contact and live-agent link are optional). If you ask "how to fill?" it explains and shows an example. It answers in your language (English, Filipino or Taglish). If no AI is available it falls back to a simple local check.
-- The prompt keeps `{{current_date}}`, `{{current_page_url}}`, `{{logged_in_status_or_tier}}` and `{{retrieved_documents}}` as written: your site's backend fills these on every message.
-- To change the rules, edit `skills/support-assistant.md`. To add another skill, drop a new `.md` file there and add a `kind` branch like the `support` one in `creative_spec()`.
-
-**AI Lab assistant (skill `ai-lab-assistant`).** This is AI Lab's own voice: a general multi-skill assistant, not a support bot. It is added in front of the Request Analyst prompt (so answers to questions use it) and the Writer's **Other** category. The JSON output format and the build/refine/question rules of the Analyst still win where they conflict. Edit `skills/ai-lab-assistant.md` to change the persona; delete the file to switch it off.
-
-**Chat category and Auto fast path.** Pick **Chat** for quick answers: no Analyzer step, one direct reply with the last messages as context, written in the AI Lab assistant voice. It uses whichever AI you set for the **Creative** function (then the Analyzer's AI, then the first AI that is on), with your retries and failover, so any AI works: Gemini, Groq, Claude, ChatGPT, Mistral and the rest. In **Auto**, plain questions, greetings and small talk (no build/change/creative words, no attached files or images) take the same fast path and skip the Analyzer; anything that looks like building, changing or creating still goes through the Analyzer. The Analyzer itself no longer carries the long assistant persona, so it is lighter and faster. Your name comes from what you say ("call me Harvs", "my name is ...", "ako si ..."), kept in this browser, or else from the selected profile name in Settings > API keys (generic names like Default, personal and work are ignored).
+---
 
 ## Troubleshooting
-| Symptom | Fix |
-|---|---|
-| `cURL error: SSL certificate problem` | Step 4 above |
-| `No API key set for X` | Paste the key and press Save keys, or set it in `config.php` |
-| `HTTP 401` | Wrong key or key from another provider |
-| `HTTP 404 / model not found` | Change `MODELS[...]` to a model your account lists |
-| `HTTP 429` | Rate limit or no credit; raise retries or add credit |
-| `Enable extension=zip` | Enable `extension=zip` in `php.ini`, restart Apache |
-| History empty | MySQL off or `database.sql` not imported (the app still runs) |
 
-## Access backup (alternative to the MySQL backup)
-Open **Configuration > Backup**. It copies `pipeline_runs`, `agent_trace_logs` and the recent usage log into Microsoft Access.
-- **Access kit (.zip), works on any server** (Windows, Linux, a phone server). Unzip on a Windows PC and double-click `make-access-backup.vbs`. It creates `AI-Lab-backup.accdb` next to the files (tables `pipeline_runs`, `agent_trace_logs`, `usage_log`). It needs the Microsoft Access Database Engine, which comes with Microsoft Access / Office or the free "Access Database Engine 2016 Redistributable" (install the 32-bit one if your Office is 32-bit; the script retries in 32-bit mode by itself).
-- **Direct .accdb download**, only when the server is PHP on Windows (XAMPP): in `php.ini` remove the `;` before `extension=com_dotnet` and `extension=zip`, restart Apache, and have the Access Database Engine installed (the PHP and Access builds must both be 64-bit or both 32-bit).
-- MySQL stays the main database. The backup is a read-only copy; if MySQL is off, only the usage log is exported.
-- Files: `access_backup.php` (new, copy it next to `index.php`) and the Backup tab in `index.php`.
+| Problem | Fix |
+|---|---|
+| "The AI model is busy or unreachable" | Open Settings > API keys, check one AI, press **Test connection**. Gemini and Groq both have free keys. |
+| Chat says encryption key is not available | Run `php bin/ailab.php check`. Make `~/.ai-lab` writable, or set `AI_LAB_DATA` to a writable folder. |
+| "Host not allowed" | You opened the app by a domain name. Add it to `SECURITY_ALLOWED_HOSTS` in `config/security.php`. |
+| Old pictures show as missing after upgrading | Run `php bin/ailab.php migrate --from=/path/to/old/ai-lab`. |
+| Encrypted data will not open after moving to a new computer | Copy `~/.ai-lab/keys/master.key` (or set `AI_LAB_MASTER_KEY` to the same value). |
+| SSL certificate error on Windows | Download `cacert.pem` and set `curl.cainfo` in `php.ini` (see docs/SETUP.md). |
+| ZIP download fails | Enable `extension=zip` in `php.ini`. |
+
+---
+
+## License
+
+See [LICENSE](LICENSE). © ASAS Development.
