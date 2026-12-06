@@ -61,7 +61,26 @@ function testLine(x,p){if(x.ok)return {cls:'ok',text:'Connected \u00b7 '+(x.mode
   return {cls:'bad',text:'Not connected. '+q[1]}}
 /* the preview runs in an iframe: keep links and forms inside it from loading this app (or any page) in there */
 const PVGUARD='<script>'+"(function(){\nvar tt;function note(m){var t=document.getElementById('__pvn');if(!t){t=document.createElement('div');t.id='__pvn';t.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#111827;color:#fff;font:12px/1.4 system-ui,sans-serif;padding:8px 14px;border-radius:999px;z-index:2147483647;box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center';(document.body||document.documentElement).appendChild(t)}t.textContent=m;t.style.opacity=1;clearTimeout(tt);tt=setTimeout(function(){t.style.opacity=0},2200)}\ndocument.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a');if(!a)return;var h=a.getAttribute('href');if(h===null)return;\n if(/^(mailto:|tel:|javascript:)/i.test(h)){e.preventDefault();return}\n e.preventDefault();\n if(h.charAt(0)==='#'){if(h.length>1){var el=null;try{el=document.getElementById(decodeURIComponent(h.slice(1)))||document.querySelector(h)}catch(x){}if(el){el.scrollIntoView({behavior:'smooth',block:'start'});return}}else{window.scrollTo({top:0,behavior:'smooth'});return}}\n note('Preview only: this link goes to another page that is not built yet')},true);\ndocument.addEventListener('submit',function(e){e.preventDefault();note('Preview only: no data is processed')},true);\ntry{window.open=function(){note('Preview only: pop-ups are disabled');return null}}catch(x){}\nvar of=window.fetch;window.fetch=function(u){var s=String(u&&u.url||u);if(/^(https?:)?\\/\\//i.test(s))return of.apply(this,arguments);return Promise.resolve(new Response('{}',{status:200,headers:{'Content-Type':'application/json'}}))};\nvar ox=window.XMLHttpRequest&&XMLHttpRequest.prototype.open;if(ox)XMLHttpRequest.prototype.open=function(m,u){if(!/^(https?:)?\\/\\//i.test(String(u)))arguments[1]='data:application/json,%7B%7D';return ox.apply(this,arguments)};\n})();"+'<\/script>';
-function pvDoc(h){h=String(h||'');if(!h)return '';return /<head[^>]*>/i.test(h)?h.replace(/<head[^>]*>/i,m=>m+PVGUARD):PVGUARD+h}
+/* Keep the generated page's scrolling INSIDE the preview. A page's own scrollIntoView(), focus() or autofocus normally scrolls every
+   frame above it too, so clicking a menu link or button in the preview made this whole app jump. These replacements only ever move the
+   preview's own scroll; wheel and touch scrolling is also stopped from chaining out to the app once the preview reaches its end. */
+const PVFIX='<script>('+function(){
+  var smooth=function(o){return o&&typeof o==='object'&&o.behavior==='smooth'?'smooth':'auto'};
+  function box(p){var cs;try{cs=getComputedStyle(p)}catch(x){return false}return /(auto|scroll|overlay)/.test(cs.overflowY)&&p.scrollHeight>p.clientHeight+1}
+  Element.prototype.scrollIntoView=function(o){
+    var el=this,blk=(o&&typeof o==='object'&&o.block)||(o===false?'end':'start'),p=el.parentElement,root=document.documentElement;
+    while(p&&p!==document.body&&p!==root&&!box(p))p=p.parentElement;
+    var er=el.getBoundingClientRect(),inner=p&&p!==document.body&&p!==root,pr=inner?p.getBoundingClientRect():{top:0},view=inner?p.clientHeight:window.innerHeight,
+        top=(inner?p.scrollTop:window.pageYOffset)+er.top-pr.top;
+    if(blk==='center')top-=(view-er.height)/2;else if(blk==='end')top-=(view-er.height);
+    else if(blk==='nearest'){var rel=er.top-pr.top;if(rel>=0&&rel+er.height<=view)return;if(rel>0)top-=(view-er.height)}
+    top=Math.max(0,top);
+    if(inner)p.scrollTo({top:top,behavior:smooth(o)});else window.scrollTo({top:top,behavior:smooth(o)})};
+  var fc=HTMLElement.prototype.focus;
+  HTMLElement.prototype.focus=function(o){o=o||{};o.preventScroll=true;return fc.call(this,o)};
+  var st=document.createElement('style');st.textContent='html,body{overscroll-behavior:contain}';(document.head||document.documentElement).appendChild(st);
+}.toString()+')();<\/script>';
+function pvDoc(h){h=String(h||'');if(!h)return '';return /<head[^>]*>/i.test(h)?h.replace(/<head[^>]*>/i,m=>m+PVFIX+PVGUARD):PVFIX+PVGUARD+h}
 /* The preview page is stored (encrypted) on the server and shown from ?api=preview, inside a sandbox with no network and no access to this app. */
 let PVSEQ=0;
 function setPreview(h){const f=$('prev'),my=++PVSEQ;h=String(h||'');

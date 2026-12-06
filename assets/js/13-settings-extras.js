@@ -119,7 +119,7 @@ $('usexp').onclick=()=>{if(!US||!US.p){toast('No usage data yet');return}
   l.href=u;l.download='ai-lab-usage-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);toast('Usage exported')};
 
 /* ---------- Preferences ---------- */
-const SETKEYS=['tri_target','tri_models','tri_ai','tri_budget','tri_chart','tri_ualert','tri_media','tri_theme','tri_dense','tri_tab','tri_deftab','tri_showmail','tri_cat'];
+const SETKEYS=['tri_target','tri_adv','tri_models','tri_ai','tri_budget','tri_chart','tri_ualert','tri_media','tri_theme','tri_dense','tri_tab','tri_deftab','tri_showmail','tri_cat'];
 function drawPrefs(){
   document.querySelectorAll('#pr_theme button').forEach(b=>b.classList.toggle('on',b.dataset.v===document.documentElement.dataset.theme));
   const d=document.body.classList.contains('dense')?'1':'0';document.querySelectorAll('#pr_dense button').forEach(b=>b.classList.toggle('on',b.dataset.v===d));

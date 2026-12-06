@@ -188,6 +188,17 @@ The sliders button next to the category chip opens **Build target**. What it sho
 
 Choices are saved in your browser and added to every request in that category. Auto means the AI decides. The option lists live in `assets/js/14-category-options.js` (`COPT`).
 
+### Advanced (Website / Auto)
+Under the main target there is an **Advanced** panel with presets (Clean and minimal, Modern SaaS, Admin dashboard, Offline first) and five tabs. Every choice is saved in this browser, sent with each request and checked again on the server; anything unknown falls back to its default.
+
+- **Icons:** **Icons only, never emoji** (on by default), icon library (Bootstrap Icons by default; Lucide, Font Awesome, Tabler, Phosphor, Heroicons, Material Symbols, Remix or hand-written inline SVG), style (outline, filled, duotone), size, color, icon-only buttons with aria-labels, and delivery (CDN, local files for offline use, or inline SVG). When icons only is on, any emoji the AI still types in the frontend or backend output is also removed automatically; the preview draws its icons as inline SVG because it cannot load icon fonts.
+- **Design:** page type, light/dark theme, brand color, typography, corner radius, spacing, animation.
+- **Quality:** accessibility level (Basic, WCAG AA, AAA), mobile-first or desktop-first, text language, SEO basics, code comment level.
+- **Backend:** database, login (none, session, roles, roles with lockout), security level (Standard or Hardened), sample data.
+- **Extras:** toast notifications, loading skeletons, 404/500 pages, form validation, search and pagination, setup README, .htaccess, and up to 300 characters of your own rules.
+
+**What the AI will be told** (under the tabs) shows the exact instructions that your choices add. To add a field, a library or a preset, edit `config/targets.json` under `advanced`: each choice is `[value, label, sentence for the AI]`, and the dialog and the server both read it, so no code change is needed. The choices are stored under `tri_adv` and included in Settings backup.
+
 ## Skills (`skills/`)
 A skill is a Markdown file in `skills/` (front matter, then the instructions). The folder is blocked from web access; the server reads them with `skill_load('<id>')` in `app/lib/agents.php`.
 

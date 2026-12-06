@@ -1,68 +1,1735 @@
 {
- "languages": {
-  "php":        {"label": "PHP", "desc": "Native PHP, CodeIgniter, Laravel, WordPress"},
-  "javascript": {"label": "JavaScript / TypeScript", "desc": "React, Vue, Next.js, Node/Express"},
-  "python":     {"label": "Python", "desc": "Django, Flask, FastAPI"},
-  "static":     {"label": "HTML / CSS / JS only", "desc": "No backend, just files"}
- },
- "servers": {
-  "xampp": {
-   "label": "XAMPP", "mode": "local", "langs": ["php", "static"],
-   "desc": "Apache + MySQL on your PC (Windows, macOS, Linux).",
-   "spec": "It runs on XAMPP (Apache, MySQL, PHP) from htdocs, so use MySQL root with an empty password for development.",
-   "run": ["Start Apache and MySQL in the XAMPP Control Panel.", "Copy the project folder to htdocs/{n}.", "Open http://localhost/{n}/ (or /{n}/public/ for the PHP layout)."]
+  "languages": {
+    "php": {
+      "label": "PHP",
+      "desc": "Native PHP, CodeIgniter, Laravel, WordPress"
+    },
+    "javascript": {
+      "label": "JavaScript / TypeScript",
+      "desc": "React, Vue, Next.js, Node/Express"
+    },
+    "python": {
+      "label": "Python",
+      "desc": "Django, Flask, FastAPI"
+    },
+    "static": {
+      "label": "HTML / CSS / JS only",
+      "desc": "No backend, just files"
+    }
   },
-  "laragon": {
-   "label": "Laragon", "mode": "local", "langs": ["php", "javascript", "python", "static"],
-   "desc": "Lightweight Windows stack with pretty URLs like {n}.test.",
-   "spec": "It runs on Laragon on Windows with MySQL root and an empty password for development.",
-   "run": ["Start all services in Laragon.", "Put the project in C:\\laragon\\www\\{n}.", "Right-click Laragon > Apache > Reload, then open http://{n}.test"]
+  "servers": {
+    "xampp": {
+      "label": "XAMPP",
+      "mode": "local",
+      "langs": [
+        "php",
+        "static"
+      ],
+      "desc": "Apache + MySQL on your PC (Windows, macOS, Linux).",
+      "spec": "It runs on XAMPP (Apache, MySQL, PHP) from htdocs, so use MySQL root with an empty password for development.",
+      "run": [
+        "Start Apache and MySQL in the XAMPP Control Panel.",
+        "Copy the project folder to htdocs/{n}.",
+        "Open http://localhost/{n}/ (or /{n}/public/ for the PHP layout)."
+      ]
+    },
+    "laragon": {
+      "label": "Laragon",
+      "mode": "local",
+      "langs": [
+        "php",
+        "javascript",
+        "python",
+        "static"
+      ],
+      "desc": "Lightweight Windows stack with pretty URLs like {n}.test.",
+      "spec": "It runs on Laragon on Windows with MySQL root and an empty password for development.",
+      "run": [
+        "Start all services in Laragon.",
+        "Put the project in C:\\laragon\\www\\{n}.",
+        "Right-click Laragon > Apache > Reload, then open http://{n}.test"
+      ]
+    },
+    "builtin": {
+      "label": "Built-in dev server",
+      "mode": "local",
+      "langs": [
+        "php",
+        "javascript",
+        "python",
+        "static"
+      ],
+      "desc": "No web server install: php -S, npm run dev, or manage.py runserver.",
+      "spec": "It runs with the language's own dev server, so document the exact start command and keep config in a .env file.",
+      "run": [
+        "PHP: run php -S localhost:8000 -t public",
+        "Node: run npm install then npm run dev",
+        "Python: create a venv, pip install -r requirements.txt, then run the framework's dev server (python manage.py runserver, flask run or uvicorn main:app --reload)."
+      ]
+    },
+    "docker": {
+      "label": "Docker Compose",
+      "mode": "local",
+      "langs": [
+        "php",
+        "javascript",
+        "python",
+        "static"
+      ],
+      "desc": "Same setup on any PC with one command.",
+      "spec": "It runs locally with Docker Compose: include a Dockerfile and docker-compose.yml with the app and a MySQL service, config from .env.",
+      "run": [
+        "Install Docker Desktop.",
+        "Copy .env.example to .env.",
+        "Run docker compose up --build and open http://localhost:8080"
+      ]
+    },
+    "shared": {
+      "label": "Shared hosting (cPanel)",
+      "mode": "online",
+      "langs": [
+        "php",
+        "static"
+      ],
+      "desc": "Cheapest online option: upload by File Manager or FTP.",
+      "spec": "It will be deployed online on shared cPanel hosting. Review for production: HTTPS only, display_errors off, DB credentials in a config file outside the web root, no default passwords.",
+      "run": [
+        "Create a MySQL database and user in cPanel, then import database/schema.sql in phpMyAdmin.",
+        "Upload the public/ files to public_html and the rest above it (File Manager or FTP).",
+        "Edit the config file with the cPanel database login, set display_errors off.",
+        "Turn on the free SSL certificate and open https://your-domain"
+      ]
+    },
+    "vps": {
+      "label": "VPS (Ubuntu + Nginx)",
+      "mode": "online",
+      "langs": [
+        "php",
+        "javascript",
+        "python",
+        "static"
+      ],
+      "desc": "Full control on DigitalOcean, Hetzner, Linode or AWS Lightsail.",
+      "spec": "It will be deployed online on an Ubuntu VPS behind Nginx. Review for production: HTTPS with Let's Encrypt, firewall (ufw), non-root app user, secrets in environment variables, debug off, backups.",
+      "run": [
+        "SSH in, then apt update and install nginx plus the runtime (php-fpm, Node or Python) and MySQL.",
+        "Copy the project to /var/www/{n} and set the .env values.",
+        "Add an Nginx server block for your domain and reload Nginx.",
+        "Run certbot --nginx for free HTTPS."
+      ]
+    },
+    "paas": {
+      "label": "Render / Railway",
+      "mode": "online",
+      "langs": [
+        "php",
+        "javascript",
+        "python"
+      ],
+      "desc": "Push to GitHub and the host builds and runs it.",
+      "spec": "It will be deployed online on a managed platform (Render or Railway) from a Git repo. Review for production: secrets as environment variables, managed database URL, debug off, health-check route.",
+      "run": [
+        "Push the project to a GitHub repository.",
+        "Create a new Web Service and connect the repo (PHP needs a Dockerfile).",
+        "Add environment variables and a managed MySQL or Postgres database.",
+        "Deploy and open the generated https URL."
+      ]
+    },
+    "static": {
+      "label": "Netlify / Vercel / GitHub Pages",
+      "mode": "online",
+      "langs": [
+        "static",
+        "javascript"
+      ],
+      "desc": "Free static hosting for front ends (no PHP).",
+      "spec": "It will be deployed online as a static or serverless front end on Netlify, Vercel or GitHub Pages, so there is no PHP server: use serverless functions or an external API for any backend and never put secrets in client code.",
+      "run": [
+        "Push the project to GitHub.",
+        "Import the repo in Netlify or Vercel (build command npm run build, output dist or build).",
+        "Add environment variables in the host dashboard.",
+        "Open the https URL it gives you."
+      ]
+    }
   },
-  "builtin": {
-   "label": "Built-in dev server", "mode": "local", "langs": ["php", "javascript", "python", "static"],
-   "desc": "No web server install: php -S, npm run dev, or manage.py runserver.",
-   "spec": "It runs with the language's own dev server, so document the exact start command and keep config in a .env file.",
-   "run": ["PHP: run php -S localhost:8000 -t public", "Node: run npm install then npm run dev", "Python: create a venv, pip install -r requirements.txt, then run the framework's dev server (python manage.py runserver, flask run or uvicorn main:app --reload)."]
+  "styles": {
+    "native": {
+      "label": "Native CSS",
+      "desc": "Hand-written CSS, no framework (recommended)",
+      "spec": "Styling: write native CSS only, either in the page's <style> block or in a plain stylesheet such as public/css/style.css. Do NOT use Tailwind CSS, Bootstrap, any utility-class framework or CDN stylesheet, even if the chosen stack normally ships with one. Use CSS variables for colours and spacing, flexbox and grid for layout, media queries for responsiveness, and semantic class names (BEM-style)."
+    },
+    "tailwind": {
+      "label": "Tailwind CSS",
+      "desc": "Utility classes in the templates",
+      "spec": "Styling: use Tailwind CSS utility classes in the stack's templates and include its setup (config file, build step). The single-file HTML preview cannot load external resources, so inline equivalent CSS there so it looks the same."
+    },
+    "bootstrap": {
+      "label": "Bootstrap",
+      "desc": "Bootstrap 5 components and grid",
+      "spec": "Styling: use Bootstrap 5 components, grid and utilities in the stack's templates and include how to load it. The single-file HTML preview cannot load external resources, so inline equivalent CSS there so it looks the same."
+    },
+    "auto": {
+      "label": "Auto",
+      "desc": "Let AI pick what fits the stack",
+      "spec": ""
+    }
   },
-  "docker": {
-   "label": "Docker Compose", "mode": "local", "langs": ["php", "javascript", "python", "static"],
-   "desc": "Same setup on any PC with one command.",
-   "spec": "It runs locally with Docker Compose: include a Dockerfile and docker-compose.yml with the app and a MySQL service, config from .env.",
-   "run": ["Install Docker Desktop.", "Copy .env.example to .env.", "Run docker compose up --build and open http://localhost:8080"]
-  },
-  "shared": {
-   "label": "Shared hosting (cPanel)", "mode": "online", "langs": ["php", "static"],
-   "desc": "Cheapest online option: upload by File Manager or FTP.",
-   "spec": "It will be deployed online on shared cPanel hosting. Review for production: HTTPS only, display_errors off, DB credentials in a config file outside the web root, no default passwords.",
-   "run": ["Create a MySQL database and user in cPanel, then import database/schema.sql in phpMyAdmin.", "Upload the public/ files to public_html and the rest above it (File Manager or FTP).", "Edit the config file with the cPanel database login, set display_errors off.", "Turn on the free SSL certificate and open https://your-domain"]
-  },
-  "vps": {
-   "label": "VPS (Ubuntu + Nginx)", "mode": "online", "langs": ["php", "javascript", "python", "static"],
-   "desc": "Full control on DigitalOcean, Hetzner, Linode or AWS Lightsail.",
-   "spec": "It will be deployed online on an Ubuntu VPS behind Nginx. Review for production: HTTPS with Let's Encrypt, firewall (ufw), non-root app user, secrets in environment variables, debug off, backups.",
-   "run": ["SSH in, then apt update and install nginx plus the runtime (php-fpm, Node or Python) and MySQL.", "Copy the project to /var/www/{n} and set the .env values.", "Add an Nginx server block for your domain and reload Nginx.", "Run certbot --nginx for free HTTPS."]
-  },
-  "paas": {
-   "label": "Render / Railway", "mode": "online", "langs": ["php", "javascript", "python"],
-   "desc": "Push to GitHub and the host builds and runs it.",
-   "spec": "It will be deployed online on a managed platform (Render or Railway) from a Git repo. Review for production: secrets as environment variables, managed database URL, debug off, health-check route.",
-   "run": ["Push the project to a GitHub repository.", "Create a new Web Service and connect the repo (PHP needs a Dockerfile).", "Add environment variables and a managed MySQL or Postgres database.", "Deploy and open the generated https URL."]
-  },
-  "static": {
-   "label": "Netlify / Vercel / GitHub Pages", "mode": "online", "langs": ["static", "javascript"],
-   "desc": "Free static hosting for front ends (no PHP).",
-   "spec": "It will be deployed online as a static or serverless front end on Netlify, Vercel or GitHub Pages, so there is no PHP server: use serverless functions or an external API for any backend and never put secrets in client code.",
-   "run": ["Push the project to GitHub.", "Import the repo in Netlify or Vercel (build command npm run build, output dist or build).", "Add environment variables in the host dashboard.", "Open the https URL it gives you."]
+  "advanced": {
+    "presets": {
+      "minimal": {
+        "label": "Clean and minimal",
+        "icon": "layout-text-window-reverse",
+        "desc": "Plain, light, quiet",
+        "set": {
+          "noemoji": true,
+          "iconlib": "bootstrap",
+          "iconstyle": "outline",
+          "iconsize": "md",
+          "theme": "light",
+          "radius": "soft",
+          "density": "spacious",
+          "motion": "subtle",
+          "a11y": "aa"
+        }
+      },
+      "saas": {
+        "label": "Modern SaaS",
+        "icon": "lightning-charge",
+        "desc": "Bold, rounded, both themes",
+        "set": {
+          "noemoji": true,
+          "iconlib": "lucide",
+          "iconstyle": "outline",
+          "iconsize": "md",
+          "theme": "both",
+          "radius": "round",
+          "density": "comfortable",
+          "motion": "rich",
+          "a11y": "aa",
+          "layout": "landing"
+        }
+      },
+      "admin": {
+        "label": "Admin dashboard",
+        "icon": "grid-1x2",
+        "desc": "Dense, secure, roles",
+        "set": {
+          "noemoji": true,
+          "iconlib": "bootstrap",
+          "iconstyle": "filled",
+          "iconsize": "sm",
+          "theme": "both",
+          "radius": "soft",
+          "density": "compact",
+          "motion": "none",
+          "layout": "dashboard",
+          "auth": "roles",
+          "security": "hardened",
+          "db": "mysql",
+          "seed": true
+        }
+      },
+      "offline": {
+        "label": "Offline first",
+        "icon": "hdd-stack",
+        "desc": "No CDN, no web fonts",
+        "set": {
+          "noemoji": true,
+          "iconlib": "bootstrap",
+          "iconload": "local",
+          "font": "system",
+          "motion": "subtle"
+        }
+      },
+      "mobileapp": {
+        "label": "Mobile app view",
+        "icon": "phone",
+        "desc": "Phone first, iOS + Android, all screen densities",
+        "set": {
+          "responsive": "mobile",
+          "devos": "both",
+          "devdpi": "all",
+          "devwidth": "360",
+          "devnav": "bottom",
+          "devtouch": "48",
+          "devorient": "both",
+          "devinput": true,
+          "devprev": "mobile",
+          "noemoji": true
+        }
+      },
+      "alldevices": {
+        "label": "All devices",
+        "icon": "display",
+        "desc": "Phone, tablet and desktop, iOS and Android",
+        "set": {
+          "responsive": "all",
+          "devos": "both",
+          "devdpi": "all",
+          "devwidth": "320",
+          "devbp": "std",
+          "devdesk": "container",
+          "devtouch": "44",
+          "devprev": "desktop",
+          "noemoji": true
+        }
+      },
+      "pwanotify": {
+        "label": "PWA + notifications",
+        "icon": "bell",
+        "desc": "Installable, offline, push notifications, iOS + Android",
+        "set": {
+          "responsive": "mobile",
+          "devos": "both",
+          "devdpi": "all",
+          "devwidth": "360",
+          "devnav": "bottom",
+          "devtouch": "48",
+          "devpwa": "full",
+          "devnotify": "push",
+          "devinstall": true,
+          "devinput": true,
+          "devprev": "mobile",
+          "noemoji": true
+        }
+      },
+      "securecontact": {
+        "label": "Contact form + Turnstile",
+        "icon": "shield-check",
+        "desc": "SMTP contact email, Turnstile on forms, Cloudflare ready",
+        "set": {
+          "smtp": "contact",
+          "smtpsec": "tls",
+          "smtptest": true,
+          "turnstile": "contact",
+          "turnmode": "managed",
+          "cfconn": "proxy",
+          "security": "hardened",
+          "noemoji": true
+        }
+      }
+    },
+    "groups": [
+      {
+        "id": "icons",
+        "label": "Icons",
+        "icon": "stars",
+        "fields": [
+          {
+            "k": "noemoji",
+            "l": "Icons only, never emoji",
+            "t": "toggle",
+            "d": true,
+            "i": "slash-circle",
+            "h": "The AI draws every symbol with the icon library below and never types an emoji.",
+            "on": "ICONS ONLY, NO EMOJI: never use emoji, emoticons or pictograph characters anywhere (headings, buttons, nav, lists, cards, badges, alerts, placeholders, page titles, sample data, comments). Do not use unicode symbol characters as icons either (no check marks, stars, arrows or hearts typed as text). Every symbol in the UI must be a real icon from the chosen icon library, drawn as an icon element or inline SVG."
+          },
+          {
+            "k": "iconlib",
+            "l": "Icon library",
+            "t": "sel",
+            "d": "bootstrap",
+            "i": "collection",
+            "h": "Pick one library and the AI uses only that one.",
+            "o": [
+              [
+                "bootstrap",
+                "Bootstrap Icons",
+                "Icon library: Bootstrap Icons (markup like <i class=\"bi bi-house\"></i>, class names bi bi-name)."
+              ],
+              [
+                "lucide",
+                "Lucide",
+                "Icon library: Lucide (markup like <i data-lucide=\"house\"></i> with lucide.createIcons(), or inline SVG)."
+              ],
+              [
+                "fontawesome",
+                "Font Awesome (free)",
+                "Icon library: Font Awesome Free (markup like <i class=\"fa-solid fa-house\"></i>)."
+              ],
+              [
+                "tabler",
+                "Tabler Icons",
+                "Icon library: Tabler Icons (markup like <i class=\"ti ti-home\"></i>)."
+              ],
+              [
+                "phosphor",
+                "Phosphor",
+                "Icon library: Phosphor Icons (markup like <i class=\"ph ph-house\"></i>)."
+              ],
+              [
+                "heroicons",
+                "Heroicons",
+                "Icon library: Heroicons, as inline SVG."
+              ],
+              [
+                "material",
+                "Material Symbols",
+                "Icon library: Material Symbols (markup like <span class=\"material-symbols-outlined\">home</span>)."
+              ],
+              [
+                "remix",
+                "Remix Icon",
+                "Icon library: Remix Icon (markup like <i class=\"ri-home-line\"></i>)."
+              ],
+              [
+                "svg",
+                "Custom inline SVG",
+                "Icon library: hand-written inline SVG icons in one SVG sprite (symbol and use), consistent 24px grid and stroke width."
+              ],
+              [
+                "auto",
+                "Auto (best fit)",
+                ""
+              ]
+            ]
+          },
+          {
+            "k": "iconstyle",
+            "l": "Icon style",
+            "t": "sel",
+            "d": "auto",
+            "i": "brush",
+            "h": "",
+            "o": [
+              [
+                "auto",
+                "Auto",
+                ""
+              ],
+              [
+                "outline",
+                "Outline",
+                "Icon style: outline (line) icons only."
+              ],
+              [
+                "filled",
+                "Filled",
+                "Icon style: solid filled icons only."
+              ],
+              [
+                "duotone",
+                "Duotone",
+                "Icon style: duotone icons (two tones), if the library has them, otherwise outline."
+              ]
+            ]
+          },
+          {
+            "k": "iconsize",
+            "l": "Icon size",
+            "t": "sel",
+            "d": "auto",
+            "i": "arrows-angle-expand",
+            "h": "",
+            "o": [
+              [
+                "auto",
+                "Auto",
+                ""
+              ],
+              [
+                "sm",
+                "Small 16px",
+                "Icon size: 16px by default."
+              ],
+              [
+                "md",
+                "Medium 20px",
+                "Icon size: 20px by default."
+              ],
+              [
+                "lg",
+                "Large 24px",
+                "Icon size: 24px by default."
+              ],
+              [
+                "xl",
+                "Extra large 32px",
+                "Icon size: 32px by default, 48px in hero and feature cards."
+              ]
+            ]
+          },
+          {
+            "k": "iconcolor",
+            "l": "Icon color",
+            "t": "sel",
+            "d": "auto",
+            "i": "droplet",
+            "h": "",
+            "o": [
+              [
+                "auto",
+                "Auto",
+                ""
+              ],
+              [
+                "current",
+                "Same as text",
+                "Icon color: inherit the text color (currentColor)."
+              ],
+              [
+                "brand",
+                "Brand accent",
+                "Icon color: use the brand accent color for icons."
+              ],
+              [
+                "muted",
+                "Muted gray",
+                "Icon color: muted gray, brand color only on hover or active."
+              ]
+            ]
+          },
+          {
+            "k": "iconbtn",
+            "l": "Icon buttons",
+            "t": "sel",
+            "d": "auto",
+            "i": "cursor",
+            "h": "",
+            "o": [
+              [
+                "auto",
+                "Auto",
+                ""
+              ],
+              [
+                "label",
+                "Icon with text",
+                "Buttons: show an icon plus a text label."
+              ],
+              [
+                "only",
+                "Icon only (tooltip)",
+                "Buttons: icon-only where space is tight, always with aria-label and a title tooltip."
+              ]
+            ]
+          },
+          {
+            "k": "iconload",
+            "l": "Icon delivery",
+            "t": "sel",
+            "d": "auto",
+            "i": "cloud-download",
+            "h": "",
+            "o": [
+              [
+                "auto",
+                "Auto",
+                ""
+              ],
+              [
+                "cdn",
+                "CDN link",
+                "Load the icon library from a CDN link."
+              ],
+              [
+                "local",
+                "Local files (offline)",
+                "Load the icon library from local files in assets/vendor so it works offline."
+              ],
+              [
+                "inline",
+                "Inline SVG (no requests)",
+                "Do not load an icon font: inline the SVG for each icon so the page makes no extra request."
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "design",
+        "label": "Design",
+        "icon": "palette2",
+        "fields": [
+          {
+            "k": "layout",
+            "l": "Page type",
+            "t": "sel",
+            "d": "auto",
+            "i": "layout-text-window-reverse",
+            "h": "",
+            "o": [
+              [
+                "auto",
+                "Auto",
+                ""
+              ],
+              [
+                "landing",
+                "Landing page",
+                "Layout: marketing landing page with hero, features, pricing, FAQ and footer."
+              ],
+              [
+                "dashboard",
+                "Dashboard",
+                "Layout: app dashboard with sidebar, top bar, stat cards, charts and data tables."
+              ],
+              [
+                "store",
+                "Online store",
+                "Layout: product grid, product page, cart and checkout steps."
+              ],
+              [
+                "portfolio",
+                "Portfolio",
+                "Layout: personal or agency portfolio with project grid and contact section."
+              ],
+              [
+                "blog",
+                "Blog or docs",
+                "Layout: article list, article page, side navigation and search."
+              ]
+            ]
+          },
+          {
+            "k": "theme",
+            "l": "Theme",
+            "t": "sel",
+            "d": "auto",
+            "i": "circle-half",
+            "h": "",
+            "o": [
+              [
+                "auto",
+                "Auto",
+                ""
+              ],
+              [
+                "light",
+                "Light only",
+                "Theme: light only."
+              ],
+              [
+                "dark",
+                "Dark only",
+                "Theme: dark only."
+              ],
+              [
+                "both",
+                "Light and dark toggle",
+                "Theme: light and dark with a toggle that remembers the choice and starts from the system setting, colors as CSS variables."
+              ]
+            ]
+          },
+          {
+            "k": "brand",
+            "l": "Brand color",
+            "t": "color",
+            "d": "",
+            "i": "droplet-half",
+            "h": "A hex value or a color name.",
+            "tpl": "Brand color: {v}. Derive all accents and hover states from it."
+          },
+          {
+            "k": "font",
+            "l": "Typography",
+            "t": "sel",
+            "d": "auto",
+            "i": "fonts",
+            "h": "",
+            "o": [
+              [
+                "auto",
+                "Auto",
+                ""
+              ],
+              [
+                "system",
+                "System UI (no download)",
+                "Typography: system UI font stack only, no web fonts."
+              ],
+              [
+                "inter",
+                "Inter",
+                "Typography: Inter for everything, with a system fallback stack."
+              ],
+              [
+                "poppins",
+                "Poppins",
+                "Typography: Poppins for headings and system UI for body, with fallbacks."
+              ],
+              [
+                "roboto",
+                "Roboto",
+                "Typography: Roboto, with a system fallback stack."
+              ],
+              [
+                "dmsans",
+                "DM Sans",
+                "Typography: DM Sans, with a system fallback stack."
+              ],
+              [
+                "serif",
+                "Serif headings",
+                "Typography: a serif for headings (Georgia or Playfair Display) with system UI body text."
+              ]
+            ]
+          },
+          {
+            "k": "radius",
+            "l": "Corners",
+            "t": "sel",
+            "d": "auto",
+            "i": "bounding-box",
+            "h": "",
+            "o": [
+              [
+                "auto",
+                "Auto",
+                ""
+              ],
+              [
+                "sharp",
+                "Sharp",
+                "Corners: square, 0 to 2px radius."
+              ],
+              [
+                "soft",
+                "Soft",
+                "Corners: soft, 6 to 10px radius."
+              ],
+              [
+                "round",
+                "Rounded",
+                "Corners: rounded, 14 to 20px radius."
+              ],
+              [
+                "pill",
+                "Pill buttons",
+                "Corners: pill-shaped buttons and inputs, 16px radius cards."
+              ]
+            ]
+          },
+          {
+            "k": "density",
+            "l": "Spacing",
+            "t": "sel",
+            "d": "auto",
+            "i": "distribute-vertical",
+            "h": "",
+            "o": [
+              [
+                "auto",
+                "Auto",
+                ""
+              ],
+              [
+                "compact",
+                "Compact",
+                "Spacing: compact, tight paddings."
+              ],
+              [
+                "comfortable",
+                "Comfortable",
+                "Spacing: comfortable, balanced paddings."
+              ],
+              [
+                "spacious",
+                "Spacious",
+                "Spacing: spacious, generous whitespace."
+              ]
+            ]
+          },
+          {
+            "k": "motion",
+            "l": "Animation",
+            "t": "sel",
+            "d": "auto",
+            "i": "lightning-charge",
+            "h": "",
+            "o": [
+              [
+                "auto",
+                "Auto",
+                ""
+              ],
+              [
+                "none",
+                "None",
+                "Animation: none."
+              ],
+              [
+                "subtle",
+                "Subtle",
+                "Animation: subtle hover and fade transitions only (150 to 250ms)."
+              ],
+              [
+                "rich",
+                "Rich",
+                "Animation: scroll reveals, hover effects and smooth transitions."
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "devices",
+        "label": "Devices",
+        "icon": "phone",
+        "fields": [
+          {
+            "k": "responsive",
+            "l": "Layout priority",
+            "t": "sel",
+            "d": "auto",
+            "i": "phone",
+            "h": "How the layout is built: which screen is designed first.",
+            "o": [
+              [
+                "auto",
+                "Auto",
+                ""
+              ],
+              [
+                "mobile",
+                "Mobile first",
+                "Responsive: mobile first. Write the base CSS for a phone, then scale up with min-width media queries; the phone layout is the main design and must be complete on its own."
+              ],
+              [
+                "desktop",
+                "Desktop first",
+                "Responsive: desktop first, scale down with max-width media queries, and make sure the phone layout is still fully usable."
+              ],
+              [
+                "all",
+                "Phone + tablet + desktop",
+                "Responsive: one fluid layout that is designed and checked at phone (360px), tablet (768px) and desktop (1280px) widths, with no horizontal scrolling at any width."
+              ],
+              [
+                "phoneonly",
+                "Phone app view only",
+                "Responsive: build it as a phone-sized app view (single column, about 360 to 430px wide, centered with a neutral background on larger screens)."
+              ]
+            ]
+          },
+          {
+            "k": "devos",
+            "l": "Phone platform",
+            "t": "sel",
+            "d": "auto",
+            "i": "apple",
+            "h": "Safe areas, notch, address-bar and keyboard behaviour.",
+            "o": [
+              [
+                "auto",
+                "Auto",
+                ""
+              ],
+              [
+                "both",
+                "iOS + Android",
+                "Phone platforms: must work in iOS Safari and Android Chrome. Use env(safe-area-inset-*) padding for the notch and home bar with viewport-fit=cover, 100dvh instead of 100vh, form fields at 16px or larger so iOS does not zoom, touch-action: manipulation, -webkit- prefixes where Safari needs them, and no feature that only works on hover."
+              ],
+              [
+                "ios",
+                "iPhone / iPad (iOS Safari)",
+                "Phone platforms: optimise for iOS Safari. Use viewport-fit=cover with env(safe-area-inset-*) for the notch, Dynamic Island and home bar, 100dvh instead of 100vh, form fields at 16px or larger so Safari does not zoom, -webkit-tap-highlight-color, -webkit-appearance reset on inputs and buttons, smooth momentum scrolling, apple-touch-icon and apple-mobile-web-app meta tags, and no hover-only features."
+              ],
+              [
+                "android",
+                "Android (Chrome)",
+                "Phone platforms: optimise for Android Chrome. Use a theme-color meta tag, touch targets of 48px, the dvh unit for full-height areas, and no hover-only features."
+              ]
+            ]
+          },
+          {
+            "k": "devdpi",
+            "l": "Screen density (DPI)",
+            "t": "sel",
+            "d": "auto",
+            "i": "aspect-ratio",
+            "h": "Sharp images and icons on any phone screen.",
+            "o": [
+              [
+                "auto",
+                "Auto",
+                ""
+              ],
+              [
+                "1x",
+                "Standard 1x (mdpi)",
+                "Screen density: design for standard 1x screens, with plain images and 1px borders."
+              ],
+              [
+                "2x",
+                "Retina 2x (xhdpi)",
+                "Screen density: sharp on 2x Retina screens. Use SVG for icons and logos, give every raster image a srcset with 1x and 2x versions, and use width and height attributes so nothing shifts."
+              ],
+              [
+                "3x",
+                "High 3x (xxhdpi, iPhone Pro)",
+                "Screen density: sharp on 3x phone screens. Use SVG for icons and logos, give every raster image a srcset with 1x, 2x and 3x versions, and keep hairline borders crisp with a min-resolution media query."
+              ],
+              [
+                "all",
+                "All densities (1x to 4x)",
+                "Screen density: flexible for every pixel density from 1x to 4x (mdpi to xxxhdpi, iPhone and Android). Use SVG for icons and logos, give every raster image a srcset with 1x, 2x and 3x versions plus a sizes attribute, use image-set() for CSS backgrounds, size everything in CSS pixels, rem or % (never device pixels), and keep 1px hairlines crisp with a min-resolution media query."
+              ]
+            ]
+          },
+          {
+            "k": "devwidth",
+            "l": "Smallest phone width",
+            "t": "sel",
+            "d": "auto",
+            "i": "arrows-angle-expand",
+            "h": "The narrowest phone the page must still fit.",
+            "o": [
+              [
+                "auto",
+                "Auto",
+                ""
+              ],
+              [
+                "320",
+                "320px (small, iPhone SE)",
+                "Smallest screen: nothing may overflow or get cut off down to 320px wide (small iPhones and old Android phones); text wraps, buttons stack, tables scroll inside their own box."
+              ],
+              [
+                "360",
+                "360px (common Android)",
+                "Smallest screen: the layout must work from 360px wide (common Android phones) with no horizontal scrolling."
+              ],
+              [
+                "375",
+                "375px (iPhone)",
+                "Smallest screen: the layout must work from 375px wide (iPhone) with no horizontal scrolling."
+              ],
+              [
+                "390",
+                "390 to 430px (new iPhones)",
+                "Smallest screen: designed for modern phones 390 to 430px wide, and must still not overflow on narrower ones."
+              ]
+            ]
+          },
+          {
+            "k": "devbp",
+            "l": "Breakpoints",
+            "t": "sel",
+            "d": "auto",
+            "i": "distribute-horizontal",
+            "h": "Where the layout changes shape.",
+            "o": [
+              [
+                "auto",
+                "Auto",
+                ""
+              ],
+              [
+                "std",
+                "Standard (480 / 768 / 1024 / 1280)",
+                "Breakpoints: use 480px (large phone), 768px (tablet), 1024px (laptop) and 1280px (desktop) as the media query breakpoints."
+              ],
+              [
+                "bs",
+                "Bootstrap (576 / 768 / 992 / 1200)",
+                "Breakpoints: use the Bootstrap breakpoints 576px, 768px, 992px, 1200px and 1400px."
+              ],
+              [
+                "tw",
+                "Tailwind (640 / 768 / 1024 / 1280)",
+                "Breakpoints: use the Tailwind breakpoints 640px, 768px, 1024px, 1280px and 1536px."
+              ],
+              [
+                "fluid",
+                "Fluid (clamp, no hard breakpoints)",
+                "Breakpoints: make it fluid. Use clamp() for font sizes and spacing, CSS grid with auto-fit and minmax(), and container queries where useful, with only a few media queries."
+              ]
+            ]
+          },
+          {
+            "k": "devorient",
+            "l": "Orientation",
+            "t": "sel",
+            "d": "auto",
+            "i": "phone-landscape",
+            "h": "What happens when the phone is turned.",
+            "o": [
+              [
+                "auto",
+                "Auto",
+                ""
+              ],
+              [
+                "both",
+                "Portrait + landscape",
+                "Orientation: works in both portrait and landscape on phones; in landscape keep navigation reachable and avoid content hidden behind the notch (use safe-area insets left and right)."
+              ],
+              [
+                "portrait",
+                "Portrait first",
+                "Orientation: designed for portrait phones; landscape only has to stay readable and usable."
+              ]
+            ]
+          },
+          {
+            "k": "devnav",
+            "l": "Phone navigation",
+            "t": "sel",
+            "d": "auto",
+            "i": "menu-button-wide",
+            "h": "",
+            "o": [
+              [
+                "auto",
+                "Auto",
+                ""
+              ],
+              [
+                "burger",
+                "Hamburger menu",
+                "Phone navigation: a hamburger button that opens a full-width menu below 768px, links shown in a row above it. Menu is keyboard accessible and closes after a link is tapped."
+              ],
+              [
+                "bottom",
+                "Bottom tab bar",
+                "Phone navigation: a fixed bottom tab bar (icon above a short label, 4 to 5 items, padded for the home bar safe area) below 768px; a top or side menu above it."
+              ],
+              [
+                "drawer",
+                "Slide-in side drawer",
+                "Phone navigation: a slide-in side drawer with a dimmed backdrop below 768px, closes on backdrop tap and Escape; a sidebar or top menu above it."
+              ]
+            ]
+          },
+          {
+            "k": "devtouch",
+            "l": "Touch targets",
+            "t": "sel",
+            "d": "auto",
+            "i": "hand-index-thumb",
+            "h": "Minimum size of tappable things.",
+            "o": [
+              [
+                "auto",
+                "Auto",
+                ""
+              ],
+              [
+                "44",
+                "44px (Apple)",
+                "Touch targets: every button, link and control is at least 44 by 44 CSS pixels with spacing between them (Apple guideline)."
+              ],
+              [
+                "48",
+                "48px (Material)",
+                "Touch targets: every button, link and control is at least 48 by 48 CSS pixels with 8px spacing between them (Material guideline)."
+              ]
+            ]
+          },
+          {
+            "k": "devdesk",
+            "l": "Desktop and large screens",
+            "t": "sel",
+            "d": "auto",
+            "i": "display",
+            "h": "How wide screens are used.",
+            "o": [
+              [
+                "auto",
+                "Auto",
+                ""
+              ],
+              [
+                "container",
+                "Centered container (max 1200px)",
+                "Desktop: content sits in a centered container with a maximum width of 1200px, comfortable margins and readable line lengths on large and ultra-wide screens."
+              ],
+              [
+                "wide",
+                "Full width, fluid up to 1920px",
+                "Desktop: use the full width up to 1920px with a multi-column grid that adds columns as the screen grows, and keep text lines under 75 characters."
+              ],
+              [
+                "sidebar",
+                "Sidebar layout from 1024px",
+                "Desktop: from 1024px wide use a persistent sidebar next to the content; below that the sidebar becomes the phone navigation."
+              ]
+            ]
+          },
+          {
+            "k": "devinput",
+            "l": "Mobile-friendly forms",
+            "t": "toggle",
+            "d": false,
+            "i": "keyboard",
+            "h": "Right keyboard on each field, no zoom on focus.",
+            "on": "Forms: use the right input type and inputmode for each field (email, tel, number, search), autocomplete attributes, labels above fields, full-width fields on phones, and a submit button that stays reachable when the on-screen keyboard is open."
+          },
+          {
+            "k": "devpwa",
+            "l": "App mode (PWA)",
+            "t": "sel",
+            "d": "auto",
+            "i": "box-arrow-in-down",
+            "h": "Manifest, service worker, offline page, updates.",
+            "o": [
+              [
+                "auto",
+                "Auto",
+                ""
+              ],
+              [
+                "install",
+                "Installable",
+                "App mode: make it installable. Add a web app manifest (name, short_name, start_url, scope, display standalone, theme_color, background_color, 192px and 512px icons including a maskable icon), the theme-color and apple-mobile-web-app meta tags, an apple-touch-icon, and a link to the manifest. Put each extra file in its own code block whose first line is a file comment (for example // file: sw.js, or <!-- file: offline.html -->, or // file: manifest.webmanifest on the first line of the JSON block). The single-file live preview cannot register a service worker or show real notifications, so in that page wrap every service worker, Notification and Push call in feature checks and try/catch and show a working in-page demo instead; the real files go in the package."
+              ],
+              [
+                "offline",
+                "Installable + works offline",
+                "App mode: installable and offline-ready. Add the web app manifest and meta tags, plus a service worker (sw.js) that pre-caches the app shell, serves cached pages and assets when offline (cache-first for assets, network-first for pages), cleans old caches by version, and falls back to an offline.html page. Register it only on https or localhost, after the page has loaded. Put each extra file in its own code block whose first line is a file comment (for example // file: sw.js, or <!-- file: offline.html -->, or // file: manifest.webmanifest on the first line of the JSON block). The single-file live preview cannot register a service worker or show real notifications, so in that page wrap every service worker, Notification and Push call in feature checks and try/catch and show a working in-page demo instead; the real files go in the package."
+              ],
+              [
+                "full",
+                "Full PWA (install, offline, updates, shortcuts)",
+                "App mode: a complete PWA. Add the web app manifest with maskable icons, app shortcuts and a screenshots entry, a service worker (sw.js) with an offline shell, versioned caches and an offline.html fallback, an update flow that shows an \"A new version is ready\" bar with a Reload button (skipWaiting on request), standalone display-mode styling, and the iOS home-screen meta tags. Register the worker only on https or localhost. Put each extra file in its own code block whose first line is a file comment (for example // file: sw.js, or <!-- file: offline.html -->, or // file: manifest.webmanifest on the first line of the JSON block). The single-file live preview cannot register a service worker or show real notifications, so in that page wrap every service worker, Notification and Push call in feature checks and try/catch and show a working in-page demo instead; the real files go in the package."
+              ]
+            ]
+          },
+          {
+            "k": "devnotify",
+            "l": "Notifications",
+            "t": "sel",
+            "d": "auto",
+            "i": "bell",
+            "h": "What the app can tell the user, even when it is closed.",
+            "o": [
+              [
+                "auto",
+                "Auto",
+                ""
+              ],
+              [
+                "inapp",
+                "In-app only",
+                "Notifications: in-app only. Build a notification center: a bell icon button with an unread count badge, a panel listing notifications (icon, title, time, read and unread state, mark all as read, clear), and toast messages that auto-dismiss and are announced with aria-live. Keep state in memory or the backend, no browser permission needed."
+              ],
+              [
+                "browser",
+                "Browser notifications (permission + alerts)",
+                "Notifications: browser notifications. Add a notification settings panel with an Enable notifications button; never ask for permission on page load, ask only after the user taps that button, after a short explanation card. Handle the granted, denied and unsupported states with clear messages, and show alerts with registration.showNotification() through the service worker (icon, badge, tag, click opens the right page) with new Notification() as the fallback. Remind the user that on iPhone and iPad (iOS 16.4 or later) notifications only work after the site is added to the Home Screen. Put each extra file in its own code block whose first line is a file comment (for example // file: sw.js, or <!-- file: offline.html -->, or // file: manifest.webmanifest on the first line of the JSON block). The single-file live preview cannot register a service worker or show real notifications, so in that page wrap every service worker, Notification and Push call in feature checks and try/catch and show a working in-page demo instead; the real files go in the package."
+              ],
+              [
+                "push",
+                "Push notifications (server + service worker)",
+                "Notifications: real web push. Add the in-app bell and a settings panel with an Enable notifications button (permission asked only after a tap and an explanation card), subscribe with pushManager.subscribe using a VAPID public key read from config, send the subscription to a backend endpoint that stores it (and one that removes it on unsubscribe), a backend script that sends a push to saved subscribers, and a service worker with push and notificationclick handlers that show the notification and focus or open the right page. Show Enabled, Blocked and Unsupported states, and a Send test notification button. Keys go in the .env file, never in the page. Needs https; on iPhone and iPad (iOS 16.4 or later) it only works after the site is added to the Home Screen. Put each extra file in its own code block whose first line is a file comment (for example // file: sw.js, or <!-- file: offline.html -->, or // file: manifest.webmanifest on the first line of the JSON block). The single-file live preview cannot register a service worker or show real notifications, so in that page wrap every service worker, Notification and Push call in feature checks and try/catch and show a working in-page demo instead; the real files go in the package."
+              ]
+            ]
+          },
+          {
+            "k": "devinstall",
+            "l": "Install button + iOS hint",
+            "t": "toggle",
+            "d": false,
+            "i": "download",
+            "h": "Own Install app button, and an Add to Home Screen guide for iPhone.",
+            "on": "Install button: add an Install app button that appears only when the browser allows installing (capture the beforeinstallprompt event, call prompt() on tap, hide it after install or when already running standalone). On iPhone and iPad, where that event does not exist, show a small dismissible tip with the Share icon and the steps Add to Home Screen. Remember a dismissed tip. The single-file live preview cannot register a service worker or show real notifications, so in that page wrap every service worker, Notification and Push call in feature checks and try/catch and show a working in-page demo instead; the real files go in the package."
+          },
+          {
+            "k": "devprev",
+            "l": "Live preview opens as",
+            "t": "sel",
+            "d": "auto",
+            "i": "phone",
+            "h": "Only changes the Live preview, not the code.",
+            "o": [
+              [
+                "auto",
+                "Auto",
+                ""
+              ],
+              [
+                "desktop",
+                "Desktop",
+                ""
+              ],
+              [
+                "tablet",
+                "Tablet",
+                ""
+              ],
+              [
+                "mobile",
+                "Phone",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "quality",
+        "label": "Quality",
+        "icon": "patch-check",
+        "fields": [
+          {
+            "k": "a11y",
+            "l": "Accessibility",
+            "t": "sel",
+            "d": "auto",
+            "i": "universal-access",
+            "h": "",
+            "o": [
+              [
+                "auto",
+                "Auto",
+                ""
+              ],
+              [
+                "basic",
+                "Basic",
+                "Accessibility: semantic HTML, labels on every control, visible focus."
+              ],
+              [
+                "aa",
+                "WCAG AA",
+                "Accessibility: meet WCAG 2.2 AA: 4.5:1 text contrast, keyboard navigation, skip link, aria labels, visible focus, 44px touch targets."
+              ],
+              [
+                "aaa",
+                "WCAG AAA",
+                "Accessibility: aim for WCAG 2.2 AAA: 7:1 text contrast, full keyboard use, skip link, aria labels, reduced-motion support."
+              ]
+            ]
+          },
+          {
+            "k": "uilang",
+            "l": "Text language",
+            "t": "sel",
+            "d": "auto",
+            "i": "translate",
+            "h": "",
+            "o": [
+              [
+                "auto",
+                "Auto (same as request)",
+                ""
+              ],
+              [
+                "en",
+                "English",
+                "Write all visible text in English."
+              ],
+              [
+                "fil",
+                "Filipino",
+                "Write all visible text in Filipino."
+              ],
+              [
+                "taglish",
+                "Taglish",
+                "Write all visible text in natural Taglish."
+              ],
+              [
+                "es",
+                "Spanish",
+                "Write all visible text in Spanish."
+              ]
+            ]
+          },
+          {
+            "k": "seo",
+            "l": "SEO basics",
+            "t": "toggle",
+            "d": false,
+            "i": "search",
+            "h": "Title, meta description, Open Graph tags, semantic headings.",
+            "on": "SEO: unique title and meta description, Open Graph tags, one h1, semantic headings, alt text."
+          },
+          {
+            "k": "comments",
+            "l": "Code comments",
+            "t": "sel",
+            "d": "auto",
+            "i": "chat-left-text",
+            "h": "",
+            "o": [
+              [
+                "auto",
+                "Auto",
+                ""
+              ],
+              [
+                "min",
+                "Minimal",
+                "Code comments: minimal, only where the code is not obvious."
+              ],
+              [
+                "normal",
+                "Normal",
+                "Code comments: a short comment above each function and section."
+              ],
+              [
+                "full",
+                "Detailed",
+                "Code comments: detailed comments explaining each section so a beginner can follow."
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "backend",
+        "label": "Backend",
+        "icon": "database",
+        "fields": [
+          {
+            "k": "db",
+            "l": "Database",
+            "t": "sel",
+            "d": "auto",
+            "i": "database",
+            "h": "Pick where the data lives: SQL, files, spreadsheet or cloud.",
+            "o": [
+              [
+                "auto",
+                "Auto",
+                ""
+              ],
+              [
+                "mysql",
+                "MySQL / MariaDB",
+                "Database: MySQL or MariaDB through PDO with prepared statements."
+              ],
+              [
+                "sqlite",
+                "SQLite file",
+                "Database: a single SQLite file, no server needed. Keep the file outside the public web folder, or block direct download of it (a deny rule in .htaccess or the server config), and put the file path in the .env file."
+              ],
+              [
+                "postgres",
+                "PostgreSQL",
+                "Database: PostgreSQL through PDO with prepared statements."
+              ],
+              [
+                "mssql",
+                "Microsoft SQL Server",
+                "Database: Microsoft SQL Server (PDO sqlsrv or pdo_odbc for PHP, mssql or tedious for Node, pyodbc for Python) with prepared statements, T-SQL types (INT IDENTITY, NVARCHAR, DATETIME2, BIT). Keep every key, password and path in the .env file (listed in .env.example with empty values), never in the page or the code."
+              ],
+              [
+                "mongodb",
+                "MongoDB (documents)",
+                "Database: MongoDB with one collection per entity, a validation schema, indexes on the fields that are searched, and the connection string in the environment. Keep every key, password and path in the .env file (listed in .env.example with empty values), never in the page or the code."
+              ],
+              [
+                "firebase",
+                "Firebase Firestore",
+                "Database: Firebase Firestore, using the Admin SDK on the server (never put the service account in the page), collections and documents per entity, and security rules that deny everything not needed. Keep every key, password and path in the .env file (listed in .env.example with empty values), never in the page or the code. Put each extra file in its own code block whose first line is a file comment (for example // file: data/products.json, # file: .env.example)."
+              ],
+              [
+                "supabase",
+                "Supabase (Postgres + API)",
+                "Database: Supabase. Write the schema as Postgres SQL with Row Level Security policies on every table, use only the anon key in the browser and the service role key only on the server. Keep every key, password and path in the .env file (listed in .env.example with empty values), never in the page or the code."
+              ],
+              [
+                "sheets",
+                "Google Sheets (API)",
+                "Database: Google Sheets through the Google Sheets API v4. One sheet tab per table, the first row holds the column names, and the first column is a unique id. Use a service account (share the spreadsheet with its email address), read with spreadsheets.values.get, add rows with values.append, change rows with values.update or batchUpdate, and delete by clearing or removing the row. Write a small data layer with find, insert, update and delete functions, cache reads for a short time to stay inside the API quota, retry on 429 and 5xx with backoff, and validate and escape every value before writing (never write a value that starts with = + - or @ as a formula; use valueInputOption RAW). Put the spreadsheet id and the path of the service account JSON key in the environment, keep the key file outside the public web folder, and say the spreadsheet is a light database for small data, not for secrets or large traffic. Keep every key, password and path in the .env file (listed in .env.example with empty values), never in the page or the code. Put each extra file in its own code block whose first line is a file comment (for example // file: data/products.json, # file: .env.example). The single-file live preview has no backend, so there keep the data in a JavaScript array with the same field names and put the real storage code in the package files."
+              ],
+              [
+                "airtable",
+                "Airtable (API)",
+                "Database: Airtable through its REST API with a personal access token that has only the needed scopes, one table per entity, a small data layer with list, create, update and delete, paging with offset, and retry on 429 (limit 5 requests per second per base). The token and base id live on the server only. Keep every key, password and path in the .env file (listed in .env.example with empty values), never in the page or the code. The single-file live preview has no backend, so there keep the data in a JavaScript array with the same field names and put the real storage code in the package files."
+              ],
+              [
+                "xlsx",
+                "Excel workbook (.xlsx)",
+                "Database: an Excel workbook (.xlsx), one worksheet per table, the first row holds the column names. Use PhpSpreadsheet for PHP, exceljs for Node and openpyxl for Python. Load, change and save through one data layer, lock the file while saving, and write to a temporary file before replacing the old one. Keep the file outside the public web folder, or block direct download of it (a deny rule in .htaccess or the server config), and put the file path in the .env file. Put each extra file in its own code block whose first line is a file comment (for example // file: data/products.json, # file: .env.example). The single-file live preview has no backend, so there keep the data in a JavaScript array with the same field names and put the real storage code in the package files."
+              ],
+              [
+                "csv",
+                "CSV file",
+                "Database: CSV files, one file per table with a header row, UTF-8 with correct quoting of commas, quotes and line breaks. Read and write through one data layer, lock the file while writing (flock), write to a temporary file and rename it, keep an auto-increment id column, and keep a backup copy before each change. Keep the file outside the public web folder, or block direct download of it (a deny rule in .htaccess or the server config), and put the file path in the .env file. Put each extra file in its own code block whose first line is a file comment (for example // file: data/products.json, # file: .env.example). The single-file live preview has no backend, so there keep the data in a JavaScript array with the same field names and put the real storage code in the package files."
+              ],
+              [
+                "txt",
+                "TXT file (plain text)",
+                "Database: plain TXT files, one file per table, one record per line with fields separated by a pipe or tab character and a header line, with the separator, line breaks and backslashes escaped inside values. Read and write through one data layer, lock the file while writing (flock), write to a temporary file and rename it, keep an auto-increment id, and keep a rolling backup. Keep the file outside the public web folder, or block direct download of it (a deny rule in .htaccess or the server config), and put the file path in the .env file. Put each extra file in its own code block whose first line is a file comment (for example // file: data/products.json, # file: .env.example). The single-file live preview has no backend, so there keep the data in a JavaScript array with the same field names and put the real storage code in the package files."
+              ],
+              [
+                "json",
+                "JSON file",
+                "Database: JSON files, one file per collection holding an array of objects with an id field, pretty-printed UTF-8. Read and write through one data layer with find, insert, update and delete, lock the file while writing, write to a temporary file and rename it, check each record against the expected fields and types, and keep a rolling backup. Keep the file outside the public web folder, or block direct download of it (a deny rule in .htaccess or the server config), and put the file path in the .env file. Put each extra file in its own code block whose first line is a file comment (for example // file: data/products.json, # file: .env.example). The single-file live preview has no backend, so there keep the data in a JavaScript array with the same field names and put the real storage code in the package files."
+              ],
+              [
+                "xml",
+                "XML file",
+                "Database: XML files, one file per collection with a root element and one element per record with an id attribute, UTF-8, with an XSD or a documented structure. Read and write through one data layer (SimpleXML or DOM with XPath), escape all values, turn off external entities and network access when parsing (no XXE), lock the file while writing, write to a temporary file and rename it, and keep a rolling backup. Keep the file outside the public web folder, or block direct download of it (a deny rule in .htaccess or the server config), and put the file path in the .env file. Put each extra file in its own code block whose first line is a file comment (for example // file: data/products.json, # file: .env.example). The single-file live preview has no backend, so there keep the data in a JavaScript array with the same field names and put the real storage code in the package files."
+              ],
+              [
+                "access",
+                "Microsoft Access (.accdb / .mdb)",
+                "Database: a Microsoft Access database file (.accdb, or .mdb for old versions). Connect with PDO ODBC (for example DSN odbc:Driver={Microsoft Access Driver (*.mdb, *.accdb)};Dbq=C:\\path\\data.accdb, with extension=pdo_odbc enabled) for PHP, pyodbc for Python and node-adodb for Node, always with parameterised queries. Write the schema in Access SQL (COUNTER for the id, TEXT(255), MEMO, LONG, DOUBLE, CURRENCY, DATETIME, YESNO), keep table and field names without spaces, and say plainly that this works only on a Windows server with the Access ODBC driver installed (the driver must match the 32 or 64 bit PHP), and that on Linux hosting the same data should be exported to CSV or moved to SQLite or MySQL. Keep the file outside the public web folder and its path in the environment, and do not run two writers at once (single user or a short write queue). Keep every key, password and path in the .env file (listed in .env.example with empty values), never in the page or the code. Keep the file outside the public web folder, or block direct download of it (a deny rule in .htaccess or the server config), and put the file path in the .env file. Put each extra file in its own code block whose first line is a file comment (for example // file: data/products.json, # file: .env.example). The single-file live preview has no backend, so there keep the data in a JavaScript array with the same field names and put the real storage code in the package files."
+              ],
+              [
+                "browser",
+                "Browser storage (IndexedDB)",
+                "Database: no server database. Store data in the browser with IndexedDB (localStorage only for small settings), with a small data layer, a version number and a migration step, and an Export and Import button (JSON) so the data can be backed up."
+              ],
+              [
+                "none",
+                "No database",
+                "Database: none, keep data in files or in memory."
+              ]
+            ]
+          },
+          {
+            "k": "dbsafe",
+            "l": "Safe file storage (lock + backup)",
+            "t": "toggle",
+            "d": false,
+            "i": "safe",
+            "h": "For TXT, JSON, XML, CSV, Excel and Access: no lost or half-written data.",
+            "on": "Safe storage: every write to a data file or spreadsheet goes through one function that takes a lock, validates the record, writes atomically and keeps the last 5 backup copies in a backups folder; reads never see a half-written file; and a Restore backup script is included."
+          },
+          {
+            "k": "auth",
+            "l": "Login",
+            "t": "sel",
+            "d": "auto",
+            "i": "shield-lock",
+            "h": "",
+            "o": [
+              [
+                "auto",
+                "Auto",
+                ""
+              ],
+              [
+                "none",
+                "No login",
+                "Login: none."
+              ],
+              [
+                "session",
+                "Session login",
+                "Login: email and password with sessions, password hashing and logout."
+              ],
+              [
+                "roles",
+                "Roles (admin, user)",
+                "Login: session login with admin and user roles, and role checks on every protected page and endpoint."
+              ],
+              [
+                "lockout",
+                "Roles and lockout",
+                "Login: session login with roles, failed-attempt lockout, session regeneration and idle timeout."
+              ]
+            ]
+          },
+          {
+            "k": "security",
+            "l": "Security level",
+            "t": "sel",
+            "d": "auto",
+            "i": "shield-check",
+            "h": "",
+            "o": [
+              [
+                "auto",
+                "Auto",
+                ""
+              ],
+              [
+                "standard",
+                "Standard",
+                "Security: prepared statements, output escaping, CSRF tokens on forms."
+              ],
+              [
+                "hardened",
+                "Hardened",
+                "Security: prepared statements, output escaping, CSRF tokens, rate limiting, security headers (CSP, X-Frame-Options, nosniff), secure cookie flags, upload validation and no stack traces shown."
+              ]
+            ]
+          },
+          {
+            "k": "seed",
+            "l": "Sample data",
+            "t": "toggle",
+            "d": false,
+            "i": "table",
+            "h": "Adds realistic demo rows to the schema so the pages are not empty.",
+            "on": "Include a seed file with realistic sample data."
+          }
+        ]
+      },
+      {
+        "id": "services",
+        "label": "Mail & Cloudflare",
+        "icon": "envelope-at",
+        "fields": [
+          {
+            "k": "smtp",
+            "l": "SMTP email (backend)",
+            "t": "sel",
+            "d": "auto",
+            "i": "envelope-at",
+            "h": "Sends mail from the backend over SMTP.",
+            "o": [
+              [
+                "auto",
+                "Auto",
+                ""
+              ],
+              [
+                "contact",
+                "Contact form email",
+                "Email: add a backend that sends the contact form to the site owner over SMTP (reply-to set to the visitor, plain-text and HTML body, values escaped, header injection blocked, a simple rate limit). Use PHPMailer for PHP stacks, Nodemailer for Node stacks, smtplib or the framework mail for Python, and the standard mail library of any other stack. All credentials go in the .env file (listed in .env.example with empty values), never in the page, the code or the database. Put each extra file in its own code block whose first line is a file comment (for example // file: mail.php, # file: .env.example). The single-file live preview cannot send email or load Cloudflare, so there show a clearly labelled demo (a styled placeholder box or a success message) and keep the real code in the package files."
+              ],
+              [
+                "transact",
+                "Transactional emails",
+                "Email: add an SMTP mail service for transactional emails (welcome, email verification, password reset, order or booking receipt) with reusable HTML and plain-text templates, a From name and address from settings, and errors logged without leaking passwords. Use PHPMailer for PHP stacks, Nodemailer for Node stacks, smtplib or the framework mail for Python, and the standard mail library of any other stack. All credentials go in the .env file (listed in .env.example with empty values), never in the page, the code or the database. Put each extra file in its own code block whose first line is a file comment (for example // file: mail.php, # file: .env.example). The single-file live preview cannot send email or load Cloudflare, so there show a clearly labelled demo (a styled placeholder box or a success message) and keep the real code in the package files."
+              ],
+              [
+                "full",
+                "Full mail system (queue + templates + log)",
+                "Email: add a complete SMTP mail system with templates, an outbox table that queues emails and retries failures with a limit, a sent-mail log (recipient, subject, status, time, never the body of private emails), and a small admin page to see the log and resend. Send through SMTP with a worker or cron script. Use PHPMailer for PHP stacks, Nodemailer for Node stacks, smtplib or the framework mail for Python, and the standard mail library of any other stack. All credentials go in the .env file (listed in .env.example with empty values), never in the page, the code or the database. Put each extra file in its own code block whose first line is a file comment (for example // file: mail.php, # file: .env.example). The single-file live preview cannot send email or load Cloudflare, so there show a clearly labelled demo (a styled placeholder box or a success message) and keep the real code in the package files."
+              ]
+            ]
+          },
+          {
+            "k": "smtpprov",
+            "l": "SMTP provider",
+            "t": "sel",
+            "d": "auto",
+            "i": "hdd-network",
+            "h": "Fills in the host, port and login rules for you.",
+            "o": [
+              [
+                "auto",
+                "Auto",
+                ""
+              ],
+              [
+                "gmail",
+                "Gmail",
+                "SMTP provider: Gmail (host smtp.gmail.com, port 587 with STARTTLS or 465 with SSL, username is the full address, password is a Google app password, not the account password)."
+              ],
+              [
+                "outlook",
+                "Outlook / Microsoft 365",
+                "SMTP provider: Outlook or Microsoft 365 (host smtp.office365.com, port 587 with STARTTLS, authenticated user, From must match the account)."
+              ],
+              [
+                "cpanel",
+                "Hosting mailbox (cPanel)",
+                "SMTP provider: the web hosting mailbox (host mail.yourdomain.com or the server name, port 465 with SSL or 587 with STARTTLS, a mailbox such as no-reply@yourdomain.com, and note SPF, DKIM and DMARC records for deliverability)."
+              ],
+              [
+                "brevo",
+                "Brevo (Sendinblue)",
+                "SMTP provider: Brevo (host smtp-relay.brevo.com, port 587 with STARTTLS, SMTP login and SMTP key)."
+              ],
+              [
+                "mailgun",
+                "Mailgun",
+                "SMTP provider: Mailgun (host smtp.mailgun.org, port 587 with STARTTLS, a postmaster login for the verified domain)."
+              ],
+              [
+                "sendgrid",
+                "SendGrid",
+                "SMTP provider: SendGrid (host smtp.sendgrid.net, port 587 with STARTTLS, username apikey, the API key as the password)."
+              ],
+              [
+                "ses",
+                "Amazon SES",
+                "SMTP provider: Amazon SES (host email-smtp.REGION.amazonaws.com, port 587 with STARTTLS, SES SMTP credentials, a verified sender or domain)."
+              ],
+              [
+                "custom",
+                "Custom (any host)",
+                "SMTP provider: any SMTP server. Read SMTP_HOST, SMTP_PORT, SMTP_SECURE (tls or ssl), SMTP_USER, SMTP_PASS, MAIL_FROM and MAIL_FROM_NAME from the environment."
+              ]
+            ]
+          },
+          {
+            "k": "smtpsec",
+            "l": "SMTP encryption",
+            "t": "sel",
+            "d": "auto",
+            "i": "shield-lock",
+            "h": "",
+            "o": [
+              [
+                "auto",
+                "Auto",
+                ""
+              ],
+              [
+                "tls",
+                "STARTTLS (port 587)",
+                "SMTP encryption: connect on port 587 and upgrade with STARTTLS, verify the server certificate, never disable certificate checks."
+              ],
+              [
+                "ssl",
+                "SSL/TLS (port 465)",
+                "SMTP encryption: connect on port 465 with implicit SSL/TLS, verify the server certificate, never disable certificate checks."
+              ]
+            ]
+          },
+          {
+            "k": "smtptest",
+            "l": "Mail test and diagnostics",
+            "t": "toggle",
+            "d": false,
+            "i": "envelope-check",
+            "h": "An admin-only Send test email page with friendly errors.",
+            "on": "Mail test: add an admin-only Send test email page or command that sends one message and shows a clear result (connected, authenticated, sent) with a plain-language reason when it fails (wrong password, blocked port, certificate error), with SMTP debug output off by default and never printing passwords."
+          },
+          {
+            "k": "turnstile",
+            "l": "Cloudflare Turnstile",
+            "t": "sel",
+            "d": "auto",
+            "i": "shield-check",
+            "h": "Blocks bots on forms without annoying puzzles.",
+            "o": [
+              [
+                "auto",
+                "Auto",
+                ""
+              ],
+              [
+                "contact",
+                "Contact and public forms",
+                "Cloudflare Turnstile: protect the contact form and every other public form with the Turnstile widget (script https://challenges.cloudflare.com/turnstile/v0/api.js, a div with class cf-turnstile and data-sitekey from config). On the server verify the cf-turnstile-response token before doing anything else: POST secret, response and the visitor IP to https://challenges.cloudflare.com/turnstile/v0/siteverify, require success true, treat each token as single use, and fail closed (reject the request) if Cloudflare cannot be reached. All credentials go in the .env file (listed in .env.example with empty values), never in the page, the code or the database. Document the TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY variables, and say that for local testing Cloudflare provides dummy keys (site key 1x00000000000000000000AA with secret 1x0000000000000000000000000000000AA always passes). Put each extra file in its own code block whose first line is a file comment (for example // file: mail.php, # file: .env.example). The single-file live preview cannot send email or load Cloudflare, so there show a clearly labelled demo (a styled placeholder box or a success message) and keep the real code in the package files."
+              ],
+              [
+                "auth",
+                "Login, register and password reset",
+                "Cloudflare Turnstile: protect login, registration, password reset and every form that sends email with the Turnstile widget (script https://challenges.cloudflare.com/turnstile/v0/api.js, div class cf-turnstile with data-sitekey from config, data-action set per form). Verify the cf-turnstile-response token on the server before any password check or email is sent: POST secret, response and the visitor IP to https://challenges.cloudflare.com/turnstile/v0/siteverify, require success true and the expected action and hostname, treat each token as single use, and fail closed if Cloudflare cannot be reached. All credentials go in the .env file (listed in .env.example with empty values), never in the page, the code or the database. Document TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY, and the dummy test keys Cloudflare provides for local testing. Put each extra file in its own code block whose first line is a file comment (for example // file: mail.php, # file: .env.example). The single-file live preview cannot send email or load Cloudflare, so there show a clearly labelled demo (a styled placeholder box or a success message) and keep the real code in the package files."
+              ],
+              [
+                "all",
+                "Every form + rate limit",
+                "Cloudflare Turnstile on every form (contact, login, register, reset, search and comment forms), with data-action per form, server-side verification of cf-turnstile-response against https://challenges.cloudflare.com/turnstile/v0/siteverify (secret, response, visitor IP; require success true plus the expected action and hostname; single-use tokens; fail closed), a widget that resets itself after an error or expiry, and a per-IP rate limit on the endpoints as a second layer. All credentials go in the .env file (listed in .env.example with empty values), never in the page, the code or the database. Document TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY and the dummy test keys. Put each extra file in its own code block whose first line is a file comment (for example // file: mail.php, # file: .env.example). The single-file live preview cannot send email or load Cloudflare, so there show a clearly labelled demo (a styled placeholder box or a success message) and keep the real code in the package files."
+              ]
+            ]
+          },
+          {
+            "k": "turnmode",
+            "l": "Turnstile widget mode",
+            "t": "sel",
+            "d": "auto",
+            "i": "toggles",
+            "h": "How the check looks to the visitor.",
+            "o": [
+              [
+                "auto",
+                "Auto",
+                ""
+              ],
+              [
+                "managed",
+                "Managed (recommended)",
+                "Turnstile widget: Managed mode, Cloudflare decides whether to show a checkbox, with data-theme set to auto so it follows light and dark mode."
+              ],
+              [
+                "noninteractive",
+                "Non-interactive",
+                "Turnstile widget: Non-interactive mode, a visible spinner that passes without a click, with data-theme set to auto."
+              ],
+              [
+                "invisible",
+                "Invisible",
+                "Turnstile widget: Invisible mode, no visible widget, run it when the form is submitted with turnstile.execute and a callback, with a short note near the button that the form is protected by Cloudflare."
+              ]
+            ]
+          },
+          {
+            "k": "cfconn",
+            "l": "Cloudflare connection",
+            "t": "sel",
+            "d": "auto",
+            "i": "cloud-check",
+            "h": "How the site talks to Cloudflare.",
+            "o": [
+              [
+                "auto",
+                "Auto",
+                ""
+              ],
+              [
+                "keys",
+                "Turnstile keys only",
+                "Cloudflare connection: only the Turnstile site key and secret key; keep a small config file that reads them from the environment and fails with a clear message when they are missing."
+              ],
+              [
+                "proxy",
+                "Behind Cloudflare (proxy + SSL)",
+                "Cloudflare connection: the site is served through the Cloudflare proxy. Read the real visitor IP from CF-Connecting-IP only when the request comes from a Cloudflare address range (otherwise use the connection address), force https and send HSTS, tell the owner to use SSL mode Full (strict) with an origin certificate, and avoid redirect loops."
+              ],
+              [
+                "full",
+                "Proxy + caching + headers",
+                "Cloudflare connection: served through the Cloudflare proxy. Read the real visitor IP from CF-Connecting-IP only for requests from Cloudflare ranges, force https with HSTS, set sensible Cache-Control headers (long for hashed assets, no-store for pages with forms, login and API), add security headers (Content-Security-Policy that allows https://challenges.cloudflare.com, X-Content-Type-Options, Referrer-Policy), and add a short checklist for SSL mode Full (strict), Always Use HTTPS, caching rules and Bot Fight Mode."
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "extras",
+        "label": "Extras",
+        "icon": "puzzle",
+        "fields": [
+          {
+            "k": "extras",
+            "l": "Add to the build",
+            "t": "multi",
+            "d": [],
+            "i": "plus-square-dotted",
+            "o": [
+              [
+                "toasts",
+                "Toast notifications",
+                "toast notifications for success and error messages"
+              ],
+              [
+                "skeleton",
+                "Loading skeletons",
+                "loading skeletons while data loads"
+              ],
+              [
+                "errpages",
+                "Custom 404 and 500 pages",
+                "custom 404 and 500 error pages"
+              ],
+              [
+                "validate",
+                "Form validation",
+                "client and server form validation with inline error messages"
+              ],
+              [
+                "tables",
+                "Search and pagination",
+                "search, sort and pagination on tables"
+              ],
+              [
+                "readme",
+                "Setup README",
+                "a README.md with exact setup steps"
+              ],
+              [
+                "htaccess",
+                "Apache .htaccess",
+                "an .htaccess with clean URLs and blocked access to private folders"
+              ]
+            ]
+          },
+          {
+            "k": "custom",
+            "l": "Your own rules",
+            "t": "text",
+            "d": "",
+            "i": "pencil-square",
+            "h": "For example: always use sentence case, no gradients",
+            "tpl": "Extra rules from the user: {v}",
+            "max": 300
+          }
+        ]
+      }
+    ]
   }
- },
- "styles": {
-  "native":    {"label": "Native CSS", "desc": "Hand-written CSS, no framework (recommended)",
-                "spec": "Styling: write native CSS only, either in the page's <style> block or in a plain stylesheet such as public/css/style.css. Do NOT use Tailwind CSS, Bootstrap, any utility-class framework or CDN stylesheet, even if the chosen stack normally ships with one. Use CSS variables for colours and spacing, flexbox and grid for layout, media queries for responsiveness, and semantic class names (BEM-style)."},
-  "tailwind":  {"label": "Tailwind CSS", "desc": "Utility classes in the templates",
-                "spec": "Styling: use Tailwind CSS utility classes in the stack's templates and include its setup (config file, build step). The single-file HTML preview cannot load external resources, so inline equivalent CSS there so it looks the same."},
-  "bootstrap": {"label": "Bootstrap", "desc": "Bootstrap 5 components and grid",
-                "spec": "Styling: use Bootstrap 5 components, grid and utilities in the stack's templates and include how to load it. The single-file HTML preview cannot load external resources, so inline equivalent CSS there so it looks the same."},
-  "auto":      {"label": "Auto", "desc": "Let AI pick what fits the stack",
-                "spec": ""}
- }
 }

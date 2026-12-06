@@ -2,6 +2,7 @@
 /* API: build pipeline (agents, runs, history). Every function receives the decoded JSON body and writes its own JSON reply. */
 function ropts(array $in): array {
     $GLOBALS['ailab_css'] = pick_css($in['css'] ?? '');
+    $GLOBALS['ailab_adv'] = adv_pick($in['adv'] ?? null);
     $fe = $in['frontend'] ?? '';
     $fb = $in['fallback'] ?? 'groq';
     return [($fe === 'both' || pick_provider($fe, '') !== '') ? $fe : 'both',
@@ -12,8 +13,11 @@ function ropts(array $in): array {
              'lang' => pick_lang($in['lang'] ?? ''),
              'server' => pick_server($in['server'] ?? ''),
              'css' => $GLOBALS['ailab_css'],
+             'adv' => $GLOBALS['ailab_adv'],
              'retries' => max(0, min(2, (int)($in['retries'] ?? 1))),
-             'fallback' => $fb === 'none' ? 'none' : pick_provider($fb, 'groq')]];
+             'fallback' => $fb === 'none' ? 'none' : pick_provider($fb, 'groq'),
+             'failover' => !array_key_exists('failover', $in) || filter_var($in['failover'], FILTER_VALIDATE_BOOLEAN),
+             'chain' => !array_key_exists('chain', $in) || filter_var($in['chain'], FILTER_VALIDATE_BOOLEAN)]];
 }
 function api_run(array $in): void {
     $prompt = trim(substr($in['prompt'] ?? '', 0, 2000));
@@ -55,7 +59,8 @@ function api_step(array $in): void {
     [$sys, $pr] = agent_spec($ag, $stack, $ptxt, substr((string)($in['ctx'] ?? ''), 0, 30000), substr((string)($in['ctx2'] ?? ''), 0, 30000), $var, $opt['server'], $opt['lang'], (string)preg_replace('/[^a-z]/', '', (string)($in['kind'] ?? '')));
     session_write_close();   // release the session lock: Stop and queued messages never wait on a running call
     set_time_limit(200);
-    $st = run_agent(max(1, (int)($in['n'] ?? 1)), $ag, $pvd, $sys, $pr, ['retries' => $opt['retries'], 'fallback' => $opt['fallback'], 'outage' => $out, 'images' => $imgs, 'disabled' => $dis]);
+    $st = run_agent(max(1, (int)($in['n'] ?? 1)), $ag, $pvd, $sys, $pr, ['retries' => $opt['retries'], 'fallback' => $opt['fallback'], 'outage' => $out, 'images' => $imgs, 'disabled' => $dis, 'failover' => $opt['failover'], 'chain' => $opt['chain']]);
+    adv_clean($st, $opt);   // Icons only: drop any emoji the AI still typed
     if ($ag === 'frontend') $st['html'] = extract_html($st['output']);
     if ($ag === 'vector') $st['svg'] = extract_svg($st['output']);
     pipeline_trace(isset($in['run_id']) ? (int)$in['run_id'] : null, $st);

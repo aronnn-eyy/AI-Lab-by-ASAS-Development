@@ -89,7 +89,7 @@ function failover_chain(string $skip, string $fbp, array $dis): array {
         if ($p !== $skip && $p !== $fbp && isset(PROVIDERS[$p]) && !in_array($p, $dis, true) && api_key($p) !== '') $r[] = $p;
     return $r;
 }
-/** Run one agent step: retry with backoff, then fail over to the chosen backup AI, then to any other active AI that has a key. $o = retries, fallback, outage, disabled */
+/** Run one agent step: retry with backoff, then fail over to the chosen backup AI, then to any other active AI that has a key. $o = retries, fallback, outage, disabled, failover (bool, default true), chain (bool, default true) */
 function run_agent(int $n, string $agent, string $provider, string $system, string $prompt, array $o): array {
     $skipped = false; $t = microtime(true); $used = $provider; $failover = false; $error = null; $out = '';
     for ($i = 0; $i <= $o['retries']; $i++) {
@@ -100,9 +100,10 @@ function run_agent(int $n, string $agent, string $provider, string $system, stri
     }
     if ($out === '' && !$error) $error = "Empty reply from $provider";
     $dis = $o['disabled'] ?? []; $fbp = $o['fallback'] ?? 'none'; $tries = 0;
+    $allow = $o['failover'] ?? true; $chain = $o['chain'] ?? true;   // Settings > Routing > Failover: master switch, and "try other active AIs" switch
     $cands = [];
-    if ($fbp !== 'none' && $fbp !== $provider && isset(PROVIDERS[$fbp]) && !in_array($fbp, $dis, true) && api_key($fbp) !== '') $cands[] = $fbp;
-    $cands = array_merge($cands, failover_chain($provider, $fbp, $dis));
+    if ($allow && $fbp !== 'none' && $fbp !== $provider && isset(PROVIDERS[$fbp]) && !in_array($fbp, $dis, true) && api_key($fbp) !== '') $cands[] = $fbp;
+    if ($allow && $chain) $cands = array_merge($cands, failover_chain($provider, $fbp, $dis));
     foreach ($cands as $alt) {   // the backup first, then other active AIs (at most 4 tries, stop after 120 s)
         if ($out !== '' || $tries >= 4 || microtime(true) - $t > 120) break;
         $tries++;

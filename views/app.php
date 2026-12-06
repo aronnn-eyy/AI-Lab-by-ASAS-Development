@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="assets/css/11-polish.css">
 <link rel="stylesheet" href="assets/css/12-usage-polish.css">
 <link rel="stylesheet" href="assets/css/13-white-on-blue.css">
+<link rel="stylesheet" href="assets/css/14-logo-loader.css">
 </head><body>
 <?php foreach (['header', 'sidebar', 'chat', 'output', 'dialogs-build', 'dialogs-settings', 'footer'] as $p) require VIEW_DIR . '/partials/' . $p . '.php'; ?>
 <?php /* The only inline script: values from the server. Everything else is loaded from assets/js (the page allows no other inline script). */ ?>

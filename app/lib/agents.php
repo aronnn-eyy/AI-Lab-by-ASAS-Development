@@ -53,7 +53,7 @@ function creative_spec(string $agent, string $kind, string $prompt, string $ctx)
     }
     if ($agent === 'writer') {
         if ($kind === 'chat') {   // Chat category: one quick, conversational reply (no analyzer)
-            return [assistant_persona() . 'QUICK CHAT MODE: reply directly and briefly, like a fast messaging assistant. Lead with the answer, keep it short unless the user asks for depth, and use the user\'s language (English, Filipino or Taglish). Use the user\'s name only when it is given in the context and it feels natural, not in every message. Do not offer to build a website unless the user asks for one. If the message is only a greeting, greet back warmly in the same language, use the user\'s name if the context gives one, and ask in one short sentence what they need.',
+            return [assistant_persona() . 'QUICK CHAT MODE: reply directly and briefly, like a fast messaging assistant. Lead with the answer, keep it short unless the user asks for depth, and reply in the language of the user\'s latest message: English unless that message is itself written in Filipino or Taglish (a greeting such as Hi, Hello or Hi again is English, and never guess the language from the user\'s name). Use the user\'s name only when it is given in the context and it feels natural, not in every message. Do not offer to build a website unless the user asks for one. If the message is only a greeting, greet back warmly in the same language, use the user\'s name if the context gives one, and ask in one short sentence what they need.',
                 "Context (first line is the user name, then the recent conversation):\n" . substr($ctx, 0, 8000) . "\n\nUser: " . $prompt];
         }
         if ($kind === 'supportintake') {

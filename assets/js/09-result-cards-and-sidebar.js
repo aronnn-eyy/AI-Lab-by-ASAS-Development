@@ -53,8 +53,8 @@ function rcHtml(run){
 function addReply(el,run){
   const d=document.createElement('div');d.className='rp';d.innerHTML=rcHtml(run);
   el.appendChild(d);d.querySelector('[data-a=rb]').onclick=()=>rebuild(run);d.querySelector('[data-a=vw]').onclick=()=>{showRun(run);showOut(true)}}
-function drawMsg(m){const d=document.createElement('div');
-  if(m.r==='u'){d.className='m u';d._m=m;d.innerHTML=esc(m.t)+(m.i&&m.i.length?'<div class="ui">'+m.i.map((u,k)=>'<img src="'+u+'" alt="Attached image '+(k+1)+'" data-zoom>').join('')+'</div>':m.ig?'<div class="uf"><span>'+m.ig+' image'+(m.ig>1?'s':'')+' removed to save space</span></div>':'')+(m.f&&m.f.length?'<div class="uf">'+m.f.map(n=>'<span><i class="bi bi-paperclip"></i> '+esc(n)+'</span>').join('')+'</div>':'')+(/^(Rebuild|Regenerate): /.test(m.t)?'':'<button type="button" class="ed" aria-label="Edit message and resend"><i class="bi bi-pencil"></i> Edit</button>');return d}
+function drawMsg(m){const d=document.createElement('div');d._ts=m.ts;
+  if(m.r==='u'){d.className='m u';d._m=m;d.innerHTML=esc(m.t)+(m.i&&m.i.length?'<div class="ui">'+m.i.map((u,k)=>{const n=imgName(u,k,m.inm);return '<figure class="uif"><img src="'+u+'" alt="'+esc(n)+'" data-name="'+esc(n)+'" data-zoom><figcaption title="'+esc(n)+'">'+esc(n)+'</figcaption></figure>'}).join('')+'</div>':m.ig?'<div class="uf"><span>'+m.ig+' image'+(m.ig>1?'s':'')+' removed to save space</span></div>':'')+(m.f&&m.f.length?'<div class="uf">'+sentFiles(m.f)+'</div>':'')+(/^(Rebuild|Regenerate): /.test(m.t)?'':'<button type="button" class="ed" aria-label="Edit message and resend"><i class="bi bi-pencil"></i> Edit</button>');return d}
   d.className='m a';
   if(m.k==='text'&&m.sid&&m.st==='generating'){d._m=m;paintChat(d,m);return d}   // a reply that is still being written on the server
   if(m.k==='text'){d._m=m;d.innerHTML=txHead(m.an)+'<div class="tx">'+fmtTx(m.t)+'</div>'+metaHtml(m.an,false);addBar(d,m);return d}
@@ -149,22 +149,52 @@ function openX(kind){const T={plugins:['Plugins','Switch on features. They are a
 function drawX(){const k=$('xdlg').dataset.k;$('xl').innerHTML=k==='plugins'?`<button type="button" class="xall" data-xall="${PLG.length===PLUGS.length?'off':'on'}"><i class="bi bi-${PLG.length===PLUGS.length?'toggle-off':'toggle-on'}"></i>${PLG.length===PLUGS.length?'Turn all off':'Turn all on'}</button>`+(PLUGS.filter(p=>!plq||(p.label+' '+p.desc).toLowerCase().includes(plq)).map(p=>`<button type="button" class="xi${PLG.includes(p.id)?' on':''}" data-xp="${escH(p.id)}" role="switch" aria-checked="${PLG.includes(p.id)}"><i class="bi bi-${p.icon}"></i><span><b>${escH(p.label)}</b><small>${escH(p.desc)}</small></span>${p.custom?`<span class="xdel" role="button" aria-label="Remove plugin" data-xdel="${escH(p.id)}"><i class="bi bi-trash"></i></span>`:''}<em class="sw"></em></button>`).join('')||'<p class="note">No installed plugin matches. Tap Online to search the web.</p>'):
   k==='ext'?EXTS.map(([c,l,i,d])=>`<button type="button" class="xi${c===cat?' on':''}" data-xe="${c}"><i class="bi bi-${i}"></i><span><b>${l}</b><small>${d}</small></span>${c===cat?'<i class="bi bi-check-lg ck"></i>':''}</button>`).join(''):
   TPLS.map((t,n)=>`<button type="button" class="xi" data-xt="${n}"><i class="bi bi-${t.icon}"></i><span><b>${t.t}</b><small>${t.d}</small></span><i class="bi bi-chevron-right ck" style="color:var(--mut)"></i></button>`).join('')}
-function IMGCHIPS(){return pimg.map((u,i)=>`<span class="ft"><img src="${u}" alt="Attached image ${i+1}" data-zoom><button type="button" data-ri="${i}" aria-label="Remove image ${i+1}"><i class="bi bi-x-lg"></i></button></span>`).join('')}
-function zoomImg(src){const d=document.createElement('div');d.className='lb';d.innerHTML='<img alt="Attached image, enlarged">';d.firstChild.src=src;const x=()=>{d.remove();removeEventListener('keydown',k)},k=e=>{if(e.key==='Escape')x()};d.onclick=x;addEventListener('keydown',k);document.body.appendChild(d)}
+/* Sent message: ONE card per upload, the same as in the composer. A zip is one ZIP card (its files are counted, not listed). */
+function sentFiles(names){const files=(cur&&cur.files)||[],zips=new Map(),rows=[];
+ for(const n of names){const m=/^(.+?\.zip)(?: \(file list\)|\/.+)$/i.exec(n);
+  if(m){let z=zips.get(m[1]);if(!z){z={name:m[1],n:0};zips.set(m[1],z);rows.push({z})}if(!/ \(file list\)$/.test(n))z.n++}
+  else rows.push({f:n})}
+ return rows.map(r=>{if(r.z)return `<div class="fa"><span class="fc" role="button" tabindex="0" data-fpz="${esc(r.z.name)}" title="${esc(r.z.name)}: click to see the files" aria-label="${esc(r.z.name)}, show contents"><b class="fx">ZIP</b></span>${capHtml(r.z.name,r.z.n?r.z.n+' file'+(r.z.n===1?'':'s'):'file list')}</div>`;
+  const f=files.find(x=>x.name===r.f),e=fext(r.f);
+  return `<div class="fa"><span class="fc" role="button" tabindex="0" data-fp="${esc(r.f)}" title="${esc(r.f)}: click to preview" aria-label="${esc(r.f)}, preview"><b class="fx${e.length>4?' l':''}">${esc(e)}</b></span>${capHtml(r.f,f?fsz(byteLen(f.text))+' · '+lineCount(f.text)+' lines':'File')}</div>`}).join('')}
+/* ---- attachment cards: a square tile plus its name and details underneath ---- */
+var IMGMETA=new Map();   // data URL -> {name,size,w,h} of the original picture (kept while this page is open)
+function fsz(b){return b<1024?b+' B':b<1048576?(b/1024).toFixed(b<10240?1:0)+' KB':(b/1048576).toFixed(1)+' MB'}
+function imgName(u,i,saved){return (saved&&saved[i])||(IMGMETA.get(u)||{}).name||'Image '+(i+1)}
+function nameHtml(n){const m=/^(.+?)(\.[a-z0-9]{1,8})$/i.exec(n);return m?`<span class="b">${esc(m[1])}</span><span class="e">${esc(m[2])}</span>`:`<span class="b">${esc(n)}</span>`}
+function capHtml(n,meta){return `<span class="fcap"><b class="fnm" title="${esc(n)}">${nameHtml(n)}</b><small>${esc(meta)}</small></span>`}
+function lineCount(t){return (t.match(/\n/g)||[]).length+1}
+function byteLen(t){return new Blob([t]).size}
+function IMGCHIPS(){return pimg.map((u,i)=>{const m=IMGMETA.get(u),n=imgName(u,i),meta=m&&m.w?m.w+'×'+m.h+' · '+fsz(m.size||Math.round(u.length*.75)):'Image · '+fsz(Math.round(u.length*.75));
+ return `<div class="fa"><span class="ft"><img src="${u}" alt="${esc(n)}" data-name="${esc(n)}" data-zoom><button type="button" data-ri="${i}" aria-label="Remove ${esc(n)}"><i class="bi bi-x-lg"></i></button></span>${capHtml(n,meta)}</div>`}).join('')}
+/* click a file tile to read what the AI will receive */
+function previewFile(name,zip){const fs=(cur&&cur.files)||[];let body,meta,ext;
+ if(zip){const mem=fs.filter(x=>x.name.startsWith(name+'/')),lst=fs.find(x=>x.name===name+' (file list)');
+  body=mem.length?mem.map(x=>x.name.slice(name.length+1)+'   ('+kfmt(x.text.length)+' chars)').join('\n'):(lst?lst.text:'');meta=mem.length+' file'+(mem.length===1?'':'s')+' read from this zip';ext='ZIP'}
+ else{const f=fs.find(x=>x.name===name);if(!f)return;const cut=f.text.length>8000;body=f.text.slice(0,8000)+(cut?'\n\n... '+kfmt(f.text.length-8000)+' more chars are sent but not shown here':'');
+  meta=fsz(byteLen(f.text))+' · '+lineCount(f.text)+' lines · '+kfmt(f.text.length)+' chars';ext=fext(name)}
+ const d=document.createElement('div');d.className='fpv';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label',name);
+ d.innerHTML=`<div class="fpv-c"><div class="fpv-h"><span class="fx2">${esc(ext)}</span><div><b title="${esc(name)}">${esc(name)}</b><small>${esc(meta)}</small></div><button type="button" class="iconbtn" aria-label="Close"><i class="bi bi-x-lg"></i></button></div><pre></pre></div>`;
+ d.querySelector('pre').textContent=body||'(empty)';const x=()=>{d.remove();removeEventListener('keydown',k)},k=e=>{if(e.key==='Escape')x()};
+ d.onclick=e=>{if(e.target===d||e.target.closest('.iconbtn'))x()};addEventListener('keydown',k);document.body.appendChild(d);d.querySelector('.iconbtn').focus()}
+addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.fc[data-fp],.fc[data-fpz]')){e.preventDefault();e.target.click()}});
+function zoomImg(src,name){const d=document.createElement('div');d.className='lb';d.innerHTML='<img alt="Attached image, enlarged"><div class="lbc"></div>';d.firstChild.src=src;const m=IMGMETA.get(src);d.lastChild.textContent=(name||(m&&m.name)||'')+(m&&m.w?'  ·  '+m.w+'×'+m.h:'');const x=()=>{d.remove();removeEventListener('keydown',k)},k=e=>{if(e.key==='Escape')x()};d.onclick=x;addEventListener('keydown',k);document.body.appendChild(d)}
 function shrink(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);const M=960,r=Math.min(1,M/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*r)),h=Math.max(1,Math.round(im.height*r)),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');let o='';
   if(/^image\/(png|webp|gif|svg)/.test(f.type)){x.drawImage(im,0,0,w,h);o=c.toDataURL('image/png');if(o.length>350000)o=''}
-  if(!o){x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);o=c.toDataURL('image/jpeg',.75)}ok(o)};im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u})}
+  if(!o){x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);o=c.toDataURL('image/jpeg',.75)}IMGMETA.set(o,{name:f.name||'',size:f.size||0,w:im.width,h:im.height});ok(o)};im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u})}
 async function addImages(list){for(const f of list){if(pimg.length>=4){toast('Up to 4 images per message');break}
   if(f.size>12e6){toast((f.name||'Image')+' is over 12 MB');continue}
   try{pimg.push(await shrink(f))}catch(e){toast((f.name||'Image')+': could not read this image')}}drawFiles();syncBtn();$('prompt').focus()}
 function kfmt(n){return n>999?(n/1000).toFixed(1)+'k':String(n)}
+/* the extension shown in the middle of an attached file's square tile: SQL, TXT, JSON ... (FILE when there is none) */
+function fext(n){const m=/\.([a-z0-9]{1,8})$/i.exec(String(n||'').replace(/ \(file list\)$/i,''));return m?m[1].toUpperCase():'FILE'}
 function drawFiles(){const pending=cur&&cur.files?cur.files.filter(f=>pend.includes(f.name)):[],zips=new Map(),rows=[];
  for(const f of pending){const m=/^(.+?\.zip)(?: \(file list\)|\/.+)$/i.exec(f.name);
-  if(m){let z=zips.get(m[1]);if(!z){z={name:m[1],n:0,len:0};zips.set(m[1],z);rows.push({z})}if(!/ \(file list\)$/.test(f.name))z.n++;z.len+=f.text.length}
+  if(m){let z=zips.get(m[1]);if(!z){z={name:m[1],n:0,len:0,b:0};zips.set(m[1],z);rows.push({z})}if(!/ \(file list\)$/.test(f.name))z.n++;z.len+=f.text.length;z.b+=byteLen(f.text)}
   else rows.push({f})}
  $('fchips').innerHTML=IMGCHIPS()+rows.map(r=>r.z
-  ?`<span class="fc" title="${esc(r.z.name)}"><i class="bi bi-file-earmark-zip"></i><span class="fn">${esc(r.z.name)}</span><small>${r.z.n} file${r.z.n===1?'':'s'} · ${kfmt(r.z.len)} chars</small><button type="button" data-rmz="${esc(r.z.name)}" aria-label="Remove ${esc(r.z.name)}"><i class="bi bi-x-lg"></i></button></span>`
-  :`<span class="fc" title="${esc(r.f.name)}"><i class="bi bi-paperclip"></i><span class="fn">${esc(r.f.name)}</span><small>${kfmt(r.f.text.length)} chars</small><button type="button" data-rm="${esc(r.f.name)}" aria-label="Remove ${esc(r.f.name)}"><i class="bi bi-x-lg"></i></button></span>`).join('')}
+  ?`<div class="fa"><span class="fc" role="button" tabindex="0" data-fpz="${esc(r.z.name)}" title="${esc(r.z.name)}: click to see the files" aria-label="${esc(r.z.name)}, show contents"><b class="fx">ZIP</b><button type="button" data-rmz="${esc(r.z.name)}" aria-label="Remove ${esc(r.z.name)}"><i class="bi bi-x-lg"></i></button></span>${capHtml(r.z.name,r.z.n+' file'+(r.z.n===1?'':'s')+' · '+fsz(r.z.b))}</div>`
+  :`<div class="fa"><span class="fc" role="button" tabindex="0" data-fp="${esc(r.f.name)}" title="${esc(r.f.name)}: click to preview" aria-label="${esc(r.f.name)}, preview"><b class="fx${fext(r.f.name).length>4?' l':''}">${esc(fext(r.f.name))}</b><button type="button" data-rm="${esc(r.f.name)}" aria-label="Remove ${esc(r.f.name)}"><i class="bi bi-x-lg"></i></button></span>${capHtml(r.f.name,fsz(byteLen(r.f.text))+' · '+lineCount(r.f.text)+' lines')}</div>`).join('');try{syncBtn()}catch(e){}}
 /* files */
 async function readZip(f){
   const buf=new Uint8Array(await f.arrayBuffer()),dv=new DataView(buf.buffer),dec=new TextDecoder('utf-8'),out=[],list=[];

@@ -12,6 +12,7 @@
 <div class="row"><div><label for="an">Analyzer</label><select id="an"></select></div><div><label for="cr">Creative (director, SVG, writer)</label><select id="cr"></select></div></div>
 <div class="row"><div><label for="rt">Retries before failover</label><select id="rt"><option value="0">0</option><option value="1" selected>1</option><option value="2">2</option></select></div>
 <div><label for="fb">Failover</label><select id="fb"><option value="grok">Grok</option><option value="none">Off</option></select></div></div>
+<div class="pcfg" id="pcfg"></div>
 <div class="row"><div><label for="imgp">Image model</label><select id="imgp"><option value="pollinations">Pollinations (free)</option><option value="gemini">Gemini image</option><option value="openai">ChatGPT image</option></select></div>
 <div><label for="vdp">Video</label><select id="vdp"><option value="veo">Veo (Gemini key)</option><option value="storyboard">Storyboard only (free)</option></select></div></div>
 <label for="lgo">Logo and banner output</label><select id="lgo"><option value="both">Image + editable SVG</option><option value="image">Image only</option><option value="svg">SVG only</option></select>

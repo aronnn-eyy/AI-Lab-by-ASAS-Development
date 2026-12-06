@@ -61,9 +61,11 @@ body.showside .side{box-shadow:0 0 50px #0007}
 .box .ft{flex:none}.box .ft img{width:84px;height:84px;border-radius:16px}
 .box .ft button{top:-8px;right:-8px;width:26px;height:26px;font-size:12px;background:var(--ink);color:var(--bg);border:2px solid var(--card)}
 .box .ft button:hover{color:var(--bg);filter:brightness(1.25)}
-.fc .fn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46vw}.fc small{white-space:nowrap}.fc>i{flex:none}
-.box .fc{flex:none;border-radius:14px;padding:8px 8px 8px 12px;max-width:80%}
+
+.box .fc{width:84px;height:84px;border-radius:16px;font-size:17px}.box .fc .fx.l{font-size:13px}
+.box .fc button{top:-8px;right:-8px;width:26px;height:26px;font-size:12px;background:var(--ink);color:var(--bg);border:2px solid var(--card)}.box .fc button:hover{color:var(--bg);filter:brightness(1.25)}
 body.kbo .box .ft img{width:60px;height:60px;border-radius:12px}
+body.kbo .box .fc{width:60px;height:60px;border-radius:12px;font-size:13px}body.kbo .box .fc .fx.l{font-size:10px}
 .xs{display:flex;gap:8px;margin-top:10px}.xs[hidden]{display:none}.xs input{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:14px}.xs button{flex:none;padding:0 14px;border:0;border-radius:12px;background:var(--blue);color:var(--onblue);font-weight:600;font-size:14px;cursor:pointer}
 .xl:empty{display:none}.xr{cursor:default}.xr b{overflow-wrap:anywhere}.xr .bd{font-size:10.5px;padding:1px 7px;border-radius:99px;background:var(--soft);color:var(--mut);margin-left:6px;font-weight:500}.xr a{color:var(--mut);font-size:12px}.xadd{flex:none;padding:6px 14px;border:1px solid var(--blue);border-radius:99px;background:transparent;color:var(--blue);font-size:13px;font-weight:600;cursor:pointer}.xadd[disabled]{opacity:.5;cursor:default}.xdel{flex:none;padding:6px;color:var(--mut);cursor:pointer}
 .xall{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:10px;border:1px dashed var(--blue);border-radius:14px;background:transparent;color:var(--blue);font-weight:600;font-size:14px;cursor:pointer}
@@ -81,3 +83,4 @@ body.kbo .box .ft img{width:60px;height:60px;border-radius:12px}
 .ami i{font-size:21px;width:24px;text-align:center;flex:none}.ami:active,.ami:hover{background:var(--soft)}
 .amenu hr{margin:6px 16px;border:0;border-top:1px solid var(--line);opacity:1}
 #attach i{font-size:20px}
+.box .fa{--w:104px}body.kbo .box .fa{--w:80px}.box .fnm{font-size:12px}

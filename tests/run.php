@@ -66,6 +66,27 @@ foreach ($it as $f) if ($f->isFile() && substr($f->getFilename(), -4) === '.php'
 t(!$legacy, 'no MD5 / SHA-1 / DES / AES-ECB/CBC / mt_rand in app code' . ($legacy ? ': ' . implode(', ', $legacy) : ''));
 t(in_array('aes-256-gcm', openssl_get_cipher_methods(), true), 'AES-256-GCM available');
 
+section('Advanced build settings');
+$ad = adv_pick(null);
+t($ad['noemoji'] === true && $ad['iconlib'] === 'bootstrap', 'icons only is on by default, with Bootstrap Icons');
+$ad = adv_pick(['iconlib' => 'nope', 'theme' => ['x'], 'extras' => ['toasts', 'bogus', 7], 'brand' => "red\n<script>", 'custom' => str_repeat('a', 900) . "\nline", 'noemoji' => 'false']);
+t($ad['iconlib'] === 'bootstrap' && $ad['theme'] === 'auto', 'unknown or wrong-typed choices fall back to the default');
+t($ad['extras'] === ['toasts'] && $ad['brand'] === '' && $ad['noemoji'] === false, 'checkbox list, color and toggle are validated');
+t(strlen($ad['custom']) === 300 && strpos($ad['custom'], "\n") === false, 'free text is cut to 300 characters and kept on one line');
+$GLOBALS['ailab_adv'] = adv_pick(['iconlib' => 'lucide', 'iconsize' => 'lg', 'extras' => ['toasts', 'readme'], 'custom' => 'no gradients']);
+$n = adv_note(); $np = adv_note(true);
+t(strpos($n, 'never use emoji') !== false && strpos($n, 'Lucide') !== false && strpos($n, '24px') !== false, 'note asks for icons only, the chosen library and size');
+t(strpos($n, 'toast notifications') !== false && strpos($n, 'no gradients') !== false, 'note carries the extras and the custom rule');
+t(strpos($np, 'inline SVG') !== false && strpos($n, 'preview cannot load icon fonts') === false, 'only the preview note mentions inline SVG icons');
+$GLOBALS['ailab_adv'] = adv_pick(['noemoji' => false, 'iconlib' => 'auto']);
+t(adv_note() === '', 'emoji allowed + all Auto adds nothing to the prompt');
+$em = "Hi " . json_decode('"\ud83d\ude80"') . " there " . json_decode('"\u2764\ufe0f"') . json_decode('"\ud83d\udc68\u200d\ud83d\udcbb"') . " ok \u{2713} <i class=\"bi bi-rocket\"></i>";
+$cl = adv_strip_emoji($em);
+t($cl === 'Hi  there  ok ' . "\u{2713}" . ' <i class="bi bi-rocket"></i>', 'emoji and joined emoji sequences are removed, check mark and icon markup stay');
+t(adv_strip_emoji("Привет мир, 你好, café") === "Привет мир, 你好, café", 'normal text in other languages is untouched');
+$st = ['agent' => 'frontend', 'output' => 'A ' . json_decode('"\ud83d\ude80"') . ' B']; adv_clean($st, ['adv' => ['noemoji' => true]]); t($st['output'] === 'A  B', 'adv_clean cleans the agent output when icons only is on');
+$st = ['agent' => 'security', 'output' => 'A ' . json_decode('"\ud83d\ude80"') . ' B']; adv_clean($st, ['adv' => ['noemoji' => true]]); t(strpos($st['output'], 'A ') === 0 && strlen($st['output']) > 5, 'security notes are not touched');
+
 echo "\n" . ($fail ? "FAILED: $fail failed, $pass passed" : "OK: all $pass checks passed") . "\n";
 exec('rm -rf ' . escapeshellarg($tmp));
 exit($fail ? 1 : 0);

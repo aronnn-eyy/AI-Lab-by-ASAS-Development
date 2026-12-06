@@ -77,7 +77,7 @@ function coField_html(c,[k,l,o]){const t=coKind(o),id='co_'+k;
  return`<div class="tg full"><label for="${id}">${esc(l)}</label><input type="text" id="${id}" class="form-control" data-k="${k}" maxlength="120" placeholder="${esc(String(o).slice(5))}" value="${esc(val)}"></div>`}
 function drawCatOpts(){const box=$('tcat'),site=$('target');if(!box||!site)return;
  const L=COPT[cat],web=!L,name=coLabel(cat);
- site.hidden=!web;$('tinfo').hidden=!web;box.hidden=web;$('tcatl').textContent=cat==='auto'?'':'· '+name;
+ site.hidden=!web;$('tinfo').hidden=!web;if($('advwrap'))$('advwrap').hidden=!web;box.hidden=web;$('tcatl').textContent=cat==='auto'?'':'· '+name;
  if(web)return;
  box.innerHTML=L.map(f=>coField_html(cat,f)).join('')+'<div class="tg full cofoot"><p class="note tdesc">These apply to everything you make in the '+esc(name)+' category. Leave a field empty or on Auto to let the AI decide.</p><button type="button" class="mini" id="corst"><i class="bi bi-arrow-counterclockwise"></i> Reset to defaults</button></div>';
  catSummary()}

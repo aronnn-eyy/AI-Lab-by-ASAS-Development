@@ -8,15 +8,21 @@ async function addFiles(list){list=[...list];const im=list.filter(f=>/^image\//.
 function addRecs(recs){for(const r of recs){
   cur.files=cur.files.filter(x=>x.name!==r.name).concat({name:r.name,text:r.text});if(!pend.includes(r.name))pend.push(r.name)}touch();drawFiles()}
 function fileData(){let b=400000,o='';for(const f of cur.files){if(b<=0)break;const s=f.text.slice(0,b);b-=s.length;o+=`### ${f.name}\n${s}${s.length<f.text.length?'\n[truncated]':''}\n\n`}return o}
-function analystCtx(){let c='Category chosen by the user: '+cat+'\n'+(ACTIMG.length?'Images attached to this message: '+ACTIMG.length+'\n':'')+'Existing page: '+(lastHtml?'yes':'no')+'\nTarget stack: '+STK($('stack').value).label+'\nLanguage: '+$('lang').selectedOptions[0].text+'\nRun on: '+SRV($('srv').value).label+' ('+envMode+')\nStyling: '+(TG.styles&&TG.styles[$('css').value]?TG.styles[$('css').value].label:'Auto')+'\n'+(typeof coText==='function'&&coText(cat)?'Build options: '+coText(cat)+'\n':'');
+function analystCtx(){let c='Category chosen by the user: '+cat+'\n'+(ACTIMG.length?'Images attached to this message: '+ACTIMG.length+'\n':'')+'Existing page: '+(lastHtml?'yes':'no')+'\nTarget stack: '+STK($('stack').value).label+'\nLanguage: '+$('lang').selectedOptions[0].text+'\nRun on: '+SRV($('srv').value).label+' ('+envMode+')\nStyling: '+(TG.styles&&TG.styles[$('css').value]?TG.styles[$('css').value].label:'Auto')+'\n'+(typeof coText==='function'&&coText(cat)?'Build options: '+coText(cat)+'\n':'')+(typeof advSummary==='function'&&advSummary()?'Advanced build settings: '+advSummary()+'\n':'');
   if(cur.files.length){c+='Attached files:\n';let b=28000;cur.files.forEach(f=>{const per=Math.min(8000,Math.max(2000,Math.floor(b/Math.max(1,cur.files.length))));const s=f.text.slice(0,Math.min(per,b));b-=s.length;c+=`- ${f.name} (${f.text.length} chars${s.length<f.text.length?', showing first '+s.length:''}):\n${s}\n\n`})}
   const rec=cur.msgs.slice(-7,-1).map(m=>(m.r==='u'?'User: ':'Assistant: ')+String(m.t||(m.an&&m.an.summary)||'built a page').slice(0,200));
   return rec.length?c+'\nRecent conversation:\n'+rec.join('\n'):c}
 /* sending */
-const stoppedMsg=(el,an)=>{const t='Stopped. Nothing more was run for this message.';el.innerHTML=anHtml(an)+'<div class="tx">'+esc(t)+'</div>';cur.msgs.push({r:'a',k:'text',t,an});touch();scrollEnd()};
+const stoppedMsg=(el,an)=>{const t='Stopped. Nothing more was run for this message.';el.innerHTML=anHtml(an)+'<div class="tx">'+esc(t)+'</div>';pushMsg(cur,{r:'a',k:'text',t,an});touch();scrollEnd()};
 async function gate(){if(stopped)throw new Error('STOP');if(paused){toast('Paused: tap play to continue');await new Promise(r=>{resumeFn=r});resumeFn=null}if(stopped)throw new Error('STOP')}
 function pzUI(){const b=$('pause');b.classList.toggle('on',paused);b.innerHTML='<i class="bi bi-'+(paused?'play-fill':'pause-fill')+'"></i>';b.title=paused?'Resume':'Pause after the current step';b.setAttribute('aria-label',paused?'Resume':'Pause')}
-function syncBtn(){const b=$('run'),has=!!$('prompt').value.trim()||pimg.length>0;
+/* files attached to the message being written (pictures are in pimg, files and zips are named in pend) */
+function pendCount(){return cur&&cur.files?cur.files.filter(f=>pend.includes(f.name)).length:0}
+function attText(){const f=pendCount(),z=pend.some(n=>/\.zip(?: \(file list\)|\/)/i.test(n)),im=pimg.length;
+ if(f&&im)return 'Use the attached files and image'+(im>1?'s':'')+'.';
+ if(f)return z?'Use the attached project.':'Use the attached file'+(f>1?'s':'')+'.';
+ return 'Use the attached image'+(im>1?'s':'')+'.'}
+function syncBtn(){const b=$('run'),has=!!$('prompt').value.trim()||pimg.length>0||pendCount()>0;
   if(busy&&!has){b.classList.add('stop');b.innerHTML='<i class="bi bi-stop-fill"></i><span>Stop</span>';b.title=STREAM?'Stop generating':'Stop';b.setAttribute('aria-label',STREAM?'Stop generating':'Stop')}
   else{b.classList.remove('stop');b.innerHTML='<i class="bi bi-send-fill"></i><span>'+(busy?'Queue':'Send')+'</span>';b.title=busy?'Queue this message':'Send';b.setAttribute('aria-label',busy?'Queue message':'Send')}}
 function stopRun(){if(!busy)return;stopped=true;paused=false;pzUI();if(resumeFn)resumeFn();
@@ -28,14 +34,16 @@ function qLoad(){try{const a=JSON.parse(localStorage.getItem('tri_queue')||'[]')
 function runNext(){if(busy||leaving||!queue.length)return;const n=queue.shift();drawQueue();if(n.cv&&n.cv!==cur&&convs.includes(n.cv))openConv(n.cv);pend=(n.f||[]).slice();pimg=(n.i||[]).slice();drawFiles();setTimeout(()=>guard(()=>handle(n.t)),0)}
 function drawQueue(){qSave();qView()}
 /* each chat shows only ITS OWN queued messages (the list keeps the real index for edit and remove) */
-function qView(){const q0=$('qlist');if(!q0)return;q0.innerHTML=queue.map((q,i)=>[q,i]).filter(([q])=>!q.cv||q.cv===cur).map(([q,i])=>`<div class="qi"><i class="bi bi-hourglass-split q"></i><span>${esc(q.t)}</span><small>queued</small><button type="button" data-qe="${i}" aria-label="Edit queued message"><i class="bi bi-pencil"></i></button><button type="button" data-qx="${i}" aria-label="Remove queued message"><i class="bi bi-x-lg"></i></button></div>`).join('')}
+function qView(){const q0=$('qlist');if(!q0)return;const v=queue.map((q,i)=>[q,i]).filter(([q])=>!q.cv||q.cv===cur);
+  q0.innerHTML=v.map(([q,i],n)=>{const nf=((q.f||[]).length)+((q.i||[]).length),first=n===0;
+    return `<div class="qi${first?' nx':''}"><span class="qn" aria-hidden="true">${first?'<i class="bi bi-arrow-return-right"></i>':n+1}</span><div class="qb"><small class="ql">${first?'Next request':'Next in line · #'+(n+1)}</small><span class="qt">${esc(q.t)}</span></div>${nf?'<span class="qf" title="Attached files"><i class="bi bi-paperclip"></i>'+nf+'</span>':''}<button type="button" data-qe="${i}" aria-label="Edit queued message" title="Edit"><i class="bi bi-pencil"></i></button><button type="button" data-qx="${i}" aria-label="Remove queued message" title="Remove"><i class="bi bi-x-lg"></i></button></div>`}).join('')}
 async function guard(fn){if(busy)return;busy=true;stopped=false;paused=false;ctl=new AbortController();$('pause').hidden=false;pzUI();syncBtn();
   try{await fn()}catch(e){
-    if(stopped||(e&&(e.name==='AbortError'||e.message==='STOP'))){const t='Stopped.';bub('a','<div class="tx">'+t+'</div>');cur.msgs.push({r:'a',k:'text',t});touch()}
-    else{const raw=String(e&&e.message||e||''),t=friendlyErr(raw)||('Something went wrong. '+(raw?raw.slice(0,160):'Please try again.'));const d=bub('a','<div class="tx" title="'+esc(raw.slice(0,300))+'">'+esc(t)+'</div>');cur.msgs.push({r:'a',k:'text',t});touch()}}
+    if(stopped||(e&&(e.name==='AbortError'||e.message==='STOP'))){const t='Stopped.';bub('a','<div class="tx">'+t+'</div>');pushMsg(cur,{r:'a',k:'text',t});touch()}
+    else{const raw=String(e&&e.message||e||''),t=friendlyErr(raw)||('Something went wrong. '+(raw?raw.slice(0,160):'Please try again.'));const d=bub('a','<div class="tx" title="'+esc(raw.slice(0,300))+'">'+esc(t)+'</div>');pushMsg(cur,{r:'a',k:'text',t});touch()}}
   busy=false;ctl=null;stopped=false;paused=false;resumeFn=null;$('pause').hidden=true;syncBtn();
   runNext()}
-function send(){let t=$('prompt').value.trim();if(!t&&!pimg.length)return;if(matchMedia('(pointer:coarse)').matches)$('prompt').blur();if(!t)t='Use the attached image'+(pimg.length>1?'s':'')+'.';
+function send(){let t=$('prompt').value.trim();if(!t&&!pimg.length&&!pendCount())return;if(matchMedia('(pointer:coarse)').matches)$('prompt').blur();if(!t)t=attText();
   if(busy){queue.push({t,f:pend.slice(),i:pimg.slice(),cv:cur});pend=[];pimg=[];drawFiles();$('prompt').value='';grow();syncBtn();drawQueue();toast('Queued: it runs right after the current reply');return}
   $('prompt').value='';grow();syncBtn();guard(()=>handle(t))}
 function startEdit(d){const m=d&&d._m;if(!m)return;if(busy){toast('Stop the current reply first');return}
@@ -69,14 +77,14 @@ async function handle(text){const imgs=pimg.slice();pimg=[];ACTIMG=imgs;api.w=0;
 async function handle0(text,imgs){
   runClear();
   if(!cur.msgs.length)$('msgs').innerHTML='';
-  const um={r:'u',t:text,f:pend.slice(),i:imgs};pend=[];drawFiles();cur.msgs.push(um);if(cur.title==='New chat')cur.title=text.slice(0,44);
+  const um={r:'u',t:text,f:pend.slice(),i:imgs,inm:imgs.map((u,k)=>imgName(u,k))};pend=[];drawFiles();pushMsg(cur,um);if(cur.title==='New chat')cur.title=text.slice(0,44);
   $('msgs').appendChild(drawMsg(um));touch();scrollEnd();
   const ro=opts(),ael=bub('a','<div class="an"><span class="sp"></span><span>Analyzing your request…</span></div>');let an;
   if(cat==='auto'||cat==='chat'){learnName(text);if(cat==='chat'||GREET.test(text.trim())||(cat==='auto'&&quickChat(text,imgs))){await runChat(ael,text,ro);return}}
   if(CREATIVE.includes(cat)){const ks=kindsIn(text);if(ks.length>1&&ks.includes(cat)){await runTasks(ael,{intent:ks[0],summary:'',tasks:taskList(text,ks,'Category: '+cat)},text);return}
     if(cat==='support'){const h=supportHist(),r=await supportIntake(text,h,ro);if(stopped)return stoppedMsg(ael,null);
       const a0={intent:'support',summary:text.slice(0,160),brief:r.brief||h||text,reply:'',by:'Category: support'};
-      if(!r.ready){cur.msgs.push({r:'a',k:'text',t:r.reply,an:a0});touch();await showText(ael,a0,r.reply);return}
+      if(!r.ready){pushMsg(cur,{r:'a',k:'text',t:r.reply,an:a0});touch();await showText(ael,a0,r.reply);return}
       ael.innerHTML=anHtml(a0)+'<div class="st"></div>';await runCreative(ael,a0,a0.brief);return}
     an={intent:cat,summary:text.slice(0,160),brief:text,reply:'',by:'Category: '+cat};ael.innerHTML=anHtml(an)+'<div class="st"></div>';await runCreative(ael,an,text);return}
   const aby=s=>(s.failover_used&&s.requested!==s.used?(NAMES[s.requested]||s.requested)+' unavailable \u2192 ':'')+(NAMES[s.used]||s.used)+' \u00b7 '+s.ms+' ms';
@@ -95,9 +103,9 @@ async function handle0(text,imgs){
       try{const data=fileData(),s=await api('step',{n:1,agent:'writer',kind:'other',provider:ro.creative,prompt:text+(an.reply?'\n\nFirst-pass notes from the Analyzer:\n'+an.reply:''),data,ctx:'The user attached file(s) and asked for analysis or review. Use the attached data. Be specific: quote relevant lines, name risky rules or patterns, and give concrete findings. If the file is truncated, say so.',...ro});
         if(stopped)return stoppedMsg(ael,an);
         const t=(s.status==='ok'&&s.output)?String(s.output).trim():(an.reply||an.summary);
-        cur.msgs.push({r:'a',k:'text',t,an:{...an,by:(an.by?an.by+' → ':'')+(NAMES[s.used]||ro.creative)+' · '+(s.ms||0)+' ms'}});touch();await showText(ael,cur.msgs[cur.msgs.length-1].an,t);return}
+        pushMsg(cur,{r:'a',k:'text',t,an:{...an,by:(an.by?an.by+' → ':'')+(NAMES[s.used]||ro.creative)+' · '+(s.ms||0)+' ms'}});touch();await showText(ael,cur.msgs[cur.msgs.length-1].an,t);return}
       catch(e){/* fall through to analyzer-only reply */}}
-    const t=an.reply||an.summary;cur.msgs.push({r:'a',k:'text',t,an});touch();await showText(ael,an,t);return}
+    const t=an.reply||an.summary;pushMsg(cur,{r:'a',k:'text',t,an});touch();await showText(ael,an,t);return}
   if(an.tasks&&an.tasks.length>1){await runTasks(ael,an,text);return}
   ael.innerHTML=anHtml(an)+'<div class="st"></div>';
   if(CREATIVE.includes(an.intent)){await runCreative(ael,an,text);return}
@@ -107,12 +115,14 @@ async function runTasks(ael,an,text){const list=an.tasks,n=list.length;
   for(let i=0;i<n;i++){if(stopped)break;const t={...list[i],summary:'('+(i+1)+'/'+n+') '+list[i].summary},el=i?bub('a',''):ael;
     el.innerHTML=anHtml(t)+'<div class="st"></div>';
     if(CREATIVE.includes(t.intent))await runCreative(el,t,t.brief||text);else await runPipeline(el,t,t.brief||text,t.intent==='refine')}}
-function rebuild(run){guard(async()=>{const um={r:'u',t:'Rebuild: '+run.prompt.slice(0,80)};cur.msgs.push(um);$('msgs').appendChild(drawMsg(um));
+function rebuild(run){guard(async()=>{const um={r:'u',t:'Rebuild: '+run.prompt.slice(0,80)};pushMsg(cur,um);$('msgs').appendChild(drawMsg(um));
   const an={intent:'build',summary:'Rebuilding from the saved brief',brief:run.brief||run.prompt},el=bub('a',anHtml(an)+'<div class="st"></div>');touch();await runPipeline(el,an,run.prompt,false)})}
 async function runPipeline(el,an,text,refine,rs){
   {const pt=plugText();if(pt&&an&&typeof an.brief==='string'&&!an.brief.includes('Also include these plugins'))an={...an,brief:an.brief+pt}}
-  const mode=$('fe').value,ro=opts(),fes=mode==='both'?capable('fe').slice(0,refine?1:2):(mode?[mode]:[]),data=fileData();lastReq={prompt:text,...ro};
-  const fixed=rs?rs.fixed:[...fes.map(p=>['frontend',p]),['backend',ro.backend],['security',ro.security]],lack=rs?null:(fes.length?fixed.find(([a,p])=>!p):['frontend']);
+  const mode=$('fe').value,ro=opts(),feOn=pcOn('frontend'),fes=!feOn?[]:mode==='both'?capable('fe').slice(0,refine?1:2):(mode?[mode]:[]),data=fileData();lastReq={prompt:text,...ro};
+  if(!rs&&refine&&!feOn)throw new Error('The Frontend Agent is turned off, so the page cannot be changed. Turn it on in Settings > Routing > Pipeline agents.');
+  const fixed=rs?rs.fixed:[...fes.map(p=>['frontend',p]),...(pcOn('backend')?[['backend',ro.backend]]:[]),...(pcOn('security')?[['security',ro.security]]:[])],lack=rs?null:((fes.length||!feOn)?fixed.find(([a,p])=>!p):['frontend']);
+  if(!fixed.length)throw new Error('Every pipeline agent is turned off. Turn one on in Settings > Routing > Pipeline agents.');
   if(lack)throw new Error('No AI is assigned to the '+ROLE[lack[0]]+'. Open Settings > Routing > AI models and turn one on for it.');
   const conv=cur,here=()=>cur===conv,st=el.querySelector('.st'),done=rs?rs.done.slice():[];RUN={conv,el};
   if(rs){lastHtml=refine?(rs.lh||''):'';const f=[...done].reverse().find(x=>x&&x.agent==='frontend'&&(x.html||x.output));if(f){const h=f.html||exH(f.output);if(h){lastHtml=h;setPreview(h);$('pv').classList.add('has')}}}
@@ -130,9 +140,9 @@ async function runPipeline(el,an,text,refine,rs){
     const fo=done.some(x=>x.failover_used),stt=done.some(x=>x.status==='error')?'error':'ok';
     await api('finish',{run_id:rid,status:stt,failover_used:fo});
     const run={prompt:text,brief:an.brief,stack:ro.stack,run_id:rid,status:stt,failover_used:fo,steps:done.filter(Boolean)};runClear();RUN=null;
-    paint(-1);addReply(el,run);conv.msgs.push({r:'a',k:'run',an,run});touchC(conv);
+    paint(-1);addReply(el,run);el._ts=pushMsg(conv,{r:'a',k:'run',an,run}).ts;touchC(conv);
     if(here()){last=run;drawPipe(done);drawTl();sbar();drawInsp();pi=0;drawPkg();if(innerWidth<=900)toast('Preview ready: tap the preview button')}else toast('Your build is ready in \u201c'+conv.title+'\u201d')
-  }catch(e){RUN=null;if(stopped){runClear();const t='Stopped. Nothing more was run for this message.';el.innerHTML=anHtml(an)+'<div class="tx">'+esc(t)+'</div>';conv.msgs.push({r:'a',k:'text',t,an});touchC(conv);return}
+  }catch(e){RUN=null;if(stopped){runClear();const t='Stopped. Nothing more was run for this message.';el.innerHTML=anHtml(an)+'<div class="tx">'+esc(t)+'</div>';pushMsg(conv,{r:'a',k:'text',t,an});touchC(conv);return}
     if(leaving||(/failed to fetch|networkerror|load failed|network request failed|aborted/i.test(String(e&&e.message||e))&&(await new Promise(r=>setTimeout(r,300)),leaving)))return;   // refresh in progress: keep the checkpoint, resume on load
-    runClear();const raw=String(e&&e.message||e||''),t=friendlyErr(raw)||('Something went wrong. '+(raw?raw.slice(0,160):'Please try again.'));el.innerHTML=anHtml(an)+'<div class="tx" title="'+esc(raw.slice(0,300))+'">'+esc(t)+'</div>';conv.msgs.push({r:'a',k:'text',t,an});touchC(conv)}}
+    runClear();const raw=String(e&&e.message||e||''),t=friendlyErr(raw)||('Something went wrong. '+(raw?raw.slice(0,160):'Please try again.'));el.innerHTML=anHtml(an)+'<div class="tx" title="'+esc(raw.slice(0,300))+'">'+esc(t)+'</div>';pushMsg(conv,{r:'a',k:'text',t,an});touchC(conv)}}
 function grow(){const p=$('prompt');p.style.height='auto';p.style.height=Math.min(p.scrollHeight,160)+'px'}

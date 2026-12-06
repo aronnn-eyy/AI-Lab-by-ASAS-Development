@@ -31,7 +31,7 @@ function drawPipe(steps,running){
   $('pipe').innerHTML=steps.map((s,i)=>{
     const done=!running||s.output!==undefined;const used=s.used||s.p;
     const b=!s.output&&s.output!==''?'<span class="badge">waiting</span>':s.status==='error'?'<span class="badge err">error</span>':s.failover_used?'<span class="badge fo">Failover <i class="bi bi-arrow-right"></i> '+(NAMES[s.used]||s.used)+'</span>':'<span class="badge ok">OK</span>';
-    return `<button class="step a-${s.agent||s.a} ${i===sel?'sel':''} ${running&&s.output===undefined&&s.live?'run':''}" data-i="${i}"><span class="num">${IC[s.agent||s.a]}</span><span><b>${ROLE[s.agent||s.a]}</b><small>${NAMES[s.requested||s.p]}${s.model&&!s.failover_used?' · '+esc(mLabel(s.requested||s.p,s.model)):''}${s.failover_used?' <i class="bi bi-x-lg"></i> <i class="bi bi-arrow-right"></i> '+NAMES[s.used]:''}${s.ms?' · '+s.ms+' ms':''}</small></span>${b}</button>`}).join('');
+    return `<button class="step a-${s.agent||s.a} ${i===sel?'sel':''} ${running&&s.output===undefined&&s.live?'run':''}" data-i="${i}"><span class="num">${IC[s.agent||s.a]}</span><span><b>${ROLE[s.agent||s.a]}</b><small>${aiIc(s.requested||s.p)}${NAMES[s.requested||s.p]}${s.model&&!s.failover_used?' · '+esc(mLabel(s.requested||s.p,s.model)):''}${s.failover_used?' <i class="bi bi-x-lg"></i> <i class="bi bi-arrow-right"></i> '+aiIc(s.used)+NAMES[s.used]:''}${s.ms?' · '+s.ms+' ms':''}</small></span>${b}</button>`}).join('');
   document.querySelectorAll('.step').forEach(el=>el.onclick=()=>{sel=+el.dataset.i;if(last){drawPipe(last.steps);drawInsp()}});
 }
 let lastReq={};
@@ -121,7 +121,7 @@ function buildFiles(){
       const nm=safe((b.c.match(/^\s*(?:<\?php\s*)?(?:\/\/|#|\/\*|<!--)\s*file:\s*([\w.\/-]+)/m)||[])[1]);
       if(!nm&&['html','','md','markdown','bash','sh','text','env'].includes(b.l))return;
       const ext={php:'php',js:'js',javascript:'js',jsx:'jsx',ts:'ts',tsx:'tsx',vue:'vue',json:'json',python:'py',py:'py',css:'css',blade:'blade.php',html:'html',prisma:'prisma'}[b.l]||'txt';
-      add((nm||`${st.be}/handler-${i+1}.${ext}`).replace(/\{n\}/g,n),b.c)})}
+      add((nm||`${st.be}/handler-${i+1}.${ext}`).replace(/\{n\}/g,n),b.l==='json'?b.c.replace(/^\s*\/\/\s*file:[^\n]*\n/,''):b.c)})}
   if(inc('db')){const sql=blocks(be.output).filter(b=>b.l==='sql').map(b=>b.c).join('\n')||((be.output||'').match(/CREATE TABLE[\s\S]*?\);/gi)||[]).join('\n\n');if(sql)add('database/schema.sql',sql+'\n')}
   if(inc('se'))add('docs/SECURITY.md','# Security review\n\n'+(se.output||'(empty)')+'\n');
   if(inc('st')){

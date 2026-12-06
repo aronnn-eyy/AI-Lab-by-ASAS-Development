@@ -1,3 +1,7 @@
+/* small coloured icon of an AI (same icon and colour as in Settings > API keys), so you can see at a glance which AI did what */
+function aiIc(p){const i=PICON[p];return i?'<span class="aic" style="--pc:'+(PCOL[p]||'var(--blue)')+'" aria-hidden="true"><i class="bi bi-'+i+'"></i></span>':''}
+function byHtml(t){const s=esc(String(t||'')),ks=Object.keys(NAMES).sort((a,b)=>NAMES[b].length-NAMES[a].length),rev={};ks.forEach(k=>{rev[NAMES[k]]=k});
+  const re=new RegExp('('+ks.map(k=>NAMES[k].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','g');return s.replace(re,m=>aiIc(rev[m])+m)}
 /* ---- Conversations, files and request analysis ---- */
 const LSK='tri_convs_v2',sleep=ms=>new Promise(r=>setTimeout(r,ms)),PIPE0=$('pipe').innerHTML;
 let convs=[],cur=null,pend=[],pimg=[],ACTIMG=[],busy=false,lastHtml='',canSave=true;
@@ -15,7 +19,7 @@ function pipeResume(c){if(busy||!c)return;let rs=null;try{rs=JSON.parse(localSto
   const el=bub('a',anHtml(rs.an)+'<div class="st"></div>');toast('Page was refreshed: continuing your build at step '+(rs.done.length+1)+' of '+rs.fixed.length);
   guard(()=>runPipeline(el,rs.an,rs.text,rs.refine,rs))}
 const mk=()=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),title:'New chat',t:Date.now(),msgs:[],files:[]});
-const opts=()=>({imgp:$('imgp').value,vdp:$('vdp').value,lgo:$('lgo').value,frontend:$('fe').value,stack:$('stack').value,lang:$('lang').value,server:$('srv').value,css:$('css').value,outage:$('outage').value,backend:$('bp').value,security:$('sp').value,retries:+$('rt').value,fallback:$('fb').value,analyst:$('an').value,creative:$('cr').value,disabled:PREF.filter(p=>!aiOn(p))});
+const opts=()=>({imgp:$('imgp').value,vdp:$('vdp').value,lgo:$('lgo').value,frontend:$('fe').value,stack:$('stack').value,lang:$('lang').value,server:$('srv').value,css:$('css').value,outage:$('outage').value,backend:$('bp').value,security:$('sp').value,retries:+$('rt').value,fallback:$('fb').value,analyst:$('an').value,creative:$('cr').value,disabled:PREF.filter(p=>!aiOn(p)),failover:PC.failover,chain:PC.chain,adv:typeof advPayload==='function'?advPayload():undefined});
 const scrollEnd=()=>{$('msgs').scrollTop=1e9};
 function extractHtml(o){const m=/```html\s*([\s\S]*?)```/.exec(o||'');return m?m[1].trim():(/<html/i.test(o||'')?o:'')}
 function parseJSON(t){try{const m=/\{[\s\S]*\}/.exec(t||'');return m?JSON.parse(m[0]):null}catch(e){return null}}
@@ -32,11 +36,14 @@ function showOut(b){if(innerWidth<=900)document.body.classList.toggle('showout',
 /* rendering */
 function bub(role,html){const d=document.createElement('div');d.className='m '+role;d.innerHTML=html;$('msgs').appendChild(d);scrollEnd();return d}
 function anHtml(an){if(!an)return'';const k=an.fallback?['direct','Direct']:an.intent==='refine'?['refine','Refine']:an.intent==='question'?['question','Answer']:KL[an.intent]||['build','Build'];
-  return `<div class="an"><b class="k k-${k[0]}">${k[1]}</b><span>${esc(an.summary)}</span>${an.by?`<small>${esc(an.by)}</small>`:''}</div>`}
+  return `<div class="an"><b class="k k-${k[0]}">${k[1]}</b><span>${esc(an.summary)}</span>${an.by?`<small>${byHtml(an.by)}</small>`:''}</div>`}
 /* plain chat answers: no 'Answer' badge or summary line, the reply is typed out like an AI writing it */
 const isQA=an=>!!an&&an.intent==='question';
 const txHead=an=>isQA(an)?'':anHtml(an);
-const metaHtml=(an,h)=>isQA(an)&&an.by&&!an.fallback?'<div class="rmeta"'+(h?' hidden':'')+'>'+esc(an.by)+'</div>':'';
+/* date and time like Messenger, 12-hour: "1/18/22, 3:54 AM". Not shown on every message: click a message to show it below that message (see 15-message-time.js). */
+const fmtStamp=ts=>{const d=new Date(ts);return isNaN(d)?'':d.toLocaleDateString('en-US',{month:'numeric',day:'numeric',year:'2-digit'})+', '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',hour12:true})};
+function pushMsg(c,m){m.ts=m.ts||Date.now();c.msgs.push(m);return m}
+const metaHtml=(an,h)=>isQA(an)&&an.by&&!an.fallback?'<div class="rmeta"'+(h?' hidden':'')+'>'+byHtml(an.by)+'</div>':'';
 function typeInto(box){return new Promise(res=>{
   const rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches,nodes=[];
   const w=document.createTreeWalker(box,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.nodeValue.length&&!(n.parentNode.closest&&n.parentNode.closest('button'))?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT});
@@ -80,7 +87,7 @@ function addBar(d,m){if(!d||!m||m.k!=='text'||d.querySelector('.ab'))return;
     const um=cur.msgs[u],im=(um.i||[]).slice();cur.msgs=cur.msgs.slice(0,u);touch();openConv(cur);pimg=im;guard(()=>handle(um.t))});
   d.appendChild(bar);const n=document.createElement('div');n.className='abn';n.textContent='AI Lab is AI and can make mistakes.';d.appendChild(n)}
 async function showText(el,an,t){
-  el.innerHTML=txHead(an)+'<div class="tx">'+fmtTx(t)+'</div>'+metaHtml(an,true);
+  const lm0=cur.msgs[cur.msgs.length-1];el._ts=lm0&&lm0.t===t?lm0.ts:Date.now();el.innerHTML=txHead(an)+'<div class="tx">'+fmtTx(t)+'</div>'+metaHtml(an,true);
   await typeInto(el.querySelector('.tx'));
   const mt=el.querySelector('.rmeta');if(mt)mt.hidden=false;const lm=cur.msgs[cur.msgs.length-1];if(lm&&lm.k==='text'&&lm.t===t)addBar(el,lm);scrollEnd()}
 /* activity log: what each AI is doing, live, then a collapsed summary you can open (same idea as a tool-call log) */
@@ -91,12 +98,12 @@ function stepsHtml(pl,done,c,st){
   const lg=(done&&done.log)||[],fin=c<0,errs=done.filter(x=>x&&x.status==='error').length+lg.filter(x=>x.st==='err').length;
   const ds=st&&st.dataset,open=ds&&ds.open!==undefined?ds.open==='1':(!fin||errs>0),rows=new Set(((ds&&ds.rows)||'').split(',').filter(Boolean)),t0=+((ds&&ds.t)||0)||Date.now();
   const ms=done.reduce((n,x)=>n+((x&&x.ms)||0),0)+lg.reduce((n,x)=>n+(x.ms||0),0),cnt=pl.length+lg.length;
-  const head=`<button type="button" class="alh"><i class="bi bi-chevron-down alc"></i><span class="alt">${fin?'Ran '+cnt+' step'+(cnt===1?'':'s')+(errs?' · '+errs+' failed':'')+(ms?' · '+(ms/1000).toFixed(1)+' s':''):'Working · step '+(Math.min(c+1,pl.length))+' of '+pl.length}</span></button>`;
+  const head=`<button type="button" class="alh"><i class="bi bi-chevron-down alc"></i>${fin?'':'<span class="sp sm" style="--d:-'+(Date.now()%2400)+'ms"></span>'}<span class="alt">${fin?'Ran '+cnt+' step'+(cnt===1?'':'s')+(errs?' · '+errs+' failed':'')+(ms?' · '+(ms/1000).toFixed(1)+' s':''):'Working · step '+(Math.min(c+1,pl.length))+' of '+pl.length}</span></button>`;
   const row=(k,cls,tag,text,right,detail,after)=>`<div class="ar s-${cls}${rows.has(k)?' open':''}" data-k="${k}"><button type="button" class="arh"><i class="dot"></i>${tag?'<b>'+tag+'</b>':''}<span class="at">${esc(text)}</span><small>${right}</small><i class="bi bi-chevron-right arc"></i></button><div class="ard">${detail}</div></div>${after||''}`;
   const dl=(a,b)=>b?`<div><span>${a}</span>${esc(b)}</div>`:'';
   let body='';
   pl.forEach(([a,p],i)=>{const d=done[i],k=d?(d.status==='error'?'err':d.failover_used?'fo':'ok'):i===c?'run':'';
-    const right=d?esc(nm(d.used))+(d.failover_used?' (failover)':'')+' · '+d.ms+' ms':i===c?esc(nm(p))+' · <span data-t0="'+t0+'">0 s</span>':esc(nm(p));
+    const right=d?aiIc(d.used)+esc(nm(d.used))+(d.failover_used?' (failover)':'')+' · '+d.ms+' ms':i===c?aiIc(p)+esc(nm(p))+' · <span data-t0="'+t0+'">0 s</span>':aiIc(p)+esc(nm(p));
     const det=d?dl('AI',nm(d.used)+(d.failover_used?' (failover from '+nm(d.requested||p)+')':''))+dl('Time',d.ms+' ms')+dl('Result',stepNote(d))+(d.error?dl('Raw error',String(d.error).slice(0,400)):''):(i===c?'<div><span>Status</span>Working on it…</div>':'<div><span>Status</span>Waiting</div>');
     const fr=d&&d.status==='error'&&d.error?`<div class="sre" title="${esc(String(d.error).slice(0,300))}">${esc(friendlyErr(d.error,d.agent||a))}</div>`:'';
     body+=row('s'+i,k,IC[a]||'',(DOING[a]||ROLE[a]||a),right,det,fr);

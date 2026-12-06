@@ -12,7 +12,7 @@ function fillServers(){const L=$('lang').value,keep=$('srv').value,ids=Object.ke
  $('srv').innerHTML=ids.map(k=>`<option value="${k}">${esc(TG.servers[k].label)}</option>`).join('')||'<option value="auto">Auto: best fit</option>';$('srv').value=ids.includes(keep)?keep:(ids[0]||'auto')}
 function drawTarget(){document.querySelectorAll('#envseg button').forEach(b=>b.classList.toggle('active',b.dataset.m===envMode));const v=SRV($('srv').value),l=TG.languages[$('lang').value],k=STACKS[$('stack').value],ch=(c,i,t)=>`<span class="badge ${c}"><i class="bi bi-${i}"></i>${esc(t)}</span>`;
  $('tchips').innerHTML=ch(envMode==='online'?'ok':'',envMode==='online'?'cloud':'pc-display',envMode==='online'?'Online':'Localhost')+ch('','code-slash',l?l.label:'Auto')+ch('','stack',k?k.label:'Auto stack')+ch('','hdd-network',v.label)+(TG.styles&&TG.styles[$('css').value]?ch('','palette',TG.styles[$('css').value].label):'');$('tlab').textContent=(l?l.label:'Auto')+' · '+v.label+(TG.styles&&TG.styles[$('css').value]?' · '+TG.styles[$('css').value].label:'');$('tbtn').title=$('tbtn').ariaLabel='Build target: '+$('tlab').textContent;
- $('tinfo').innerHTML='<p class="note tdesc">'+esc((k?k.desc+' ':'')+v.label+': '+(v.desc||''))+'</p>'+(v.run&&v.run.length?'<ol class="list-group list-group-numbered">'+v.run.map(x=>'<li class="list-group-item">'+esc(x.replace(/\{n\}/g,'my-site'))+'</li>').join('')+'</ol>':'');if(typeof drawCatOpts==='function')drawCatOpts()}
+ $('tinfo').innerHTML='<p class="note tdesc">'+esc((k?k.desc+' ':'')+v.label+': '+(v.desc||''))+'</p>'+(v.run&&v.run.length?'<ol class="list-group list-group-numbered">'+v.run.map(x=>'<li class="list-group-item">'+esc(x.replace(/\{n\}/g,'my-site'))+'</li>').join('')+'</ol>':'');if(typeof drawCatOpts==='function')drawCatOpts();if(typeof advChips==='function')advChips()}
 function saveTarget(){drawTarget();$('tbtn').title='Build target: '+$('lang').selectedOptions[0].text+' · '+SRV($('srv').value).label;try{localStorage.setItem('tri_target',JSON.stringify({m:envMode,l:$('lang').value,s:$('stack').value,v:$('srv').value,c:$('css').value}))}catch(e){}}
 (function(){fillLang();fillCss();let t={};try{t=JSON.parse(localStorage.getItem('tri_target')||'{}')||{}}catch(e){}
  envMode=t.m==='online'?'online':'local';$('lang').value=TG.languages[t.l]||t.l==='auto'?t.l:'php';fillStacks();if(t.s)$('stack').value=t.s;if(!$('stack').value)fillStacks();
@@ -59,6 +59,18 @@ $('aifree').onclick=()=>{PREF.forEach(p=>AI.on[p]=!!FREE[p]);aiSave();aiApply()}
 $('aireset').onclick=()=>{AI={on:{},roles:{},sel:{}};aiSave();aiApply()};
 Object.keys(RSEL).forEach(r=>$(RSEL[r]).addEventListener('change',()=>{AI.sel[r]=$(RSEL[r]).value;aiSave()}));
 fillRoles();drawAI();
+/* Pipeline settings: switch each pipeline agent on or off, and switch failover on or off (saved on this device) */
+const PCA=[['frontend','Frontend Agent','builds the page'],['backend','Backend Agent','backend plan and schema'],['security','Security Agent','security review']];
+let PC={};try{PC=JSON.parse(localStorage.getItem('tri_pipe')||'{}')||{}}catch(e){}PC.agents=PC.agents||{};if(PC.failover===undefined)PC.failover=true;if(PC.chain===undefined)PC.chain=true;
+const pcSave=()=>{try{localStorage.setItem('tri_pipe',JSON.stringify(PC))}catch(e){}},pcOn=a=>PC.agents[a]!==false;
+function drawPC(){const sw=(id,k,l,t,on,dis)=>`<div class="aim${on&&!dis?'':' off'}"><div class="aih"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="${id}" data-pc="${k}" ${on?'checked':''} ${dis?'disabled':''}><label class="form-check-label" for="${id}">${l}</label></div><span class="ks">${t}</span></div></div>`;
+  $('pcfg').innerHTML='<label>Pipeline agents</label><p class="note">A switched-off agent is skipped in the next build. Keep at least one on.</p><div class="aimod">'+PCA.map(([a,l,t])=>sw('pc_'+a,'a:'+a,l,t,pcOn(a))).join('')+'</div>'
+    +'<label>Failover</label><p class="note">When off, a failed agent stops with an error. It is not retried on another AI, so a slow or offline AI (for example local Ollama) cannot delay the run.</p><div class="aimod">'+sw('pc_fo','failover','Failover enabled','move to a backup AI when one fails',PC.failover)+sw('pc_ch','chain','Try other active AIs','after the chosen backup also fails',PC.chain,!PC.failover)+'</div>';
+  $('fb').disabled=!PC.failover}
+$('pcfg').addEventListener('change',e=>{const t=e.target.closest('[data-pc]');if(!t)return;const k=t.dataset.pc;
+  if(k.startsWith('a:')){const a=k.slice(2);if(!t.checked&&PCA.filter(x=>x[0]!==a&&pcOn(x[0])).length===0){t.checked=true;toast('At least one pipeline agent must stay on');return}PC.agents[a]=t.checked}
+  else PC[k]=t.checked;pcSave();drawPC()});
+drawPC();
 const IC={frontend:"FE",backend:"BE",security:"SE"};const ROLE={frontend:'Frontend Agent',backend:'Backend Agent',security:'Security Agent'};
 let last=null,sel=0,tab='out';
 async function api(a,body){

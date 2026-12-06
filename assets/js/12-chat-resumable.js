@@ -7,7 +7,7 @@ async function capi(a,body,q){const r=await fetch('?api='+a+(q||''),{method:body
 const byLine=j=>{const mt=j.meta||{},u=mt.used||j.provider;return u?(mt.failover_used&&mt.requested&&mt.requested!==u?(NAMES[mt.requested]||mt.requested)+' unavailable \u2192 ':'')+(NAMES[u]||u)+' \u00b7 '+(mt.ms||j.ms||0)+' ms'+(j.status==='stopped'?' \u00b7 stopped':''):'Chat'};
 function paintChat(el,m){const gen=m.st==='generating';
   if(gen&&!m.t){el.innerHTML='<div class="an"><span class="sp"></span><span>Thinking…</span></div>';return}
-  el.innerHTML=txHead(m.an)+'<div class="tx">'+fmtTx(m.t)+(gen?'<span class="tcur"></span>':'')+'</div>'+(m.err&&m.t?'<div class="tx">'+esc(friendlyErr(m.err,'writer')||m.err)+'</div>':'')+metaHtml(m.an,gen)}
+  el._ts=m.ts;el.innerHTML=txHead(m.an)+'<div class="tx">'+fmtTx(m.t)+(gen?'<span class="tcur"></span>':'')+'</div>'+(m.err&&m.t?'<div class="tx">'+esc(friendlyErr(m.err,'writer')||m.err)+'</div>':'')+metaHtml(m.an,gen)}
 /* Follow one generation until it is completed, stopped or failed. Used right after sending AND after a page load. Resolves when it ends. */
 function followStream(el,m,o){return new Promise(resolve=>{
   const S={sid:m.sid,m,es:null,tm:0,wd:0,pt:0,fin:false,stopping:false};STREAM=S;$('pause').hidden=true;syncBtn();
@@ -58,7 +58,7 @@ async function chatResume(c){
     const prev=rows[rows.length-2];
     if(lastRow.status==='generating'||(prev&&prev.role==='user'&&prev.content===lastMsg.t)){
       const m={r:'a',k:'text',t:lastRow.content,an:{intent:'question',summary:'',brief:'',reply:'',by:byLine(lastRow)},sid:lastRow.stream_id,st:lastRow.status,err:lastRow.error||''};
-      c.msgs.push(m);$('msgs').appendChild(drawMsg(m))}}
+      pushMsg(c,m);$('msgs').appendChild(drawMsg(m))}}
   persist();
   const m=c.msgs[c.msgs.length-1],row=m&&m.sid?asst.find(r=>r.stream_id===m.sid):null;
   if(m&&m.sid&&row&&row.status==='generating'){   // still running: show what it has and follow it (this is what makes a refresh harmless)
@@ -66,7 +66,7 @@ async function chatResume(c){
     guard(()=>followStream(e,m))}}
 async function runChat(ael,text,ro){
   const p=chatAI(ro);
-  if(!p){const a0={intent:'question',summary:text.slice(0,160),brief:text,reply:'',by:'Chat'},t0='No AI is switched on. Open Settings > API keys, save a key (Groq and Gemini are free) and try again.';cur.msgs.push({r:'a',k:'text',t:t0,an:a0});touch();await showText(ael,a0,t0);return}
+  if(!p){const a0={intent:'question',summary:text.slice(0,160),brief:text,reply:'',by:'Chat'},t0='No AI is switched on. Open Settings > API keys, save a key (Groq and Gemini are free) and try again.';pushMsg(cur,{r:'a',k:'text',t:t0,an:a0});touch();await showText(ael,a0,t0);return}
   ael.innerHTML='<div class="an"><span class="sp"></span><span>Thinking…</span></div>';
   const hist=cur.msgs.slice(-13,-1).filter(m=>(m.r==='u'&&m.t)||(m.r==='a'&&m.k==='text'&&m.t)).map(m=>(m.r==='u'?'User: ':'Assistant: ')+String(m.t).slice(0,1200)).join('\n'),
     ctx=(userName()||'(name unknown)')+'\n'+hist+(coText('chat')?'\n\nResponse preferences from the user (these override the default brevity): '+coText('chat'):'');
@@ -78,9 +78,9 @@ async function runChat(ael,text,ro){
   if(!st){if(stopped)return stoppedMsg(ael,null);
     const ok=s.status==='ok'&&s.output,t=ok?String(s.output).trim():(friendlyErr(s.error,'writer')||'The AI did not answer. Try again.');
     const a0={intent:'question',summary:text.slice(0,160),brief:text,reply:'',by:ok?(NAMES[s.used]||s.used)+' \u00b7 '+s.ms+' ms':'Chat'};
-    cur.msgs.push({r:'a',k:'text',t,an:a0});touch();await showText(ael,a0,t);return}
+    pushMsg(cur,{r:'a',k:'text',t,an:a0});touch();await showText(ael,a0,t);return}
   const a0={intent:'question',summary:text.slice(0,160),brief:text,reply:'',by:'Chat'},m={r:'a',k:'text',t:'',an:a0,sid:st.stream_id,st:'generating'};
-  cur.msgs.push(m);touch();   // saved at once, so a refresh finds it and resumes
+  pushMsg(cur,m);touch();   // saved at once, so a refresh finds it and resumes
   await followStream(ael,m,{stopNow:stopped})}
 function creativePlan(kind,ro){
   if(!ro.creative)throw new Error('No AI is assigned to the Creative function (director, SVG, writer). Open Settings > Routing > AI models and turn one on for it.');
@@ -132,7 +132,7 @@ async function runCreative(el,an,text){
   (done.log||(done.log=[])).push({t:items.length?'Prepared '+items.length+' file'+(items.length===1?'':'s')+' for preview and download':'No files were produced',after:plan.length-1,st:items.length?'ok':'err',n:items.map(it=>it.type==='svg'?'SVG':it.type==='image'?EXT(it.url,'png').toUpperCase():it.type==='video'?'Video':'Text').join(' · ')});
   paint(-1);
   const m={r:'a',k:'media',an,kind,prompt:text,dir:{title:dir.title,notes:dir.notes,prompt:dir.prompt,aspect:dir.aspect},items,steps:done,log:done.log};
-  cur.msgs.push(m);touch();const nd=drawMsg(m);el.replaceWith(nd);scrollEnd()}
+  pushMsg(cur,m);touch();const nd=drawMsg(m);el.replaceWith(nd);scrollEnd()}
 function mkBtn(label,icon,fn){const b=document.createElement('button');b.type='button';b.className='mini';b.innerHTML='<i class="bi bi-'+icon+'"></i> '+label;b.onclick=fn;return b}
 function mkLink(label,icon,href,dlname){const a=document.createElement('a');a.className='mini';a.href=href;a.innerHTML='<i class="bi bi-'+icon+'"></i> '+label;if(dlname!==undefined)a.download=dlname;else{a.target='_blank';a.rel='noopener'}return a}
 function saveBlob(name,blob){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
@@ -176,7 +176,7 @@ function fillMedia(d,m){
   if(!m.items.length){const fs=m.steps.find(s=>s.status==='error'&&s.error)||{};const x=document.createElement('div');x.className='tx';x.textContent='Nothing was created.'+(fs.error?' '+friendlyErr(fs.error,fs.agent):'');if(fs.error)x.title=String(fs.error).slice(0,300);d.insertBefore(x,act)}
   if(m.kind==='video'&&m.dir&&m.dir.prompt&&!m.items.some(i=>i.type==='video')){const x=document.createElement('p');x.className='note';x.innerHTML='<b>Prompt used:</b> '+esc(m.dir.prompt);d.insertBefore(x,act)}
   act.appendChild(mkBtn('Regenerate','arrow-repeat',()=>regen(m)))}
-function regen(m){guard(async()=>{const um={r:'u',t:'Regenerate: '+m.prompt.slice(0,80)};cur.msgs.push(um);$('msgs').appendChild(drawMsg(um));
+function regen(m){guard(async()=>{const um={r:'u',t:'Regenerate: '+m.prompt.slice(0,80)};pushMsg(cur,um);$('msgs').appendChild(drawMsg(um));
   const an={...m.an,fallback:false},el=bub('a',anHtml(an)+'<div class="st"></div>');touch();await runCreative(el,an,m.prompt)})}
 /* wiring */
 document.addEventListener('click',e=>{const h=e.target.closest('.alh');
@@ -191,10 +191,11 @@ document.addEventListener('click',e=>{
   const es=e.target.closest('.m.u .es');if(es){editResend(es.closest('.m.u'));return}
   const qx=e.target.closest('[data-qx]');if(qx){queue.splice(+qx.dataset.qx,1);drawQueue();return}
   const qe=e.target.closest('[data-qe]');if(qe){const q=queue.splice(+qe.dataset.qe,1)[0];if(q){$('prompt').value=q.t;pend=q.f.slice();pimg=(q.i||[]).slice();drawFiles();grow();syncBtn();$('prompt').focus()}drawQueue();return}
-  const zi=e.target.closest('img[data-zoom]');if(zi){zoomImg(zi.src);return}
+  const zi=e.target.closest('img[data-zoom]');if(zi){zoomImg(zi.src,zi.dataset.name||'');return}
   const ri=e.target.closest('[data-ri]');if(ri){pimg.splice(+ri.dataset.ri,1);drawFiles();syncBtn();return}
   const rmz=e.target.closest('[data-rmz]');if(rmz){const z=rmz.dataset.rmz,mine=n=>n===z+' (file list)'||n.startsWith(z+'/');pend=pend.filter(n=>!mine(n));cur.files=cur.files.filter(x=>!mine(x.name));touch();drawFiles();return}
   const rm=e.target.closest('[data-rm]');if(rm){const name=rm.dataset.rm;pend=pend.filter(n=>n!==name);cur.files=cur.files.filter(x=>x.name!==name);touch();drawFiles();return}
+  const fp=e.target.closest('.fc[data-fp],.fc[data-fpz]');if(fp){previewFile(fp.dataset.fp||fp.dataset.fpz,!!fp.dataset.fpz);return}
   const dc=e.target.closest('[data-del]');if(dc){const id=dc.dataset.del;
     if(dc.dataset.arm){convs=convs.filter(c=>c.id!==id);persist();if(cur.id===id)openConv(mk());else drawSide()}
     else{dc.dataset.arm='1';dc.textContent='Delete?';dc.classList.add('arm');setTimeout(()=>{dc.dataset.arm='';dc.innerHTML='<i class="bi bi-x-lg"></i>';dc.classList.remove('arm')},2500)}return}

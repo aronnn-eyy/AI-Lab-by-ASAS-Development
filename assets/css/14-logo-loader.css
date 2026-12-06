@@ -1,0 +1,40 @@
+/* ---- Logo loader: the ASAS logo with a light circling around it while the AI thinks or builds ----
+   Used by the "Analyzing / Thinking" line (.an > .sp) and the "Working" build header (.alh > .sp.sm).
+   Change --ll-color (light) or --ll-size to restyle it. The logo file is assets/img/asas-icon.png. */
+.sp{--ll-size:40px;--ll-color:#2f9bff;--ll-ring:3px;
+  position:relative;flex:none;display:inline-block;box-sizing:border-box;width:var(--ll-size);height:var(--ll-size);border:0;border-radius:50%;
+  background:url(../img/asas-icon.png) center/56% no-repeat,radial-gradient(circle closest-side,#fff 0 84%,transparent 86%);
+  isolation:isolate}
+.sp.sm{--ll-size:22px;--ll-ring:2px}
+/* the circling light: a short bright comet with a fading tail, cut into a thin ring */
+.sp::before,.sp::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:conic-gradient(from 0deg,transparent 0 40%,color-mix(in srgb,var(--ll-color) 35%,transparent) 62%,var(--ll-color) 88%,#fff 99%,transparent 100%);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - var(--ll-ring) - 1px),#000 calc(100% - var(--ll-ring)));
+          mask:radial-gradient(farthest-side,transparent calc(100% - var(--ll-ring) - 1px),#000 calc(100% - var(--ll-ring)));
+  animation:llspin 1.2s linear infinite;animation-delay:var(--d,0s);will-change:transform}
+/* the glow: the same comet, blurred and a little wider, so it looks like it lights up what it passes */
+.sp::after{inset:-2px;filter:blur(5px);opacity:.85;z-index:-1;
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - var(--ll-ring) - 5px),#000 calc(100% - var(--ll-ring) - 3px));
+          mask:radial-gradient(farthest-side,transparent calc(100% - var(--ll-ring) - 5px),#000 calc(100% - var(--ll-ring) - 3px))}
+.sp.sm::after{inset:-1px;filter:blur(3px)}
+@keyframes llspin{to{transform:rotate(360deg)}}
+/* a little more room and weight for the main "Thinking" line */
+.an:has(>.sp:not(.sm)){gap:12px;min-height:44px}
+.alh .sp.sm{margin-left:2px}
+/* "reduce motion" switches every animation off in this app, which would leave the loader looking frozen:
+   keep it alive with a calm fade (no spinning) so people can still tell something is happening */
+@media(prefers-reduced-motion:reduce){
+  .sp{animation:llfade 2s ease-in-out infinite!important}
+  .sp::before,.sp::after{animation:none!important}
+  @keyframes llfade{50%{opacity:.45}}}
+
+/* ---- small AI icon shown before an AI's name (steps, reply line, pipeline panel) ----
+   The lines that hold them are flex rows, so icon and text always share the same centre line. */
+.aic{--pc:var(--blue);flex:none;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin:0;border-radius:5px;font-size:10px;line-height:1;vertical-align:middle;
+  color:var(--pc);background:color-mix(in srgb,var(--pc) 16%,var(--soft));border:1px solid color-mix(in srgb,var(--pc) 35%,var(--line))}
+.aic .bi{display:block;line-height:1;width:1em;height:1em;text-align:center}
+.aic .bi::before{display:block;line-height:1;vertical-align:0}
+.an small,.rmeta,.ar .arh small,.step small{display:inline-flex;align-items:center;flex-wrap:wrap;column-gap:5px;line-height:1.3}
+.rmeta{display:flex;justify-content:flex-end;column-gap:5px}.rmeta[hidden]{display:none}
+.ar .arh small{flex-wrap:nowrap}
+
