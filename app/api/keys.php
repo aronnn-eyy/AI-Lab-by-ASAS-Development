@@ -31,7 +31,7 @@ function api_account(array $in): void {
     } elseif ($op === 'rename' && isset($_SESSION['accts'][$id])) {
         $_SESSION['accts'][$id]['name'] = $nm;
     } elseif ($op === 'delete' && isset($_SESSION['accts'][$id])) {
-        unset($_SESSION['accts'][$id]);
+        unset($_SESSION['accts'][$id], $_SESSION['prof_sig'][$id]); prof_forget($id);   // the only place a saved profile is removed
         if (($_SESSION['uni'] ?? '') === $id) $_SESSION['uni'] = '';
         foreach ($_SESSION['pick'] as $p => $pid) if ($pid === $id) unset($_SESSION['pick'][$p]);
     } elseif ($op === 'use' && ($id === '' || isset($_SESSION['accts'][$id]))) {
@@ -53,7 +53,6 @@ function api_profile(array $in): void {
     if ($nm === '') $bad('Give the profile a name');
     if (acct_dup($nm, $isNew ? '' : $id)) $bad('A profile with that name already exists');
     if ($isNew && count($_SESSION['accts']) >= 20) $bad('Up to 20 profiles');
-    if (!empty($in['remember']) && !prof_can_store()) $bad('Remembering a profile needs the PHP openssl extension (extension=openssl in php.ini).');
     if ($isNew) $id = acct_create($nm, $in);
     else $_SESSION['accts'][$id] = ['name' => $nm] + prof_clean_meta($in, $_SESSION['accts'][$id]) + $_SESSION['accts'][$id];
     foreach ((is_array($in['keys'] ?? null) ? $in['keys'] : []) as $p => $v)

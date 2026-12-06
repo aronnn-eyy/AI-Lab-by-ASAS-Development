@@ -4,6 +4,7 @@
   "group": "Classic · XAMPP ready",
   "desc": "Plain PHP 8, PDO, MySQL. Copy to htdocs and it runs.",
   "fe": "public/index.html",
+  "web": "public",
   "be": "api",
   "spec": "Native PHP 8 with no framework, PDO and MySQL, served by XAMPP from htdocs. Use prepared statements, password_hash for passwords, session_start with CSRF tokens, one PHP file per endpoint under api/ returning JSON, a shared api/db.php, and the schema in database/schema.sql. Folders: public/ (pages and assets), api/, database/. Put each code file in its own fenced code block whose first line is a comment naming its path, for example `// file: app/Http/Controllers/PostController.php` (use `# file:` for Python and shell). Use realistic relative paths for this stack's folder structure.",
   "run": [
@@ -11,6 +12,12 @@
    "Import database/schema.sql in phpMyAdmin.",
    "Copy api/config.sample.php to api/config.php and set your database login.",
    "Open http://localhost/{n}/public/"
+  ],
+  "host": [
+   "Upload everything in this folder (index.php, .htaccess, public/, api/, database/) into public_html with the hPanel File Manager or FTP. index.php must sit directly inside public_html.",
+   "In hPanel open Databases > MySQL Databases, create a database and user, then import database/schema.sql in phpMyAdmin.",
+   "Copy api/config.sample.php to api/config.php and enter the database name, user and password from hPanel (the host is usually localhost).",
+   "Open https://your-domain. For a blank page, choose PHP 8.x under hPanel > Advanced > PHP Configuration and check the error log."
   ],
   "xampp": true,
   "lang": "php"

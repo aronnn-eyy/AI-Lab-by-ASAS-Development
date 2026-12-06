@@ -126,7 +126,7 @@ This encrypts the prompts, replies and chats already in MySQL and imports the ol
 
 | Where | What |
 |---|---|
-| `config/config.php` | Providers, default model names, prices, media and usage settings, database login. Keys can be set here, in the environment, or in the app (session only). |
+| `config/config.php` | Providers, default model names, prices, media and usage settings, database login. Keys can be set here, in the environment, or in the app (saved encrypted in MySQL). |
 | `config/security.php` | Encryption switch, allowed host names, optional unlock password hash, session timeout, rate limit. |
 | `config/stacks.json`, `config/targets.json` | The build stacks and language/server targets. Copy an entry to add your own. |
 | Environment variables | `AI_LAB_DATA` (private folder), `AI_LAB_MASTER_KEY`, `AI_LAB_ACCESS_HASH`, `AI_LAB_ALLOWED_HOSTS`, `AI_LAB_DB_DSN`, `AI_LAB_DB_USER`, `AI_LAB_DB_PASS`, and each provider's key (for example `GROQ_API_KEY`). |

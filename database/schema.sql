@@ -49,3 +49,20 @@ CREATE TABLE IF NOT EXISTS chat_messages (
   KEY idx_conv (conv_id, id),
   KEY idx_status (status, updated_at)
 ) CHARACTER SET utf8mb4;
+
+-- Saved profiles with their API keys (created automatically on first use as well).
+-- api_keys holds ONE sealed JSON document (AES-256-GCM, enc1:...), so no key is ever readable in this table.
+-- Rows are never deleted by the app except when you press Delete on a profile.
+CREATE TABLE IF NOT EXISTS saved_profiles (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  pid CHAR(9) NOT NULL,
+  name VARCHAR(40) NOT NULL,
+  color VARCHAR(9) NOT NULL DEFAULT '',
+  icon VARCHAR(24) NOT NULL DEFAULT 'person',
+  note VARCHAR(120) NOT NULL DEFAULT '',
+  api_keys MEDIUMTEXT NOT NULL,   -- stored encrypted
+  is_active TINYINT(1) NOT NULL DEFAULT 0,
+  created_at INT NOT NULL,
+  updated_at INT NOT NULL,
+  UNIQUE KEY uq_pid (pid)
+) CHARACTER SET utf8mb4;

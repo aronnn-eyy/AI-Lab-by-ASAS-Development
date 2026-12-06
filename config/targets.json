@@ -95,7 +95,7 @@
       "spec": "It will be deployed online on shared cPanel hosting. Review for production: HTTPS only, display_errors off, DB credentials in a config file outside the web root, no default passwords.",
       "run": [
         "Create a MySQL database and user in cPanel, then import database/schema.sql in phpMyAdmin.",
-        "Upload the public/ files to public_html and the rest above it (File Manager or FTP).",
+        "Upload the whole package into public_html (File Manager or FTP). The index.php in the package root serves public/index.html, so Hostinger and cPanel find the site.",
         "Edit the config file with the cPanel database login, set display_errors off.",
         "Turn on the free SSL certificate and open https://your-domain"
       ]

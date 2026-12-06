@@ -77,7 +77,7 @@ document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{document.quer
 const PVD={tablet:{w:768,h:1024,n:'Tablet'},mobile:{w:360,h:640,n:'Mobile'}};   /* CSS size of the device; the phone is 1080 x 1920 pixels at 3x */
 let pvW=0,pvH=0,pvRot=false;
 const pvFs=()=>$('pvcard').classList.contains('pvfs');
-function pvLayout(){const pv=$('pv'),st=$('pvs'),fr=$('pvf'),m=pv.dataset.mode||'desktop',fs=pvFs(),W=st.clientWidth,H=st.clientHeight;if(!W||(fs&&!H))return;
+function pvLayout(){const pv=$('pv'),st=$('pvs'),fr=$('pvf'),m=pv.dataset.mode||'desktop',fs=true,W=st.clientWidth,H=st.clientHeight;if(!W||!H)return;   // the preview always fills its panel (no page scrolling)
   let vw,vh,k,x=0,y=0,sh,lb;
   if(m==='desktop'){vw=fs?Math.max(1280,W):1280;k=Math.min(1,W/vw);sh=fs?H:Math.round(Math.max(300,Math.min(innerHeight*.62,720)));vh=Math.round(sh/k);lb='Desktop · '+vw+' px'}
   else{const d=PVD[m],bz=9,dw=pvRot?d.h:d.w,dh=pvRot?d.w:d.h,pw=dw+bz*2,ph=dh+bz*2;
@@ -95,7 +95,7 @@ function pvFull(on){const c=$('pvcard');on=on===undefined?!pvFs():on;c.classList
 $('pvfsb').onclick=()=>pvFull();
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&pvFs())pvFull(false)});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&pvFs()&&!document.fullscreenElement)pvFull(false)});
-if(window.ResizeObserver)new ResizeObserver(()=>{const w=$('pvs').clientWidth,h=$('pvs').clientHeight;if(w!==pvW||(pvFs()&&h!==pvH)){pvW=w;pvH=h;pvLayout()}}).observe($('pvs'));addEventListener('resize',pvLayout);pvLayout();
+if(window.ResizeObserver)new ResizeObserver(()=>{const w=$('pvs').clientWidth,h=$('pvs').clientHeight;if(w!==pvW||h!==pvH){pvW=w;pvH=h;pvLayout()}}).observe($('pvs'));addEventListener('resize',pvLayout);pvLayout();
 let pi=0,pk=[];
 function sbar(){if(!$('sbmode'))return;const live=!DEMO;$('sbmode').textContent=live?'live':'demo';$('sbm').className='sg mode '+(live?'live':'demo');if(!last)return;const sv=(id,t)=>{$(id).querySelector('.v').textContent=t},t=last.steps.reduce((a,x)=>a+x.ms,0),u=!!last.failover_used;
   sv('sbstack',STK(lastReq.stack).label+' · '+SRV(lastReq.server).label);sv('sbfo',u?'failover used':'failover idle');$('sbfo').classList.toggle('warn',u);$('sbfo').querySelector('.bi').className='bi '+(u?'bi-arrow-repeat':'bi-shield-check');sv('sbrun','#'+(last.run_id||'\u2013'));sv('sbms',t>=1000?(t/1000).toFixed(1)+' s':t+' ms')}
@@ -106,12 +106,51 @@ $('cats').addEventListener('click',e=>{if(!e.target.closest('.cat'))return;setTi
 new MutationObserver(fadeCats).observe($('cats'),{childList:true});setTimeout(fadeCats,60);
 const DBPHP='<'+'?php\n// Starter PDO connection. Copy config.sample.php to config/config.php first.\n$cfg = require __DIR__ . "/config.php";\n$pdo = new PDO($cfg["dsn"], $cfg["user"], $cfg["pass"], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);\n';
 const CFGPHP='<'+'?php\nreturn ["dsn" => "mysql:host=127.0.0.1;dbname=app;charset=utf8mb4", "user" => "root", "pass" => ""];\n';
+const ROOTPHP=['<'+'?php',
+'// Root entry for shared hosting (Hostinger, cPanel and similar).',
+'// Upload everything in this package to public_html. Hosts look for index.php / index.html in the root folder, so this file serves the site from public/.',
+'$web = __DIR__ . "/public";',
+'if (is_file($web . "/index.php")) { chdir($web); require $web . "/index.php"; exit; }',
+'$page = $web . "/index.html";',
+'if (!is_file($page)) { http_response_code(500); exit("public/index.html is missing. Upload the whole package again."); }',
+'$html = (string)file_get_contents($page);',
+'header("Content-Type: text/html; charset=utf-8");',
+'if (stripos($html, "<base ") === false) {',
+'    // Relative links (css, js, images, ../api/...) keep working as if the page lived in public/.',
+'    $inject = \'<base href="public/">\' . <<<\'JS\'',
+'<script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest(\'a[href^="#"]\');if(!a)return;var id=a.getAttribute("href").slice(1),t=id&&document.getElementById(id);if(t){e.preventDefault();t.scrollIntoView({behavior:"smooth"});history.replaceState(null,"","#"+id)}});</script>',
+'JS;',
+'    $n = 0; $out = preg_replace("/<head([^>]*)>/i", "<head$1>" . $inject, $html, 1, $n);',
+'    $html = $n ? $out : $inject . $html;',
+'}',
+'echo $html;',''].join('\n');
+const HTACCESS=['# Hostinger / cPanel / any Apache or LiteSpeed host. Keep this file next to index.php in public_html.',
+'DirectoryIndex index.php index.html',
+'Options -Indexes',
+'<IfModule mod_rewrite.c>',
+'RewriteEngine On',
+'# Optional: send visitors to https (turn on the free SSL certificate first, then remove the # in front of the next two lines).',
+'# RewriteCond %{HTTPS} off',
+'# RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [R=301,L]',
+'RewriteRule ^(database|docs)(/|$) - [F,L]',
+'</IfModule>',
+'# Settings, secrets, SQL dumps and notes are never downloadable.',
+'<FilesMatch "^(\\.env.*|config\\.php|config\\.sample\\.php)$|\\.(sql|md|log|bak)$">',
+'  <IfModule mod_authz_core.c>',
+'    Require all denied',
+'  </IfModule>',
+'  <IfModule !mod_authz_core.c>',
+'    Deny from all',
+'  </IfModule>',
+'</FilesMatch>',''].join('\n');
 function blocks(t){const o=[];String(t||'').replace(/```(\w*)\n([\s\S]*?)```/g,(m,l,c)=>{o.push({l:l.toLowerCase(),c:c.trim()+'\n'});return m});return o}
-function runSteps(){const n=($('pkn').value||'ai-lab-site'),f=a=>a.map((x,i)=>(i+1)+'. '+x.replace(/\{n\}/g,n)).join('\n'),v=SRV(lastReq.server);return f(STK(lastReq.stack).run)+(v.run&&v.run.length?'\n\n### Run on '+v.label+' ('+(v.mode==='online'?'online':'localhost')+')\n'+f(v.run):'')}
+/* project name as typed ("MyProject_001") and as a safe folder/file name ("MyProject_001") */
+function pkSlug(){return String($('pkn').value||'').trim().replace(/[^a-z0-9_-]+/gi,'-').replace(/^-+|-+$/g,'')||'MyProject_001'}
+function runSteps(){const n=pkSlug(),f=a=>a.map((x,i)=>(i+1)+'. '+x.replace(/\{n\}/g,n)).join('\n'),v=SRV(lastReq.server);return f(STK(lastReq.stack).run)+(STK(lastReq.stack).host?'\n\n### Host online (Hostinger, cPanel)\n'+f(STK(lastReq.stack).host):'')+(v.run&&v.run.length?'\n\n### Run on '+v.label+' ('+(v.mode==='online'?'online':'localhost')+')\n'+f(v.run):'')}
 function readme(){return handoff()+'\n\n## How to run ('+STK(lastReq.stack).label+')\n'+runSteps()+'\n\n> Generated code is a starting point. Review docs/SECURITY.md and all code before using it.\n'}
 function buildFiles(){
   if(!last)return[];
-  const st=STK(lastReq.stack),n=($('pkn').value||'ai-lab-site'),php=lastReq.stack==='php-mysql',inc=k=>$('pk_'+k).checked;
+  const st=STK(lastReq.stack),n=pkSlug(),php=lastReq.stack==='php-mysql',inc=k=>$('pk_'+k).checked;
   const get=a=>last.steps.filter(s=>s.agent===a).slice(-1)[0]||{},fe=get('frontend'),be=get('backend'),se=get('security'),f=[],seen=new Set();
   const add=(path,content)=>{let q=path,i=2;while(seen.has(q))q=path.replace(/(\.\w+)?$/,'-'+(i++)+'$1');seen.add(q);f.push({path:q,content})};
   const safe=p=>{p=String(p||'').replace(/\\/g,'/').replace(/^\.?\/+/,'');return p&&!p.includes('..')&&/^[\w.\/-]+$/.test(p)?p:''};
@@ -126,6 +165,7 @@ function buildFiles(){
   if(inc('se'))add('docs/SECURITY.md','# Security review\n\n'+(se.output||'(empty)')+'\n');
   if(inc('st')){
     if(php){add('api/db.php',DBPHP);add('api/config.sample.php',CFGPHP)}
+    if(php&&st.web){add('index.php',ROOTPHP);add('.htaccess',HTACCESS)}
     add('docs/SETUP.md','# Setup: '+st.label+'\n\n'+runSteps()+'\n');
     if(st.env)add('.env.example',st.env)}
   if(inc('rd'))add('README.md',readme());
@@ -144,11 +184,11 @@ $('pko').querySelector('[value=folder]').disabled=DEMO;$('pbuild').textContent=D
 $('pbuild').onclick=async()=>{
   const files=buildFiles();if(!files.length)return toast('Select at least one item');
   if(DEMO)return toast('Demo: the PHP build downloads the ZIP. Click files to preview or copy them.');
-  const body={name:$('pkn').value,files,output:$('pko').value};$('pbuild').disabled=true;
+  const body={name:$('pkn').value,files,output:$('pko').value},bb=$('pbuild'),lbl=bb.textContent;bb.disabled=true;bb.classList.add('busy');bb.textContent='Building…';
   try{
     if(body.output==='folder'){const r=await api('package',body);toast(`Saved ${r.count} files to ${r.saved}`)}
     else{const r=await fetch('?api=package',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF':CSRF},body:JSON.stringify(body)});
       if(!r.ok){let m='Build failed';try{m=(await r.json()).error||m}catch(e){}throw new Error(m)}
       const u=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=u;a.download=(body.name||'site')+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('ZIP downloaded')}
   }catch(e){toast(e.message)}
-  $('pbuild').disabled=false};
+  bb.disabled=false;bb.classList.remove('busy');bb.textContent=lbl};

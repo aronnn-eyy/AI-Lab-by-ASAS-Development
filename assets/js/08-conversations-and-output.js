@@ -8,7 +8,7 @@ let convs=[],cur=null,pend=[],pimg=[],ACTIMG=[],busy=false,lastHtml='',canSave=t
 let ctl=null,paused=false,stopped=false,resumeFn=null,queue=[],STREAM=null;
 /* A refresh or closed tab cancels the running fetch(). That is not a failure: the build is checkpointed after every step and resumed on load. */
 let leaving=false;addEventListener('beforeunload',()=>{leaving=true});addEventListener('pagehide',()=>{leaving=true});addEventListener('pageshow',()=>{leaving=false});
-const exH=o=>{const m=String(o||'').match(/```html\s*\n([\s\S]*?)```/i);return m?m[1]:''};
+const exH=o=>extractHtml(o);
 function runSave(o){o.t=Date.now();try{localStorage.setItem('tri_run',JSON.stringify(o))}catch(e){try{o.done=o.done.map(d=>d&&{...d,html:undefined});o.lh='';localStorage.setItem('tri_run',JSON.stringify(o))}catch(x){}}}
 function runClear(){try{localStorage.removeItem('tri_run')}catch(e){}}
 let RUN=null;   // the build that is running now: {conv, el}. It belongs to ITS chat, so opening another chat does not stop it or mix into it
@@ -21,7 +21,11 @@ function pipeResume(c){if(busy||!c)return;let rs=null;try{rs=JSON.parse(localSto
 const mk=()=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),title:'New chat',t:Date.now(),msgs:[],files:[]});
 const opts=()=>({imgp:$('imgp').value,vdp:$('vdp').value,lgo:$('lgo').value,frontend:$('fe').value,stack:$('stack').value,lang:$('lang').value,server:$('srv').value,css:$('css').value,outage:$('outage').value,backend:$('bp').value,security:$('sp').value,retries:+$('rt').value,fallback:$('fb').value,analyst:$('an').value,creative:$('cr').value,disabled:PREF.filter(p=>!aiOn(p)),failover:PC.failover,chain:PC.chain,adv:typeof advPayload==='function'?advPayload():undefined});
 const scrollEnd=()=>{$('msgs').scrollTop=1e9};
-function extractHtml(o){const m=/```html\s*([\s\S]*?)```/.exec(o||'');return m?m[1].trim():(/<html/i.test(o||'')?o:'')}
+/* The page from an AI reply. Works when the closing fence is missing (reply cut off), when there is text before the page, and never lets a stray ```html reach the preview. */
+function extractHtml(o){o=String(o||'');const m=/```html[ \t]*\r?\n?([\s\S]*?)(?:```|$)/i.exec(o);let h=m?m[1]:'';
+  if(!h.trim()){const i=o.search(/<!doctype html|<html[\s>]/i);if(i<0)return'';h=o.slice(i)}
+  h=h.replace(/```[\s\S]*$/,'').trim();const j=h.search(/<!doctype|<html|<head|<body/i);if(j>0)h=h.slice(j);
+  return h.indexOf('<')<0?'':h}
 function parseJSON(t){try{const m=/\{[\s\S]*\}/.exec(t||'');return m?JSON.parse(m[0]):null}catch(e){return null}}
 function loadConvs(){try{const v=JSON.parse(localStorage.getItem(LSK)||'[]',(k,x)=>typeof x==='string'&&/^media\/[\w.-]+$/.test(x)?'?api=media&f='+x.slice(6):x);convs=Array.isArray(v)?v:[]}catch(e){convs=[]}
   try{localStorage.setItem('tri_t','1');localStorage.removeItem('tri_t')}catch(e){canSave=false}

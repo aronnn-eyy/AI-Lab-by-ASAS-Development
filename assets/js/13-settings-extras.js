@@ -20,7 +20,7 @@ function drawProfiles(){
     :`<div class="pfh"><span class="pfav lg" style="--pc:var(--mut)"><i class="bi bi-person-dash"></i></span><div class="pfhm"><b>No active profile</b><small>Create a profile and save your keys in it, or keep using keys from config/config.php or the environment.</small></div></div>`;
   if(list)list.innerHTML=L.length?L.map(a=>{const on=a.id===u;
     const chips=KEYP.filter(p=>a.has&&a.has[p]).map(p=>`<span class="pfchip" style="--pc:${PCOL[p]||'#888'}" title="${esc(NAMES[p])} ${esc(a.hint[p]||'')}"><i class="bi bi-${PICON[p]||'key'}"></i></span>`).join('')||'<span class="pfnok">No keys yet</span>';
-    return `<div class="pfcard${on?' on':''}" data-id="${a.id}">${av(a)}<div class="pfm"><div class="pft"><b>${esc(nm(a))}</b>${on?'<span class="pfbadge on">Active</span>':''}${a.remember?'<span class="pfbadge" title="Encrypted and kept on this computer"><i class="bi bi-shield-lock"></i> Remembered</span>':''}</div>${a.note?`<small>${esc(a.note)}</small>`:''}<div class="pfchips">${chips}</div></div><div class="pfact">${on?'':`<button type="button" class="kb" data-pf="use" title="Use this profile" aria-label="Use ${esc(a.name)}"><i class="bi bi-check2-circle"></i></button>`}<button type="button" class="kb" data-pf="edit" title="Edit" aria-label="Edit ${esc(a.name)}"><i class="bi bi-pencil"></i></button><button type="button" class="kb del" data-pf="del" title="Delete" aria-label="Delete ${esc(a.name)}"><i class="bi bi-trash"></i></button></div></div>`}).join('')
+    return `<div class="pfcard${on?' on':''}" data-id="${a.id}">${av(a)}<div class="pfm"><div class="pft"><b>${esc(nm(a))}</b>${on?'<span class="pfbadge on">Active</span>':''}${KS.canstore===false?'':'<span class="pfbadge" title="Saved in your database; API keys are encrypted"><i class="bi bi-shield-lock"></i> Saved</span>'}</div>${a.note?`<small>${esc(a.note)}</small>`:''}<div class="pfchips">${chips}</div></div><div class="pfact">${on?'':`<button type="button" class="kb" data-pf="use" title="Use this profile" aria-label="Use ${esc(a.name)}"><i class="bi bi-check2-circle"></i></button>`}<button type="button" class="kb" data-pf="edit" title="Edit" aria-label="Edit ${esc(a.name)}"><i class="bi bi-pencil"></i></button><button type="button" class="kb del" data-pf="del" title="Delete" aria-label="Delete ${esc(a.name)}"><i class="bi bi-trash"></i></button></div></div>`}).join('')
     :'<div class="none">No profiles yet. Press New profile to add one together with its API keys.</div>';
   const b=$('pfb');if(b){const x=b.querySelector('.av');x.style.background=cur?cur.color:'';x.innerHTML='<i class="bi bi-person-gear"></i>';b.title='Settings and profile';b.setAttribute('aria-label',b.title)}
   syncProfUI(cur);drawStrip();drawPfUsage()}
@@ -50,7 +50,7 @@ function pfOpen(id){const a=A().find(x=>x.id===id);
 <label for="pf_note">Note <small>optional</small></label><input type="text" id="pf_note" maxlength="120" autocomplete="off" placeholder="e.g. Free keys for side projects" value="${esc(a?a.note:'')}">
 <label>API keys</label>${a&&a.n?`<div class="pfsaved">${KEYP.filter(p=>a.has[p]).map(p=>`<span class="pfsk">${NAMES[p]} <code>${esc(a.hint[p]||'')}</code><button type="button" data-rm="${p}" aria-label="Remove the ${NAMES[p]} key"><i class="bi bi-x"></i></button></span>`).join('')}</div>`:''}
 <div id="pf_rows"></div><button type="button" class="mini" id="pf_addrow"><i class="bi bi-plus-lg"></i> Add an API key</button>
-<label class="pfck"><input type="checkbox" id="pf_rem"${a&&a.remember?' checked':''}${KS.canstore===false?' disabled':''}><span>Remember this profile on this computer<small>Keys are encrypted and kept outside the web folder, so they are still here after you close the browser.${KS.canstore===false?' This needs the PHP openssl extension.':''}</small></span></label>
+<div class="pfck"><i class="bi bi-shield-lock"></i><span>Saved in your database<small>${KS.canstore===false?'The database or the PHP openssl extension is not available, so this profile only lasts for this session. Start MySQL and enable openssl.':'API keys are encrypted (AES-256-GCM) before they are stored. A saved profile is never deleted automatically, only when you press Delete.'}</small></span></div>
 ${act?'':`<label class="pfck"><input type="checkbox" id="pf_use"${a?'':' checked'}><span>Use this profile for every AI</span></label>`}
 <div class="row"><button type="button" class="btn ghost" id="pf_cancel">Cancel</button><button type="button" class="btn" id="pf_save">Save profile</button></div>`;
   if(!a)pfAddRow();else $('pf_name').focus();
@@ -59,8 +59,8 @@ async function pfSave(){const name=$('pf_name').value.trim();if(!name){toast('Gi
   const keys={};document.querySelectorAll('#pf_rows .pfrow').forEach(r=>{const p=r.querySelector('select').value,v=r.querySelector('input').value.trim();if(v)keys[p]=v});
   const n=Object.keys(keys).length,b=$('pf_save');b.disabled=true;
   try{const u=$('pf_use');
-    const r=await api('profile',{id:EDIT.id,name,color:EDIT.color,icon:EDIT.icon,note:$('pf_note').value.trim(),remember:$('pf_rem').checked,use:u?u.checked:false,keys});
-    clearShow();applyKS(r);redrawAll();pfClose();toast('"'+name+'" saved'+(n?' with '+n+' key'+(n>1?'s':''):''))}
+    const r=await api('profile',{id:EDIT.id,name,color:EDIT.color,icon:EDIT.icon,note:$('pf_note').value.trim(),remember:true,use:u?u.checked:false,keys});
+    clearShow();applyKS(r);redrawAll();pfClose();toast(r.canstore===false?'"'+name+'" kept for this session only: the database or openssl is not available':'"'+name+'" saved'+(n?' with '+n+' encrypted key'+(n>1?'s':''):''))}
   catch(e){toast(e.message||'Could not save the profile');const b2=$('pf_save');if(b2)b2.disabled=false}}
 $('pfhero').addEventListener('click',async e=>{const t=e.target.closest('[data-pf="avatar"],[data-qc],[data-qi]');if(!t)return;
   if(t.dataset.pf==='avatar'){QA=!QA;const q=$('pfqa');if(q)q.hidden=!QA;return}
@@ -72,7 +72,7 @@ $('pfstrip').addEventListener('click',e=>{if(e.target.closest('#pfs_new')){dtab(
 $('pflist').addEventListener('click',async e=>{const b=e.target.closest('[data-pf]');if(!b)return;const id=b.closest('.pfcard').dataset.id,a=A().find(x=>x.id===id);if(!a)return;
   if(b.dataset.pf==='edit')pfOpen(id);
   else if(b.dataset.pf==='use'){clearShow();await aCall({op:'use',id},'Every AI now uses '+nm(a))}
-  else if(b.dataset.pf==='del'&&confirm('Delete the profile "'+nm(a)+'" and its saved keys?'+(a.remember?' It is also removed from this computer.':''))){if(EDIT&&EDIT.id===id)pfClose();await aCall({op:'delete',id},'"'+nm(a)+'" deleted')}});
+  else if(b.dataset.pf==='del'&&confirm('Delete the profile "'+nm(a)+'" and its saved keys?'+' It is removed from the database for good.')){if(EDIT&&EDIT.id===id)pfClose();await aCall({op:'delete',id},'"'+nm(a)+'" deleted')}});
 $('pfed').addEventListener('click',async e=>{const t=e.target;let b;
   if(b=t.closest('[data-c]')){EDIT.color=b.dataset.c;document.querySelectorAll('#pf_col button').forEach(x=>x.classList.toggle('on',x===b))}
   else if(b=t.closest('[data-i]')){EDIT.icon=b.dataset.i;document.querySelectorAll('#pf_ic button').forEach(x=>x.classList.toggle('on',x===b))}
@@ -139,7 +139,7 @@ $('pr_file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
   catch(err){toast('That file is not an AI Lab settings export')}};
 $('pr_reset').onclick=()=>{if(confirm('Reset routing, models, budgets, alerts and appearance to their defaults? API keys and profiles are not touched.')){SETKEYS.forEach(k=>LS.del(k));location.reload()}};
 $('pr_wipe').onclick=async()=>{const L=A();if(!L.length){toast('There are no profiles');return}
-  if(!confirm('Delete all '+L.length+' profile'+(L.length>1?'s':'')+' and their saved keys? Remembered profiles are also removed from this computer.'))return;
+  if(!confirm('Delete all '+L.length+' profile'+(L.length>1?'s':'')+' and their saved keys? They are removed from the database for good.'))return;
   try{let r;for(const a of L)r=await api('account',{op:'delete',id:a.id});pfClose();clearShow();applyKS(r);redrawAll();toast('All profiles deleted')}catch(err){toast(err.message||'Could not delete every profile');try{applyKS(await api('config',{}));redrawAll()}catch(x){}}};
 
 /* ---------- Wiring ---------- */

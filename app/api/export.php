@@ -1,7 +1,7 @@
 <?php
 /* API: exporting generated sites (ZIP download or a folder in the private data folder) and the Access backup. */
 function api_package(array $in): void {
-    $name = trim(preg_replace('/[^a-z0-9_-]+/i', '-', (string)($in['name'] ?? '')), '-') ?: 'ai-lab-site';
+    $name = trim(preg_replace('/[^a-z0-9_-]+/i', '-', (string)($in['name'] ?? '')), '-') ?: 'MyProject_001';
     $name = substr($name, 0, 60);
     $files = []; $total = 0;
     foreach (array_slice($in['files'] ?? [], 0, 60) as $f) {

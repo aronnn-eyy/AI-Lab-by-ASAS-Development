@@ -103,4 +103,4 @@ function crypto_status(): array {
 }
 
 /** Every MySQL text column that holds a document. The CLI (bin/ailab.php) uses this list to encrypt old rows or change the key. */
-const DB_SEALED = ['pipeline_runs' => ['prompt'], 'agent_trace_logs' => ['error_message', 'output'], 'chat_messages' => ['content', 'meta', 'error']];
+const DB_SEALED = ['pipeline_runs' => ['prompt'], 'agent_trace_logs' => ['error_message', 'output'], 'chat_messages' => ['content', 'meta', 'error'], 'saved_profiles' => ['api_keys']];

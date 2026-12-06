@@ -5,4 +5,5 @@ CREATE USER IF NOT EXISTS 'ailab'@'localhost' IDENTIFIED BY 'CHANGE-THIS-PASSWOR
 GRANT SELECT, INSERT, UPDATE, DELETE ON triagent.* TO 'ailab'@'localhost';
 -- The app creates the chat table itself on first use. If you prefer, give it that one right as well:
 -- GRANT CREATE ON triagent.* TO 'ailab'@'localhost';
+-- Same for the saved_profiles table (profiles and encrypted API keys); or run database/upgrade-profiles.sql once as root.
 FLUSH PRIVILEGES;

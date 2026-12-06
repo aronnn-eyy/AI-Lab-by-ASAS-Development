@@ -24,7 +24,7 @@ function acct_dup(string $name, string $exceptId = ''): bool {
     foreach (($_SESSION['accts'] ?? []) as $id => $a) if ($id !== $exceptId && strcasecmp($a['name'] ?? '', $name) === 0) return true;
     return false;
 }
-// ---- Profiles: an account plus a colour, an icon, a note and an optional "remember on this computer" switch ----
+// ---- Profiles: an account plus a colour, an icon, a note and saved encrypted in the database ----
 const PROFILE_COLORS = ['#4f8ef7', '#7fb77e', '#d9a441', '#e5655c', '#b07be8', '#2fb6b0', '#e57fb0', '#8a8f98'];
 const PROFILE_ICONS  = ['person', 'briefcase', 'building', 'house', 'rocket-takeoff', 'code-slash', 'mortarboard', 'shop', 'controller', 'star', 'heart', 'lightning-charge'];
 function acct_note(string $s): string {
@@ -37,8 +37,7 @@ function prof_clean_meta(array $in, array $base = []): array {   // only known c
     $i = (string)($in['icon'] ?? ($base['icon'] ?? ''));
     if (!in_array($i, PROFILE_ICONS, true)) $i = in_array($base['icon'] ?? '', PROFILE_ICONS, true) ? $base['icon'] : 'person';
     $n = array_key_exists('note', $in) ? acct_note((string)$in['note']) : (string)($base['note'] ?? '');
-    $r = array_key_exists('remember', $in) ? (bool)$in['remember'] : (bool)($base['remember'] ?? false);
-    return ['color' => $c, 'icon' => $i, 'note' => $n, 'remember' => $r];
+    return ['color' => $c, 'icon' => $i, 'note' => $n, 'remember' => true];   // every profile is saved (encrypted) in the database now
 }
 function acct_create(string $name, array $meta = []): string {
     $base = $name; $n = 2; while (acct_dup($name)) $name = $base . ' ' . $n++;

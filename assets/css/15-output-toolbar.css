@@ -1,0 +1,22 @@
+/* Right-hand column: one view at a time (Preview, Pipeline, Package, Inspector) chosen from the toolbar at the bottom, so the display never scrolls. */
+.out{display:flex;flex-direction:column;overflow:hidden;gap:10px}
+.out>.card{display:none;flex:1 1 auto;min-height:0;margin:0;flex-direction:column;overflow:auto}
+.out[data-v=preview]>#pvcard,.out[data-v=pipe]>#pipecard,.out[data-v=pkg]>#pkgcard:not([hidden]),.out[data-v=insp]>#inspcard{display:flex}
+.out>#pvcard{overflow:hidden}
+.out>#pvcard>.hd{flex:none}
+.out #pvcard .pv{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.out #pvcard .pvs{flex:1 1 auto;min-height:0;height:auto!important}
+.out #pvcard .pv .empty{inset:34px 0 0}
+.out #insp{flex:1 1 auto;max-height:none;min-height:0}
+.out #pkgcard #fpre{max-height:200px}
+.otb{flex:none;display:flex;gap:6px;padding:6px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.otb button{flex:1 1 0;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 8px;border:1px solid transparent;border-radius:10px;background:none;color:var(--mut);font:600 12.5px var(--mono);position:relative;transition:background .15s,color .15s,border-color .15s}
+.otb button:hover:not(:disabled){color:var(--ink);background:var(--bar)}
+.otb button.on{color:var(--ink);border-color:var(--blue);background:var(--bar)}
+.otb button:disabled{opacity:.4;cursor:not-allowed}
+.otb button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.otb .lv{display:none;width:7px;height:7px;border-radius:50%;background:var(--ok);animation:otbp 1.4s infinite}
+.otb button.live .lv{display:inline-block}
+@keyframes otbp{50%{opacity:.25}}
+@media(max-width:420px){.otb button span{display:none}}
+@media(prefers-reduced-motion:reduce){.otb .lv{animation:none}}

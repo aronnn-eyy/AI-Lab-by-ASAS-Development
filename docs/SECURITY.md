@@ -12,7 +12,7 @@ This page explains what is protected, how, what is **not** protected, and how to
 | Pictures, logos, banners, video | `~/.ai-lab/media/NAME.enc` | AES-256-GCM in 1 MiB chunks (streams and seeks without decrypting the whole file) |
 | Preview pages | `~/.ai-lab/tmp/preview/ID.enc` | Same file format, deleted after an hour |
 | PHP sessions (they hold API keys typed into the app) | `~/.ai-lab/sessions/` | Whole session encrypted |
-| Remembered key profiles | `~/.ai-lab/profiles.enc` | AES-256-GCM (separate key file) |
+| Saved profiles and their API keys | MySQL `saved_profiles.api_keys` | AES-256-GCM, `enc1:` text, same master key as the rest. Profile name, colour, icon and note are plain labels. Never deleted automatically |
 
 Not encrypted on purpose: table structure, timestamps, provider names, numeric counters, the usage log (`~/.ai-lab/usage/usage.json`: model names, token counts, status codes), and the exports you ask for (a generated site has to be readable to run).
 
@@ -84,7 +84,7 @@ AI Lab is built as a single-user tool for your own machine. If you must expose i
 4. Use a **limited MySQL user** (`database/create-user.sql`).
 5. Keep `config/`, `app/`, `views/`, `database/`, `docs/`, `bin/`, `tests/` unreachable (the shipped `.htaccess` does this on Apache; on nginx add `location ~ ^/(app|config|views|database|docs|bin|tests|skills)/ { deny all; }`).
 6. Restrict by IP or add a reverse-proxy login as well. A single shared password is not a user system.
-7. Remember the AI provider keys typed in the app live in the (encrypted) session: use a private browser profile.
+7. Saved API keys are encrypted in MySQL and copied into the (encrypted) session while you use the app: use a private browser profile, and keep the master key (`php bin/ailab.php export-key`) somewhere safe, because without it saved keys cannot be opened.
 
 ## 8. Checklist
 

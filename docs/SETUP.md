@@ -21,7 +21,7 @@ Web UI account (PHP session only) → `API_KEYS` in `config/config.php` → envi
 - **Universal account.** The list at the top picks the username every AI uses. Select `work` and Groq, Gemini, Claude and the rest all use the `work` keys at once. An AI that has no key under that username falls back to `config/config.php` or the environment. Codex reuses that username's ChatGPT key when it has no Codex key of its own.
 - **Save keys.** A key you type (disk icon, Enter or *Save keys to session*) is saved under the username selected at the top. If no username exists yet it is saved under `Default`.
 - **Switch one AI.** When two or more usernames have a key for the same AI, a small list appears under that row. Choose another username to use it for that AI only, or `Follow universal` to go back. Choosing a universal account again clears these per-AI switches.
-- Everything stays in the PHP session. Only the last 4 characters of a key are ever sent back to the browser.
+- Profiles and their keys are saved in MySQL (`saved_profiles`), encrypted with AES-256-GCM, and are never deleted automatically (not by a session timeout, not by closing the browser). Only the Delete button removes them. Profiles an older version kept in `~/.ai-lab/profiles.enc` are imported once. Only the last 4 characters of a key are ever sent back to the browser.
 
 | Model | Cost | Get a key | Env variable | Example `MODELS` value |
 |---|---|---|---|---|
@@ -131,7 +131,7 @@ Settings is split into tabs so each job has its own screen: **Routing**, **Model
 In **Settings > API configuration** each model row has its own controls:
 - **Eye**: show or hide. With a typed key it reveals the text you typed. With a saved key it switches between `saved (hidden)` and `saved ••••1234` (last 4 characters only). Greyed out when the row is empty.
 - **Disk**: saves only that key (Enter in the box does the same). Greyed out until you type something; turns blue while there is an unsaved key.
-- **Bin**: removes that key from this session. Shown only for keys saved in the web UI.
+- **Bin**: removes that key from its saved profile. Shown only for keys saved in the web UI.
 - A small line under each row says where the key comes from: saved in this session, from `config/config.php`, from the environment, or reusing the ChatGPT key (Codex). Keys from `config/config.php` or the environment cannot be removed from the UI.
 - The green dot shows a key is available. The full key is never sent back to the browser. **Save keys to session** still saves every box you filled in at once.
 - On phones each row wraps to two lines (name above, box and buttons below).
@@ -224,3 +224,10 @@ Open **Configuration > Backup**. It copies `pipeline_runs`, `agent_trace_logs` a
 - **Direct .accdb download**, only when the server is PHP on Windows (XAMPP): in `php.ini` remove the `;` before `extension=com_dotnet` and `extension=zip`, restart Apache, and have the Access Database Engine installed (the PHP and Access builds must both be 64-bit or both 32-bit).
 - MySQL stays the main database. The backup is a read-only copy; if MySQL is off, only the usage log is exported.
 - Files: `app/backup/access_backup.php` and the Backup tab in the settings screen. Note: this backup is written **readable** (decrypted) because you asked for a copy you can open in Access, so store the file somewhere private.
+
+## Output toolbar (right column)
+The right column shows one view at a time so the display never scrolls. The toolbar under it switches between **Preview** (the live page), **Pipeline** (what each AI is doing; the button pulses while steps are being written), **Package** (available after a build) and **Inspector** (step output, trace, handoff). Press the active button again to go back to the Preview. The preview strips any stray code fence (for example a visible ```html) and still shows a page when the AI reply was cut off before the closing fence.
+
+## Hosting a generated package on Hostinger / cPanel
+
+For the Native PHP + MySQL stack, Build package now adds an `index.php` and an `.htaccess` at the package root. Upload the whole package into `public_html` (File Manager or FTP): the host finds `index.php`, which serves `public/index.html`, and `.htaccess` blocks `database/`, `docs/`, `.sql`, `.md` and the config files from being downloaded.

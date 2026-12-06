@@ -20,7 +20,7 @@ $cmd = $argv[1] ?? 'help';
 $opts = []; foreach (array_slice($argv, 2) as $a) if (preg_match('/^--([a-z-]+)(?:=(.*))?$/', $a, $m)) $opts[$m[1]] = $m[2] ?? '1';
 
 /** [table => [id column, columns]] with a primary key to walk. */
-function cli_tables(): array { return ['pipeline_runs' => 'id', 'agent_trace_logs' => 'id', 'chat_messages' => 'id']; }
+function cli_tables(): array { return ['pipeline_runs' => 'id', 'agent_trace_logs' => 'id', 'chat_messages' => 'id', 'saved_profiles' => 'id']; }
 function cli_walk(PDO $pdo, callable $fn): void {
     foreach (DB_SEALED as $t => $cols) {
         try { $q = $pdo->query('SELECT `id`,`' . implode('`,`', $cols) . "` FROM `$t`"); } catch (Throwable $e) { continue; }   // table not created yet

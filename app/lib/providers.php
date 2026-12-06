@@ -76,8 +76,9 @@ function call_provider(string $p, string $system, string $prompt, array $imgs = 
             $t = ''; foreach ($j['candidates'][0]['content']['parts'] ?? [] as $pt) if (empty($pt['thought']) && isset($pt['text'])) $t .= $pt['text']; return $t;   // skip thought parts, join the rest
         case 'anthropic':
             $j = post_json('https://api.anthropic.com/v1/messages', ["x-api-key: $key", 'anthropic-version: 2023-06-01'], [
-                'model' => $m, 'max_tokens' => 4096, 'system' => $system, 'messages' => [['role' => 'user', 'content' => $imgs ? array_merge(array_map(fn($i) => ['type' => 'image', 'source' => ['type' => 'base64', 'media_type' => $i[0], 'data' => $i[1]]], $imgs), [['type' => 'text', 'text' => $prompt]]) : $prompt]]], $p);
-            return $j['content'][0]['text'] ?? '';
+                'model' => $m, 'max_tokens' => 8192, 'system' => $system, 'messages' => [['role' => 'user', 'content' => $imgs ? array_merge(array_map(fn($i) => ['type' => 'image', 'source' => ['type' => 'base64', 'media_type' => $i[0], 'data' => $i[1]]], $imgs), [['type' => 'text', 'text' => $prompt]]) : $prompt]]], $p);
+            $t = ''; foreach ($j['content'] ?? [] as $blk) if (($blk['type'] ?? '') === 'text') $t .= $blk['text'] ?? '';   // join every text block (a reply can have more than one)
+            return $t;
     }
     throw new RuntimeException("Unknown provider $p");
 }
@@ -119,5 +120,14 @@ function test_provider(string $p, ?string $model = null): array {
     catch (Throwable $e) { return $base + ['ok' => false, 'ms' => (int)((microtime(true) - $t) * 1000), 'error' => $e->getMessage()]; }
 }
 function extract_html(string $s): string {
-    return preg_match('/```html\s*(.*?)```/s', $s, $m) ? trim($m[1]) : (stripos($s, '<html') !== false ? $s : '');
+    // Also works when the closing fence is missing (reply cut off) or there is text before the page; a stray ```html never reaches the preview.
+    $h = '';
+    if (preg_match('/```html[ \t]*\r?\n?(.*?)(?:```|\z)/is', $s, $m)) $h = $m[1];
+    if (trim($h) === '') {
+        if (!preg_match('/<!doctype html|<html[\s>]/i', $s, $mm, PREG_OFFSET_CAPTURE)) return '';
+        $h = substr($s, $mm[0][1]);
+    }
+    $h = trim((string)preg_replace('/```.*\z/s', '', $h));
+    if (preg_match('/<!doctype|<html|<head|<body/i', $h, $mm, PREG_OFFSET_CAPTURE) && $mm[0][1] > 0) $h = substr($h, $mm[0][1]);
+    return strpos($h, '<') === false ? '' : $h;
 }

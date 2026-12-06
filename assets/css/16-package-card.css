@@ -1,0 +1,36 @@
+/* Package card buttons (Copy file / Build package) and every plain .btn.
+   Why this file exists: the app's buttons use Bootstrap's ".btn" class name, and Bootstrap's own ".btn:hover" and ".btn:active" rules
+   paint the background and text from --bs-btn-* variables the app never defined. On hover the blue background became transparent while
+   the label stayed white, so "Build package" vanished on the card. Defining those variables here fixes it for all plain .btn buttons
+   (Bootstrap's own btn-primary / btn-outline-* variants are left alone). */
+.btn:not([class*="btn-"]){
+  --bs-btn-color:#fff;--bs-btn-bg:var(--blue);--bs-btn-border-color:transparent;
+  --bs-btn-hover-color:#fff;--bs-btn-hover-bg:var(--blue);--bs-btn-hover-border-color:transparent;
+  --bs-btn-active-color:#fff;--bs-btn-active-bg:var(--blue);--bs-btn-active-border-color:transparent;
+  --bs-btn-disabled-color:#fff;--bs-btn-disabled-bg:var(--blue);--bs-btn-disabled-border-color:transparent;
+  --bs-btn-focus-shadow-rgb:128,128,128}
+.btn.ghost:not([class*="btn-"]){
+  --bs-btn-color:var(--ink);--bs-btn-bg:var(--bar);--bs-btn-border-color:var(--line);
+  --bs-btn-hover-color:var(--ink);--bs-btn-hover-bg:var(--soft);--bs-btn-hover-border-color:var(--blue);
+  --bs-btn-active-color:var(--ink);--bs-btn-active-bg:var(--soft);--bs-btn-active-border-color:var(--blue);
+  --bs-btn-disabled-color:var(--ink);--bs-btn-disabled-bg:var(--bar);--bs-btn-disabled-border-color:var(--line)}
+
+/* Package card: two equal buttons side by side, stacked (Build package first) on a narrow phone. */
+#pkgcard .row:has(>.btn){display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+#pkgcard .row>.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin:0;min-height:44px;line-height:1.2;box-shadow:0 0 0 0 transparent}
+@media(max-width:560px){#pkgcard .row:has(>.btn){grid-template-columns:1fr}#pkgcard #pbuild{order:-1}}
+
+/* Hover only where a real pointer exists, so a tap on a phone does not leave the button stuck in its hover look. */
+@media(hover:hover){
+  #pkgcard #pbuild:hover:not(:disabled){filter:brightness(1.1);transform:translateY(-1px);box-shadow:0 6px 16px color-mix(in srgb,var(--blue) 32%,transparent)}
+  #pkgcard #pcopy:hover:not(:disabled){background:var(--soft);border-color:var(--blue);transform:translateY(-1px)}
+}
+#pkgcard .row>.btn:active:not(:disabled){transform:scale(.985);filter:brightness(.94);box-shadow:none}
+#pkgcard .row>.btn:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+#pkgcard .row>.btn:focus:not(:focus-visible){outline:0}
+
+/* Building: the label changes to "Building…" with a small spinner and the button keeps its colour instead of fading out. */
+#pkgcard #pbuild:disabled{opacity:1;cursor:progress;filter:brightness(.9)}
+#pkgcard #pbuild.busy::before{content:"";width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:pkspin .7s linear infinite}
+@keyframes pkspin{to{transform:rotate(360deg)}}
+#pkgcard .row:has(>.btn)+.note{margin-top:10px}

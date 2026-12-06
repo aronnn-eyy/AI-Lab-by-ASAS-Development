@@ -34,7 +34,7 @@ $('save').onclick=async()=>{const keys={};Object.keys(NAMES).forEach(p=>{const e
 /* friendly messages: raw provider errors stay in the tooltip, the user sees what to do next */
 function friendlyErr(raw,agent){const e=String(raw||'');if(!e)return '';
   if(/no api key|no key set/i.test(e))return 'No API key is set for this AI. Add one in Settings > API keys, or change the AI model.';
-  if(/no credits remaining|insufficient.?quota|insufficient_quota|billing|add credits to continue/i.test(e))return 'This AI account is low on credit. Add credit at the provider, or switch to a free model (e.g. Groq) in Settings > Routing.';
+  if(/no credits remaining|insufficient.?quota|insufficient_quota|billing|add credits to continue/i.test(e))return 'Claude has no credit left on this account, and no free backup AI is set up yet. Add a free Groq or Gemini key in Settings > API keys (keep Failover on) and AI Lab will answer with it automatically. Or add credit at the provider.';
   if(agent==='video'&&/404|not found|not supported|predictLongRunning|veo|billing|permission|403|quota|402|429|too long|taking too long|no video/i.test(e))return 'Your free AI model can\u2019t generate video. Please change the AI model (Settings > Routing > AI models) or add a paid Gemini key.';
   if(/FREE_LIMIT|free limit|HTTP 402|HTTP 429|rate.?limit|quota|exhausted|resource_exhausted/i.test(e))return 'The free AI model reached its limit. Wait about a minute and try again, or change the AI model.';
   if(/HTTP 40[13]|api key|unauthor|permission|invalid.*key/i.test(e))return 'This AI model didn\u2019t accept the API key. Check your key in Settings, or change the AI model.';
@@ -83,8 +83,8 @@ const PVFIX='<script>('+function(){
 function pvDoc(h){h=String(h||'');if(!h)return '';return /<head[^>]*>/i.test(h)?h.replace(/<head[^>]*>/i,m=>m+PVFIX+PVGUARD):PVFIX+PVGUARD+h}
 /* The preview page is stored (encrypted) on the server and shown from ?api=preview, inside a sandbox with no network and no access to this app. */
 let PVSEQ=0;
-function setPreview(h){const f=$('prev'),my=++PVSEQ;h=String(h||'');
-  if(!h){f.src='about:blank';return}
+function setPreview(h){const f=$('prev'),my=++PVSEQ;h=String(h||'').replace(/^\s*```[a-z]*[ \t]*\r?\n?/i,'').replace(/\r?\n?```\s*$/,'');
+  if(!h.trim()){f.src='about:blank';return}
   fetch('?api=preview_put',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF':CSRF},body:JSON.stringify({html:pvDoc(h)})}).then(r=>r.json()).then(j=>{if(my===PVSEQ&&j&&j.id)f.src='?api=preview&id='+j.id}).catch(()=>{})}
 /* logos and banners: render the SVG to a JPEG (white background, long side 2400 px) so there is a file that opens everywhere */
 function loadImg(u){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>no(new Error('Could not load the image'));im.src=u})}

@@ -23,6 +23,14 @@ t(unseal($s, 'chat_messages.content', random_bytes(32)) === null, 'wrong key is 
 t(db_open(db_seal_piece('one ', 'c') . db_seal_piece('two', 'c'), 'c') === 'one two', 'streamed pieces join back together');
 t(db_seal(null, 'c') === null && db_open(null, 'c') === null, 'NULL stays NULL');
 
+section('Saved profile keys');
+$pj = json_encode(['claude' => 'sk-ant-PROFILE-SECRET-123']);
+$ps = seal($pj, PROF_CTX);
+t(crypto_sealed($ps) && strpos($ps, 'PROFILE-SECRET') === false, 'a profile key document is stored as ciphertext');
+t(unseal($ps, PROF_CTX) === $pj, 'profile keys round trip');
+t(unseal($ps, 'chat_messages.content') === null, 'profile keys will not open as another column');
+t(in_array('api_keys', DB_SEALED['saved_profiles'], true), 'saved_profiles.api_keys is part of key rotation and migrate');
+
 section('Key file');
 $kf = crypto_key_file();
 t(is_file($kf) && (fileperms($kf) & 0777) === 0600, 'key file exists with mode 0600');
