@@ -1,0 +1,41 @@
+{
+ "version": 1,
+ "order": ["ux", "frontend", "backend", "security", "qa"],
+ "stages": {
+  "ux": {
+   "label": "UI/UX Agent", "short": "UX", "icon": "palette", "role": "ux", "on": true,
+   "tag": "design spec before code",
+   "doing": "Designing the UI/UX (flows, layout, tokens, accessibility)",
+   "desc": "Plans user flows, screens, layout at 360 / 768 / 1280 px, design tokens, component states and accessibility before any code is written. Its spec is handed to the Frontend and Backend agents."
+  },
+  "frontend": {
+   "label": "Frontend Agent", "short": "FE", "icon": "window-desktop", "role": "fe", "on": true,
+   "tag": "builds the page",
+   "doing": "Writing the page (HTML, CSS, JavaScript)",
+   "desc": "Builds the single-file visual prototype that you see in the live preview. With ChatGPT + Gemini selected, the second AI improves the first draft."
+  },
+  "backend": {
+   "label": "Backend Agent", "short": "BE", "icon": "hdd-rack", "role": "be", "on": true,
+   "tag": "API, schema and code",
+   "doing": "Writing the backend (endpoints, validation, schema, code)",
+   "desc": "Writes the endpoints, request validation, SQL schema and server code for the chosen stack, matching the fields and states the UI needs."
+  },
+  "security": {
+   "label": "Security Agent", "short": "SE", "icon": "shield-check", "role": "se", "on": true,
+   "tag": "checklist review + code scan",
+   "doing": "Reviewing the code against the security checklist",
+   "desc": "Checks the frontend and backend against the security checklist you choose, item by item (pass, fail, partial, n/a), and the server also scans the generated code with fixed rules."
+  },
+  "qa": {
+   "label": "QA Agent", "short": "QA", "icon": "patch-check", "role": "qa", "on": false,
+   "tag": "tests and bug hunt",
+   "doing": "Writing the test plan and checking for bugs",
+   "desc": "Writes acceptance tests, edge cases, API tests and a runnable test file, and lists bugs it spots in the generated code."
+  }
+ },
+ "presets": {
+  "quick": {"label": "Quick", "icon": "lightning-charge", "stages": ["frontend"]},
+  "standard": {"label": "Standard", "icon": "layers", "stages": ["frontend", "backend", "security"]},
+  "full": {"label": "Full", "icon": "stars", "stages": ["ux", "frontend", "backend", "security", "qa"]}
+ }
+}

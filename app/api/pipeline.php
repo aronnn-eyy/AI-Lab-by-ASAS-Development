@@ -3,6 +3,8 @@
 function ropts(array $in): array {
     $GLOBALS['ailab_css'] = pick_css($in['css'] ?? '');
     $GLOBALS['ailab_adv'] = adv_pick($in['adv'] ?? null);
+    $GLOBALS['ailab_sec'] = sec_pick($in['checks'] ?? null);   // the security checklist items switched on in Settings > Pipeline
+    $stg = array_values(array_filter((array)($in['stages'] ?? []), 'is_string'));   // stages switched on in Settings > Pipeline (used by the one-shot run)
     $fe = $in['frontend'] ?? '';
     $fb = $in['fallback'] ?? 'groq';
     return [($fe === 'both' || pick_provider($fe, '') !== '') ? $fe : 'both',
@@ -16,6 +18,9 @@ function ropts(array $in): array {
              'adv' => $GLOBALS['ailab_adv'],
              'retries' => max(0, min(2, (int)($in['retries'] ?? 1))),
              'fallback' => $fb === 'none' ? 'none' : pick_provider($fb, 'groq'),
+             'ux' => in_array('ux', $stg, true), 'uxp' => pick_provider($in['ux'] ?? '', 'gemini'),
+             'qa' => in_array('qa', $stg, true), 'qap' => pick_provider($in['qa'] ?? '', 'groq'),
+             'scan' => !array_key_exists('scan', $in) || filter_var($in['scan'], FILTER_VALIDATE_BOOLEAN),
              'failover' => !array_key_exists('failover', $in) || filter_var($in['failover'], FILTER_VALIDATE_BOOLEAN),
              'chain' => !array_key_exists('chain', $in) || filter_var($in['chain'], FILTER_VALIDATE_BOOLEAN)]];
 }
@@ -47,14 +52,14 @@ function api_begin(array $in): void {
 function api_step(array $in): void {
     [$mode, $stack, $out, $opt] = ropts($in);
     $ag = $in['agent'] ?? ''; $pvd = $in['provider'] ?? '';
-    if (!in_array($ag, ['analyst', 'frontend', 'backend', 'security', 'director', 'vector', 'writer'], true) || !isset(PROVIDERS[$pvd])) { http_response_code(422); exit('{"error":"bad agent or provider"}'); }
+    if (!in_array($ag, ['analyst', 'ux', 'frontend', 'backend', 'security', 'qa', 'director', 'vector', 'writer'], true) || !isset(PROVIDERS[$pvd])) { http_response_code(422); exit('{"error":"bad agent or provider"}'); }
     $dis = array_values(array_filter((array)($in['disabled'] ?? []), 'is_string'));   // AIs switched off in Routing > AI models
     if (in_array($pvd, $dis, true)) { http_response_code(422); exit('{"error":"This AI is turned off in Settings > Routing > AI models"}'); }
     if (in_array($opt['fallback'], $dis, true)) $opt['fallback'] = 'none';
     $var = in_array($in['variant'] ?? '', ['draft', 'improve', 'refine'], true) ? $in['variant'] : 'draft';
     $ptxt = trim(substr($in['prompt'] ?? '', 0, 4000)); $data = substr((string)($in['data'] ?? ''), 0, 400000);
-    if ($data !== '' && in_array($ag, ['frontend', 'backend', 'writer'], true)) $ptxt .= "\n\nAttached data (reference files the user provided):\n" . $data;
-    $imgs = in_array($ag, ['analyst', 'frontend', 'writer', 'director', 'vector'], true) ? clean_images($in['images'] ?? []) : [];
+    if ($data !== '' && in_array($ag, ['ux', 'frontend', 'backend', 'writer'], true)) $ptxt .= "\n\nAttached data (reference files the user provided):\n" . $data;
+    $imgs = in_array($ag, ['analyst', 'ux', 'frontend', 'writer', 'director', 'vector'], true) ? clean_images($in['images'] ?? []) : [];
     if ($imgs) $ptxt .= "\n\n(The user attached " . count($imgs) . " image(s) to this message. Look at them and use them as visual reference.)";
     [$sys, $pr] = agent_spec($ag, $stack, $ptxt, substr((string)($in['ctx'] ?? ''), 0, 30000), substr((string)($in['ctx2'] ?? ''), 0, 30000), $var, $opt['server'], $opt['lang'], (string)preg_replace('/[^a-z]/', '', (string)($in['kind'] ?? '')));
     session_write_close();   // release the session lock: Stop and queued messages never wait on a running call
@@ -62,6 +67,7 @@ function api_step(array $in): void {
     $st = run_agent(max(1, (int)($in['n'] ?? 1)), $ag, $pvd, $sys, $pr, ['retries' => $opt['retries'], 'fallback' => $opt['fallback'], 'outage' => $out, 'images' => $imgs, 'disabled' => $dis, 'failover' => $opt['failover'], 'chain' => $opt['chain']]);
     adv_clean($st, $opt);   // Icons only: drop any emoji the AI still typed
     if ($ag === 'frontend') $st['html'] = extract_html($st['output']);
+    if ($ag === 'security') $st = sec_attach($st, substr((string)($in['ctx'] ?? ''), 0, 30000), substr((string)($in['ctx2'] ?? ''), 0, 30000), $opt['scan']);   // checklist rows, score and code scan
     if ($ag === 'vector') $st['svg'] = extract_svg($st['output']);
     pipeline_trace(isset($in['run_id']) ? (int)$in['run_id'] : null, $st);
     echo json_encode($st); return;
@@ -77,4 +83,7 @@ function api_load(array $in): void {
 }
 function api_history(array $in): void {
     echo json_encode(history()); return;
+}
+function api_pipeline_config(array $in): void {
+    echo json_encode(pipe_public()); return;
 }

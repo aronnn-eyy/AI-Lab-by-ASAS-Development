@@ -95,6 +95,24 @@ t(adv_strip_emoji("Привет мир, 你好, café") === "Привет мир
 $st = ['agent' => 'frontend', 'output' => 'A ' . json_decode('"\ud83d\ude80"') . ' B']; adv_clean($st, ['adv' => ['noemoji' => true]]); t($st['output'] === 'A  B', 'adv_clean cleans the agent output when icons only is on');
 $st = ['agent' => 'security', 'output' => 'A ' . json_decode('"\ud83d\ude80"') . ' B']; adv_clean($st, ['adv' => ['noemoji' => true]]); t(strpos($st['output'], 'A ') === 0 && strlen($st['output']) > 5, 'security notes are not touched');
 
+section('Pipeline stages and security checklist');
+t(pipe_stage_ids() === ['ux', 'frontend', 'backend', 'security', 'qa'], 'pipeline.json lists the five stages in order');
+t(count(sec_items()) >= 20, 'the security checklist loads');
+t(count(sec_pick(null)) > 0 && count(sec_pick([])) === 0 && count(sec_pick(['INJ-01', 'nope'])) === 1, 'sec_pick: default set, empty list, unknown ids ignored');
+$GLOBALS['ailab_sec'] = sec_pick(['INJ-01', 'WEB-01']);
+$j = '```json' . "\n" . '{"results":[{"id":"INJ-01","status":"pass","finding":"","fix":""},{"id":"WEB-01","status":"fail","finding":"innerHTML","fix":"textContent"},{"id":"ZZZ-9","status":"pass"}],"summary":"ok",}' . "\n```\n## Top fixes";
+$p = sec_parse($j, $GLOBALS['ailab_sec']);
+t($p['ok'] && count($p['items']) === 2 && $p['items'][1]['status'] === 'fail', 'sec_parse reads the JSON block, tolerates a trailing comma, drops unknown ids');
+t(sec_parse('no json here', $GLOBALS['ailab_sec'])['items'][0]['status'] === 'unchecked', 'items the agent did not report are "unchecked"');
+$sc = sec_score($p['items']); t($sc['score'] === 63, 'score is weighted (critical 5 pass, high 3 fail = 5 of 8)');
+$scan = sec_scan([['label' => 'backend', 'text' => "```php\n// file: api/a.php\n\$q = \"SELECT * FROM u WHERE id=\" . \$_GET['id'];\n```"]]);
+t(count($scan['findings']) >= 1 && $scan['findings'][0]['id'] === 'INJ-01' && $scan['findings'][0]['where'] === 'api/a.php', 'code scan finds SQL built from input and names the file');
+t(!array_filter(sec_scan([['label' => 'x', 'text' => "```php\n\$s = \$pdo->prepare('SELECT 1 WHERE a=?'); echo htmlspecialchars(\$_GET['a']);\n```"]])['findings'], fn($f) => $f['id'] === 'INJ-01' || $f['id'] === 'WEB-01'), 'safe code is not flagged');
+$m = sec_merge([['id' => 'INJ-01', 'cat' => 'INJ', 'sev' => 'critical', 'title' => 't', 'status' => 'pass', 'finding' => '', 'fix' => '', 'scan' => false]], $scan['findings']);
+t($m[0]['status'] === 'fail' && $m[0]['scan'] === true, 'a scan finding overrides an AI "pass"');
+t(strpos(security_spec('php-mysql', 'xampp', '', '')[0], 'INJ-01 | critical') !== false, 'the Security Agent prompt lists the enabled checklist items');
+t(ux_spec('php-mysql', 'x', 'xampp', 'auto')[0] !== '' && qa_spec('php-mysql', 'x', '', '', 'xampp')[0] !== '', 'UI/UX and QA prompts exist');
+
 echo "\n" . ($fail ? "FAILED: $fail failed, $pass passed" : "OK: all $pass checks passed") . "\n";
 exec('rm -rf ' . escapeshellarg($tmp));
 exit($fail ? 1 : 0);

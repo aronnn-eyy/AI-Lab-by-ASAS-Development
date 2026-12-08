@@ -23,11 +23,12 @@
 <link rel="stylesheet" href="assets/css/14-logo-loader.css">
 <link rel="stylesheet" href="assets/css/15-output-toolbar.css">
 <link rel="stylesheet" href="assets/css/16-package-card.css">
+<link rel="stylesheet" href="assets/css/17-pipeline-studio.css">
 </head><body>
 <?php foreach (['header', 'sidebar', 'chat', 'output', 'dialogs-build', 'dialogs-settings', 'footer'] as $p) require VIEW_DIR . '/partials/' . $p . '.php'; ?>
 <?php /* The only inline script: values from the server. Everything else is loaded from assets/js (the page allows no other inline script). */ ?>
 <script nonce="<?= csp_nonce() ?>">
-const STACKS=<?= json_encode(stacks()) ?>;const TG=<?= json_encode(targets()) ?>;const CSRF=<?= json_encode($_SESSION['csrf']) ?>;const DEMO=false;let KS=<?= json_encode(key_state()) ?>;let HAS=KS.has;const MC=<?= json_encode(MODEL_CATALOG) ?>,MDEF=<?= json_encode(MODELS) ?>;
+const PIPE=<?= json_encode(pipe_public()) ?>;const STACKS=<?= json_encode(stacks()) ?>;const TG=<?= json_encode(targets()) ?>;const CSRF=<?= json_encode($_SESSION['csrf']) ?>;const DEMO=false;let KS=<?= json_encode(key_state()) ?>;let HAS=KS.has;const MC=<?= json_encode(MODEL_CATALOG) ?>,MDEF=<?= json_encode(MODELS) ?>;
 </script>
 <script src="<?= asset_url('app') ?>"></script>
 <script src="<?= asset_url('extras') ?>"></script>

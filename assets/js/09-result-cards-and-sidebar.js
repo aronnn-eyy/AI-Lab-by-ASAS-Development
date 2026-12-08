@@ -46,7 +46,7 @@ function rcHtml(run){
   const pf=rcParse(fe&&fe.output),pb=rcParse(be&&be.output),ps=rcParse(sec&&sec.output);
   h+=rcSection('Highlights',pf,6,false);
   if(pb.items.length||pb.intro.length)h+=rcSection('Backend and database',pb,4,false);
-  if(sec&&sec.output){const v=rcVerdict(sec.output);h+=rcSection('Security review',ps,5,true,'<span class="rbadge sm '+v[0]+'">'+v[1]+'</span>')}
+  if(sec&&sec.output){const v=sec.checks&&sec.checks.reviewed&&typeof pzVerdict==='function'?pzVerdict(sec.checks):rcVerdict(sec.output);h+=rcSection('Security review',ps,5,true,'<span class="rbadge sm '+v[0]+'">'+v[1]+'</span>')}
   const full=[['Highlights',pf.text],['Backend and database',pb.text],['Security review',ps.text]].filter(x=>x[1]);
   if(full.length)h+='<div class="rsec"><details class="rfull"><summary><span class="o">Read the original notes</span><span class="c">Hide the original notes</span></summary><div class="rfb">'+full.map(x=>'<h5>'+x[0]+'</h5>'+fmtTx(x[1])).join('')+'</div></details></div>';
   return h+'<div class="act"><button type="button" class="mini" data-a="rb"><i class="bi bi-arrow-repeat"></i> Rebuild</button><button type="button" class="mini" data-a="vw">View</button></div></div>'}
@@ -63,7 +63,7 @@ function drawMsg(m){const d=document.createElement('div');d._ts=m.ts;
 function showRun(run){last=run;lastReq={prompt:run.prompt,stack:run.stack,lang:$('lang').value,server:$('srv').value,css:$('css').value,frontend:$('fe').value,outage:'none'};sel=0;
   const f=[...run.steps].reverse().find(x=>x.agent==='frontend'&&x.html);
   if(f){lastHtml=f.html;setPreview(f.html);$('pv').classList.add('has')}else{setPreview('');$('pv').classList.remove('has')}
-  drawPipe(run.steps);drawTl();sbar();drawInsp();pi=0;drawPkg()}
+  drawPipe(run.steps);drawTl();sbar();drawInsp();pzImpl();pi=0;drawPkg()}
 function openConv(c){cur=c;try{localStorage.setItem('ai_cur',c.id)}catch(e){}pend=[];pimg=[];last=null;sel=0;lastHtml='';resetOut();const m=$('msgs');m.innerHTML='';m.classList.remove('swap');void m.offsetWidth;m.classList.add('swap');
   if(!c.msgs.length)m.innerHTML='<div class="hero"><img class="hlogo" src="assets/img/asas-icon.png" alt=""><h1 class="hgreet">'+(function(){var h=new Date().getHours();return h<5?'Hey, night owl':h<12?'Good morning':h<18?'Good afternoon':'Good evening'})()+'</h1></div>';
   else c.msgs.forEach(x=>m.appendChild(drawMsg(x)));

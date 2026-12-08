@@ -29,8 +29,8 @@ function modelOpts(p){const cur=curModel(p),L=MC[p]||[],inCat=L.some(x=>x[0]===c
 const MLS=(()=>{try{return JSON.parse(localStorage.getItem('tri_models')||'{}')||{}}catch(e){return {}}})();
 const mSaveLS=()=>{try{localStorage.setItem('tri_models',JSON.stringify(MLS))}catch(e){}};
 /* AI models: switch each AI on or off and choose which functions it may do */
-const ROLES=[['fe','Frontend','builds the page'],['be','Backend','backend plan and schema'],['se','Security','security review'],['an','Analyzer','reads each message first'],['cr','Creative','director, SVG logos, writer'],['fb','Failover','backup when another AI fails']];
-const RSEL={fe:'fe',be:'bp',se:'sp',an:'an',cr:'cr',fb:'fb'},PREF=['openai','gemini','claude','grok','codex','groq','github','openrouter','cerebras','mistral','ollama'],DEFSEL={be:'claude',se:'claude',an:'claude',cr:'claude',fb:'groq'};
+const ROLES=[['ux','UI/UX','plans layout and design'],['fe','Frontend','builds the page'],['be','Backend','backend plan and schema'],['se','Security','security review'],['qa','QA','tests and bug hunt'],['an','Analyzer','reads each message first'],['cr','Creative','director, SVG logos, writer'],['fb','Failover','backup when another AI fails']];
+const RSEL={ux:'uxp',fe:'fe',be:'bp',se:'sp',qa:'qap',an:'an',cr:'cr',fb:'fb'},PREF=['openai','gemini','claude','grok','codex','groq','github','openrouter','cerebras','mistral','ollama'],DEFSEL={ux:'gemini',be:'claude',se:'claude',qa:'groq',an:'claude',cr:'claude',fb:'groq'};
 let AI={};try{AI=JSON.parse(localStorage.getItem('tri_ai')||'{}')||{}}catch(e){}AI.on=AI.on||{};AI.roles=AI.roles||{};AI.sel=AI.sel||{};
 const aiSave=()=>{try{localStorage.setItem('tri_ai',JSON.stringify(AI))}catch(e){}};
 const aiOn=p=>AI.on[p]!==false,aiRole=(p,r)=>aiOn(p)&&!(AI.roles[p]&&AI.roles[p][r]===false),capable=r=>PREF.filter(p=>NAMES[p]&&aiRole(p,r)),optTx=p=>NAMES[p]+(ready(p)&&curModel(p)?' · '+mLabel(p,curModel(p)):FREE[p]?' (free)':'');
@@ -60,21 +60,24 @@ $('aireset').onclick=()=>{AI={on:{},roles:{},sel:{}};aiSave();aiApply()};
 Object.keys(RSEL).forEach(r=>$(RSEL[r]).addEventListener('change',()=>{AI.sel[r]=$(RSEL[r]).value;aiSave()}));
 fillRoles();drawAI();
 /* Pipeline settings: switch each pipeline agent on or off, and switch failover on or off (saved on this device) */
-const PCA=[['frontend','Frontend Agent','builds the page'],['backend','Backend Agent','backend plan and schema'],['security','Security Agent','security review']];
+/* The stages come from config/pipeline.json (sent by the server as PIPE), so a new stage needs no change here. */
+const PIPEX=(typeof PIPE!=='undefined'&&PIPE&&PIPE.order&&PIPE.stages)?PIPE:{order:['frontend','backend','security'],stages:{frontend:{label:'Frontend Agent',short:'FE',tag:'builds the page',on:true},backend:{label:'Backend Agent',short:'BE',tag:'backend plan and schema',on:true},security:{label:'Security Agent',short:'SE',tag:'security review',on:true}},presets:{},sec:{cats:{},items:[],presets:{}}};
+const PCA=PIPEX.order.map(k=>[k,PIPEX.stages[k].label,PIPEX.stages[k].tag||'']);
 let PC={};try{PC=JSON.parse(localStorage.getItem('tri_pipe')||'{}')||{}}catch(e){}PC.agents=PC.agents||{};if(PC.failover===undefined)PC.failover=true;if(PC.chain===undefined)PC.chain=true;
-const pcSave=()=>{try{localStorage.setItem('tri_pipe',JSON.stringify(PC))}catch(e){}},pcOn=a=>PC.agents[a]!==false;
+const pcSave=()=>{try{localStorage.setItem('tri_pipe',JSON.stringify(PC))}catch(e){}},pcOn=a=>PC.agents[a]===undefined?(PIPEX.stages[a]?PIPEX.stages[a].on!==false:true):PC.agents[a]!==false;
 function drawPC(){const sw=(id,k,l,t,on,dis)=>`<div class="aim${on&&!dis?'':' off'}"><div class="aih"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="${id}" data-pc="${k}" ${on?'checked':''} ${dis?'disabled':''}><label class="form-check-label" for="${id}">${l}</label></div><span class="ks">${t}</span></div></div>`;
-  $('pcfg').innerHTML='<label>Pipeline agents</label><p class="note">A switched-off agent is skipped in the next build. Keep at least one on.</p><div class="aimod">'+PCA.map(([a,l,t])=>sw('pc_'+a,'a:'+a,l,t,pcOn(a))).join('')+'</div>'
+  $('pcfg').innerHTML='<label>Pipeline stages</label><p class="note">'+PCA.filter(x=>pcOn(x[0])).length+' of '+PCA.length+' stages are on. Turn stages on or off, pick the AI for each, and choose the security checklist in the <button type="button" class="lnk" data-go="pipeline">Pipeline tab</button>.</p>'
     +'<label>Failover</label><p class="note">When off, a failed agent stops with an error. It is not retried on another AI, so a slow or offline AI (for example local Ollama) cannot delay the run.</p><div class="aimod">'+sw('pc_fo','failover','Failover enabled','move to a backup AI when one fails',PC.failover)+sw('pc_ch','chain','Try other active AIs','after the chosen backup also fails',PC.chain,!PC.failover)+'</div>';
   $('fb').disabled=!PC.failover}
+$('pcfg').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g&&typeof dtab==='function')dtab(g.dataset.go)});
 $('pcfg').addEventListener('change',e=>{const t=e.target.closest('[data-pc]');if(!t)return;const k=t.dataset.pc;
   if(k.startsWith('a:')){const a=k.slice(2);if(!t.checked&&PCA.filter(x=>x[0]!==a&&pcOn(x[0])).length===0){t.checked=true;toast('At least one pipeline agent must stay on');return}PC.agents[a]=t.checked}
   else PC[k]=t.checked;pcSave();drawPC()});
 drawPC();
-const IC={frontend:"FE",backend:"BE",security:"SE"};const ROLE={frontend:'Frontend Agent',backend:'Backend Agent',security:'Security Agent'};
+const IC={},ROLE={};PIPEX.order.forEach(k=>{IC[k]=PIPEX.stages[k].short||k.slice(0,2).toUpperCase();ROLE[k]=PIPEX.stages[k].label||k});
 let last=null,sel=0,tab='out';
 async function api(a,body){
-  if(a==='step'&&body&&ACTIMG.length&&['analyst','frontend','writer','director','vector'].includes(body.agent))body={...body,images:ACTIMG};
+  if(a==='step'&&body&&ACTIMG.length&&['analyst','ux','frontend','writer','director','vector'].includes(body.agent))body={...body,images:ACTIMG};
   const r=await fetch('?api='+a,{method:body?'POST':'GET',headers:{'Content-Type':'application/json','X-CSRF':CSRF},body:body?JSON.stringify(body):undefined,signal:ctl?ctl.signal:undefined});
   const j=await r.json();if(r.status===401&&j.locked){location.reload();return}if(!r.ok)throw new Error(j.error||'Request failed');if(USAFTER.test(a))usageSoon();if(a==='step'&&j&&j.images_skipped&&!api.w){api.w=1;toast('This AI cannot read images, so it used your text only. Pick Gemini, ChatGPT or Claude for image input.')}return j;
 }

@@ -5,17 +5,23 @@ function run_pipeline(string $prompt, string $mode, string $stack, string $outag
     $bp = $opt['backend'] ?? 'claude'; $sp = $opt['security'] ?? 'claude';
     $steps = []; $pdo = db_secure(); $rid = null;
     if ($pdo) { $pdo->prepare('INSERT INTO pipeline_runs (prompt,frontend_mode,stack,outage_sim) VALUES (?,?,?,?)')->execute([db_seal($prompt, 'pipeline_runs.prompt'), $mode, $stack, $outage]); $rid = (int)$pdo->lastInsertId(); }
+    $ui = '';   // optional UI/UX stage first: its spec is handed to the frontend and the backend
+    if (!empty($opt['ux'])) { [$us, $up] = ux_spec($stack, $prompt, $opt['server'] ?? 'xampp', $opt['lang'] ?? 'auto'); $steps[] = run_agent(1, 'ux', $opt['uxp'] ?? 'gemini', $us, $up, $o); $ui = (string)end($steps)['output']; }
+    $uxn = $ui !== '' ? "\n\nUI/UX spec from the UI/UX Agent (follow its layout, design tokens, component states and accessibility rules):\n" . substr($ui, 0, 9000) : '';
     $fsys = 'You are the Frontend Agent. Return ONE self-contained HTML file (inline CSS and JS, no external resources) in a single ```html block, then 3 short bullet notes.' . front_hint($stack);
-    if ($mode !== 'both') { $steps[] = run_agent(1, 'frontend', $mode, $fsys, $prompt, $o); }
+    if ($mode !== 'both') { $steps[] = run_agent(count($steps) + 1, 'frontend', $mode, $fsys, $prompt . $uxn, $o); }
     else {
-        $steps[] = run_agent(1, 'frontend', 'openai', $fsys, $prompt, $o);
-        $steps[] = run_agent(2, 'frontend', 'gemini', $fsys . ' Improve the supplied draft: interactivity and accessibility.', "Feature: $prompt\n\nDraft:\n" . end($steps)['output'], $o);
+        $steps[] = run_agent(count($steps) + 1, 'frontend', 'openai', $fsys, $prompt . $uxn, $o);
+        $steps[] = run_agent(count($steps) + 1, 'frontend', 'gemini', $fsys . ' Improve the supplied draft: interactivity and accessibility.', "Feature: $prompt\n\nDraft:\n" . end($steps)['output'] . $uxn, $o);
     }
     $fe = end($steps)['output'];
     $n = count($steps);
-    $steps[] = run_agent($n + 1, 'backend', $bp, backend_sys($stack, $opt['server'] ?? 'xampp', $opt['lang'] ?? 'auto'), "Feature: $prompt\n\nFrontend context:\n" . substr($fe, 0, 6000), $o);
+    $steps[] = run_agent($n + 1, 'backend', $bp, backend_sys($stack, $opt['server'] ?? 'xampp', $opt['lang'] ?? 'auto'), "Feature: $prompt\n\nFrontend context:\n" . substr($fe, 0, 6000) . ($ui !== '' ? "\n\nUI/UX spec (the fields, validation messages, states and actions the backend must support):\n" . substr($ui, 0, 3000) : ''), $o);
     $be = end($steps)['output'];
-    $steps[] = run_agent($n + 2, 'security', $sp, 'You are the Security Agent for ' . stack_label($stack) . '.' . target_note($opt['server'] ?? 'xampp') . ' Review against OWASP Top 10: auth/session, injection, XSS, CSRF, validation. List findings with severity and concrete fixes.', "Frontend:\n" . substr($fe, 0, 5000) . "\n\nBackend:\n" . substr($be, 0, 5000), $o);
+    [$ss, $su] = security_spec($stack, $opt['server'] ?? 'xampp', $fe, $be);   // checklist review, then the fixed-rule code scan
+    $steps[] = run_agent($n + 2, 'security', $sp, $ss, $su, $o);
+    $si = count($steps) - 1; $steps[$si] = sec_attach($steps[$si], $fe, $be, $opt['scan'] ?? true);
+    if (!empty($opt['qa'])) { [$qs, $qp] = qa_spec($stack, $prompt, $fe, $be, $opt['server'] ?? 'xampp'); $steps[] = run_agent(count($steps) + 1, 'qa', $opt['qap'] ?? 'groq', $qs, $qp, $o); }
     foreach ($steps as &$cs) adv_clean($cs, $opt); unset($cs);
     $failover = (int)(bool)array_filter($steps, fn($s) => $s['failover_used']);
     $status = array_filter($steps, fn($s) => $s['status'] === 'error') ? 'error' : 'ok';
@@ -61,6 +67,10 @@ function pipeline_load(int $id): ?array {
         if ($s['agent'] === 'frontend') $s['html'] = extract_html($s['output']);
         $steps[] = $s;
     }
+    $fe = ''; $be = '';
+    foreach ($steps as $s) { if ($s['agent'] === 'frontend') $fe = $s['output']; elseif ($s['agent'] === 'backend') $be = $s['output']; }
+    $GLOBALS['ailab_sec'] = null;   // the saved run does not record which items were on: show every item the answer lists
+    foreach ($steps as &$s) { if ($s['agent'] === 'security') $s = sec_attach($s, $fe, $be); } unset($s);
     return ['run_id' => (int)$run['id'], 'prompt' => db_open($run['prompt'], 'pipeline_runs.prompt'), 'stack' => $run['stack'], 'status' => $run['status'],
             'failover_used' => (bool)$run['failover_used'], 'db_logged' => true, 'steps' => $steps];
 }

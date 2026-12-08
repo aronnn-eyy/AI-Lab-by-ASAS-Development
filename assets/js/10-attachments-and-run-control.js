@@ -121,7 +121,7 @@ async function runPipeline(el,an,text,refine,rs){
   {const pt=plugText();if(pt&&an&&typeof an.brief==='string'&&!an.brief.includes('Also include these plugins'))an={...an,brief:an.brief+pt}}
   const mode=$('fe').value,ro=opts(),feOn=pcOn('frontend'),fes=!feOn?[]:mode==='both'?capable('fe').slice(0,refine?1:2):(mode?[mode]:[]),data=fileData();lastReq={prompt:text,...ro};
   if(!rs&&refine&&!feOn)throw new Error('The Frontend Agent is turned off, so the page cannot be changed. Turn it on in Settings > Routing > Pipeline agents.');
-  const fixed=rs?rs.fixed:[...fes.map(p=>['frontend',p]),...(pcOn('backend')?[['backend',ro.backend]]:[]),...(pcOn('security')?[['security',ro.security]]:[])],lack=rs?null:((fes.length||!feOn)?fixed.find(([a,p])=>!p):['frontend']);
+  const fixed=rs?rs.fixed:[...(pcOn('ux')&&!refine?[['ux',ro.ux]]:[]),...fes.map(p=>['frontend',p]),...(pcOn('backend')?[['backend',ro.backend]]:[]),...(pcOn('security')?[['security',ro.security]]:[]),...(pcOn('qa')?[['qa',ro.qa]]:[])],lack=rs?null:((fes.length||!feOn)?fixed.find(([a,p])=>!p):['frontend']);
   if(!fixed.length)throw new Error('Every pipeline agent is turned off. Turn one on in Settings > Routing > Pipeline agents.');
   if(lack)throw new Error('No AI is assigned to the '+ROLE[lack[0]]+'. Open Settings > Routing > AI models and turn one on for it.');
   const conv=cur,here=()=>cur===conv,st=el.querySelector('.st'),done=rs?rs.done.slice():[];RUN={conv,el};
@@ -129,19 +129,19 @@ async function runPipeline(el,an,text,refine,rs){
   const cl={run_id:null,status:'running',failover_used:false,steps:[]};last=cl;sel=0;$('pkgcard').hidden=true;$('insp').textContent='Running…';
   const paint=c=>{st.innerHTML=stepsHtml(fixed,done,c,st);if(here()){drawPipe(fixed.map(([a,p],i)=>done[i]||{a,p,live:i===c}),true);scrollEnd()}};
   try{
-    const rid=rs?rs.rid:(await api('begin',{prompt:text,...ro})).run_id;let fe=rs?rs.fe||'':'',be=rs?rs.be||'':'';
+    const rid=rs?rs.rid:(await api('begin',{prompt:text,...ro})).run_id;let fe=rs?rs.fe||'':'',be=rs?rs.be||'':'',ux=((done.find(x=>x&&x.agent==='ux')||{}).output)||'',fi=done.filter(x=>x&&x.agent==='frontend').length;
     const ck=()=>runSave({cid:conv.id,text,an,refine,rid,fixed,done:done.filter(Boolean),fe,be,lh:refine?(rs?rs.lh:lastHtml)||'':''});ck();
     for(let i=rs?done.length:0;i<fixed.length;i++){await gate();st.dataset.t=Date.now();paint(i);const [a,p]=fixed[i];let variant='draft',ctx='',ctx2='';
-      if(a==='frontend'){if(refine){variant='refine';ctx=lastHtml}else if(i===1){variant='improve';ctx=done[0].output}}else if(a==='backend')ctx=fe;else{ctx=fe;ctx2=be}
+      if(a==='frontend'){ctx2=ux;if(refine){variant='refine';ctx=lastHtml;ctx2=''}else if(fi>0){variant='improve';ctx=fe}fi++}else if(a==='backend'){ctx=fe;ctx2=ux}else if(a==='security'||a==='qa'){ctx=fe;ctx2=be}
       const s=await api('step',{run_id:rid,n:i+1,agent:a,provider:p,variant,prompt:an.brief,data,ctx,ctx2,...ro});
       done[i]=s;if(here()){last=cl;cl.steps=done.filter(Boolean)}
-      if(a==='frontend'){fe=s.output||'';if(s.html){if(here()){lastHtml=s.html;setPreview(s.html);$('pv').classList.add('has')}(done.log=done.log||[]).push({t:'Updated the live preview',after:i,st:'ok',n:Math.max(1,Math.round(s.html.length/1024))+' KB of HTML shown in the preview'})}}else if(a==='backend')be=s.output||'';
-      ck();if(here())drawInsp()}
+      if(a==='frontend'){fe=s.output||'';if(s.html){if(here()){lastHtml=s.html;setPreview(s.html);$('pv').classList.add('has')}(done.log=done.log||[]).push({t:'Updated the live preview',after:i,st:'ok',n:Math.max(1,Math.round(s.html.length/1024))+' KB of HTML shown in the preview'})}}else if(a==='backend')be=s.output||'';else if(a==='ux')ux=s.output||'';
+      ck();if(here()){drawInsp();pzImpl()}}
     const fo=done.some(x=>x.failover_used),stt=done.some(x=>x.status==='error')?'error':'ok';
     await api('finish',{run_id:rid,status:stt,failover_used:fo});
     const run={prompt:text,brief:an.brief,stack:ro.stack,run_id:rid,status:stt,failover_used:fo,steps:done.filter(Boolean)};runClear();RUN=null;
     paint(-1);addReply(el,run);el._ts=pushMsg(conv,{r:'a',k:'run',an,run}).ts;touchC(conv);
-    if(here()){last=run;drawPipe(done);drawTl();sbar();drawInsp();pi=0;drawPkg();if(innerWidth<=900)toast('Preview ready: tap the preview button')}else toast('Your build is ready in \u201c'+conv.title+'\u201d')
+    if(here()){last=run;drawPipe(done);drawTl();sbar();drawInsp();pzImpl();pi=0;drawPkg();if(innerWidth<=900)toast('Preview ready: tap the preview button')}else toast('Your build is ready in \u201c'+conv.title+'\u201d')
   }catch(e){RUN=null;if(stopped){runClear();const t='Stopped. Nothing more was run for this message.';el.innerHTML=anHtml(an)+'<div class="tx">'+esc(t)+'</div>';pushMsg(conv,{r:'a',k:'text',t,an});touchC(conv);return}
     if(leaving||(/failed to fetch|networkerror|load failed|network request failed|aborted/i.test(String(e&&e.message||e))&&(await new Promise(r=>setTimeout(r,300)),leaving)))return;   // refresh in progress: keep the checkpoint, resume on load
     runClear();const raw=String(e&&e.message||e||''),t=friendlyErr(raw)||('Something went wrong. '+(raw?raw.slice(0,160):'Please try again.'));el.innerHTML=anHtml(an)+'<div class="tx" title="'+esc(raw.slice(0,300))+'">'+esc(t)+'</div>';pushMsg(conv,{r:'a',k:'text',t,an});touchC(conv)}}

@@ -88,12 +88,12 @@ $('pfed').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id&&/^pf_(
 /* ---------- Routing presets ---------- */
 const FL=['gemini','groq','cerebras','mistral','openrouter','github','ollama'],PQ=['claude','openai','grok','gemini'];
 const PRESETS={
- free:{n:'Free only',bp:FL,sp:FL,an:FL,cr:FL,fb:FL,fe:['gemini','both'],rt:['1'],imgp:['pollinations'],vdp:['storyboard'],lgo:['both']},
- balanced:{n:'Balanced',bp:[...PQ,...FL],sp:[...PQ,...FL],an:FL,cr:['gemini',...PQ,...FL],fb:FL,fe:['both'],rt:['1'],imgp:['pollinations'],vdp:['veo','storyboard'],lgo:['both']},
- quality:{n:'Best quality',bp:PQ,sp:PQ,an:['claude','openai','gemini','grok'],cr:['claude','openai','gemini','grok'],fb:['openai','claude','groq','gemini'],fe:['both'],rt:['2'],imgp:['gemini','openai','pollinations'],vdp:['veo','storyboard'],lgo:['both']},
- speed:{n:'Fastest',bp:['groq','cerebras','gemini','mistral'],sp:['groq','cerebras','gemini','mistral'],an:['groq','cerebras','gemini'],cr:['groq','cerebras','gemini'],fb:['cerebras','groq','gemini'],fe:['gemini','both'],rt:['0'],imgp:['pollinations'],vdp:['storyboard'],lgo:['image','both']}};
+ free:{n:'Free only',ux:FL,qa:FL,bp:FL,sp:FL,an:FL,cr:FL,fb:FL,fe:['gemini','both'],rt:['1'],imgp:['pollinations'],vdp:['storyboard'],lgo:['both']},
+ balanced:{n:'Balanced',ux:['gemini',...PQ,...FL],qa:FL,bp:[...PQ,...FL],sp:[...PQ,...FL],an:FL,cr:['gemini',...PQ,...FL],fb:FL,fe:['both'],rt:['1'],imgp:['pollinations'],vdp:['veo','storyboard'],lgo:['both']},
+ quality:{n:'Best quality',ux:PQ,qa:PQ,bp:PQ,sp:PQ,an:['claude','openai','gemini','grok'],cr:['claude','openai','gemini','grok'],fb:['openai','claude','groq','gemini'],fe:['both'],rt:['2'],imgp:['gemini','openai','pollinations'],vdp:['veo','storyboard'],lgo:['both']},
+ speed:{n:'Fastest',ux:['groq','cerebras','gemini'],qa:['groq','cerebras','gemini'],bp:['groq','cerebras','gemini','mistral'],sp:['groq','cerebras','gemini','mistral'],an:['groq','cerebras','gemini'],cr:['groq','cerebras','gemini'],fb:['cerebras','groq','gemini'],fe:['gemini','both'],rt:['0'],imgp:['pollinations'],vdp:['storyboard'],lgo:['image','both']}};
 const KEYLESS=new Set(['both','pollinations','storyboard','image','svg','none','0','1','2']);
-const SELID={bp:'bp',sp:'sp',an:'an',cr:'cr',fb:'fb',fe:'fe',rt:'rt',imgp:'imgp',vdp:'vdp',lgo:'lgo'};
+const SELID={ux:'uxp',qa:'qap',bp:'bp',sp:'sp',an:'an',cr:'cr',fb:'fb',fe:'fe',rt:'rt',imgp:'imgp',vdp:'vdp',lgo:'lgo'};
 function selOk(id,v){const el=$(SELID[id]);return !!el&&[...el.options].some(o=>o.value===v)&&(KEYLESS.has(v)||!!HAS[v]||!!NOKEY[v]||(v==='veo'&&!!HAS.gemini))}
 function selSet(id,v){const el=$(SELID[id]);if(!el||el.value===v)return false;el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}));return true}
 $('prs').addEventListener('click',e=>{const b=e.target.closest('[data-ps]');if(!b)return;const P=PRESETS[b.dataset.ps];let n=0;
@@ -159,6 +159,7 @@ const txt=(id)=>{const e=$$(id);return e&&e.selectedOptions&&e.selectedOptions[0
 const segOn=id=>{const b=document.querySelector('#'+id+' button.on');return b?b.dataset.v:''};
 function subs(){
  const set=(k,t,warn)=>{const r=document.querySelector('.shr[data-k="'+k+'"]');if(!r)return;r.querySelector('.shs').textContent=t||'';r.classList.toggle('warn',!!warn)};
+ try{set('pipeline',(typeof PCA!=='undefined'?PCA.filter(x=>pcOn(x[0])).length+' of '+PCA.length+' stages on':'')+(typeof pzIds==='function'?' · '+pzIds().length+' security checks':''))}catch(e){}
  try{set('routing',txt('bp')?('Backend '+txt('bp')+(txt('fb')?' · Failover '+txt('fb'):'')):'')}catch(e){}
  try{const a=[...document.querySelectorAll('#aimod .aim')];if(a.length){const on=a.filter(x=>!x.classList.contains('off')).length;set('models',on+' of '+a.length+' AIs turned on')}}catch(e){}
  try{if(typeof HAS!=='undefined'&&typeof KEYP!=='undefined'){const n=KEYP.filter(p=>HAS[p]).length;set('keys',n+' of '+KEYP.length+' keys saved'+(n?'':' · add one to start'),!n)}}catch(e){}

@@ -9,7 +9,7 @@ const API_ROUTES = [
     // usage monitor
     'usage' => 'api_usage', 'usage_reset' => 'api_usage_reset', 'usage_probe' => 'api_usage_probe',
     // build pipeline
-    'run' => 'api_run', 'test' => 'api_test', 'begin' => 'api_begin', 'step' => 'api_step', 'finish' => 'api_finish', 'load' => 'api_load', 'history' => 'api_history',
+    'run' => 'api_run', 'test' => 'api_test', 'begin' => 'api_begin', 'step' => 'api_step', 'finish' => 'api_finish', 'load' => 'api_load', 'history' => 'api_history', 'pipeline_config' => 'api_pipeline_config',
     // pictures, video, preview
     'image' => 'api_media_gen', 'video_start' => 'api_media_gen', 'video_poll' => 'api_media_gen', 'media_jpeg' => 'api_media_jpeg',
     'media' => 'api_media', 'preview_put' => 'api_preview_put', 'preview' => 'api_preview',

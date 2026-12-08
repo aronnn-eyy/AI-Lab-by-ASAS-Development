@@ -40,7 +40,7 @@ function handoff(){
   const by=a=>last.steps.filter(s=>s.agent===a),txt=a=>(by(a).slice(-1)[0]||{}).output||'(none)';
   const used=last.steps.map(s=>`${ROLE[s.agent]}: ${NAMES[s.used]}${s.failover_used?' (failover from '+NAMES[s.requested]+')':''}`).join('; ');
   const fe=by('frontend').slice(-1)[0];
-  return `# AI Lab by ASAS Development handoff\n\n- Feature prompt: ${lastReq.prompt}\n- Target stack: ${STK(lastReq.stack).label}\n- Run on: ${SRV(lastReq.server).label} (${SRV(lastReq.server).mode==='online'?'online':'localhost'})\n- Models used: ${used}\n- Failover used: ${last.failover_used?'yes':'no'}\n\n## Security findings\n${txt('security')}\n\n## Backend plan\n${txt('backend')}\n\n## Frontend\nGenerated HTML: ${fe&&fe.html?fe.html.length+' characters (see the live preview step output)':'none'}\n\n## Next steps for the receiving agent\nExtend the code above without losing context. Fix every security finding first.`}
+  return `# AI Lab by ASAS Development handoff\n\n- Feature prompt: ${lastReq.prompt}\n- Target stack: ${STK(lastReq.stack).label}\n- Run on: ${SRV(lastReq.server).label} (${SRV(lastReq.server).mode==='online'?'online':'localhost'})\n- Models used: ${used}\n- Failover used: ${last.failover_used?'yes':'no'}\n\n${by('ux').length?'## UI/UX spec\n'+txt('ux')+'\n\n':''}## Security findings\n${typeof pzSecMd==='function'?pzSecMd():txt('security')}\n\n## Backend plan\n${txt('backend')}${by('qa').length?'\n\n## QA plan\n'+txt('qa'):''}\n\n## Frontend\nGenerated HTML: ${fe&&fe.html?fe.html.length+' characters (see the live preview step output)':'none'}\n\n## Next steps for the receiving agent\nExtend the code above without losing context. Fix every security finding first.`}
 function drawInsp(){if(!last)return;const s=last.steps[sel];if(!s)return;
   $('insp').textContent=tab==='hand'?handoff():tab==='out'?(s.output||'(empty)')+(s.error?'\n\n— '+s.error:''):JSON.stringify({run_id:last.run_id,status:last.status,failover_used:last.failover_used,step:{...s,output:(s.output||'').slice(0,160)+'…',html:undefined}},null,2)}
 $('copy').onclick=async()=>{const t=handoff();try{await navigator.clipboard.writeText(t);toast('Handoff copied')}catch(e){tab='hand';drawInsp();$('copy').textContent='Select text above'}setTimeout(()=>$('copy').textContent='Copy handoff',1800)};
@@ -151,7 +151,7 @@ function readme(){return handoff()+'\n\n## How to run ('+STK(lastReq.stack).labe
 function buildFiles(){
   if(!last)return[];
   const st=STK(lastReq.stack),n=pkSlug(),php=lastReq.stack==='php-mysql',inc=k=>$('pk_'+k).checked;
-  const get=a=>last.steps.filter(s=>s.agent===a).slice(-1)[0]||{},fe=get('frontend'),be=get('backend'),se=get('security'),f=[],seen=new Set();
+  const get=a=>last.steps.filter(s=>s.agent===a).slice(-1)[0]||{},fe=get('frontend'),be=get('backend'),se=get('security'),ux=get('ux'),qa=get('qa'),f=[],seen=new Set();
   const add=(path,content)=>{let q=path,i=2;while(seen.has(q))q=path.replace(/(\.\w+)?$/,'-'+(i++)+'$1');seen.add(q);f.push({path:q,content})};
   const safe=p=>{p=String(p||'').replace(/\\/g,'/').replace(/^\.?\/+/,'');return p&&!p.includes('..')&&/^[\w.\/-]+$/.test(p)?p:''};
   if(inc('fe')&&fe.html)add(st.fe.replace(/\{n\}/g,n),fe.html);
@@ -161,8 +161,11 @@ function buildFiles(){
       if(!nm&&['html','','md','markdown','bash','sh','text','env'].includes(b.l))return;
       const ext={php:'php',js:'js',javascript:'js',jsx:'jsx',ts:'ts',tsx:'tsx',vue:'vue',json:'json',python:'py',py:'py',css:'css',blade:'blade.php',html:'html',prisma:'prisma'}[b.l]||'txt';
       add((nm||`${st.be}/handler-${i+1}.${ext}`).replace(/\{n\}/g,n),b.l==='json'?b.c.replace(/^\s*\/\/\s*file:[^\n]*\n/,''):b.c)})}
+  if(inc('ux')&&ux.output)add('docs/UX.md','# UI/UX spec\n\n'+ux.output+'\n');
+  if(inc('qa')&&qa.output){add('docs/QA.md','# QA plan\n\n'+qa.output+'\n');
+    blocks(qa.output).forEach(b=>{const nm=safe((b.c.match(/^\s*(?:<\?php\s*)?(?:\/\/|#|\/\*|<!--)\s*file:\s*([\w.\/-]+)/m)||[])[1]);if(nm&&!['md','markdown'].includes(b.l))add(nm.replace(/\{n\}/g,n),b.c)})}
   if(inc('db')){const sql=blocks(be.output).filter(b=>b.l==='sql').map(b=>b.c).join('\n')||((be.output||'').match(/CREATE TABLE[\s\S]*?\);/gi)||[]).join('\n\n');if(sql)add('database/schema.sql',sql+'\n')}
-  if(inc('se'))add('docs/SECURITY.md','# Security review\n\n'+(se.output||'(empty)')+'\n');
+  if(inc('se')){add('docs/SECURITY.md','# Security review\n\n'+String(se.output||'(empty)').replace(/```json[\s\S]*?```\s*/i,'')+'\n');if(se.checks&&se.checks.items&&se.checks.items.length&&typeof pzSecMd==='function')add('docs/SECURITY-CHECKLIST.md',pzSecMd(true))}
   if(inc('st')){
     if(php){add('api/db.php',DBPHP);add('api/config.sample.php',CFGPHP)}
     if(php&&st.web){add('index.php',ROOTPHP);add('.htaccess',HTACCESS)}

@@ -19,7 +19,7 @@ function pipeResume(c){if(busy||!c)return;let rs=null;try{rs=JSON.parse(localSto
   const el=bub('a',anHtml(rs.an)+'<div class="st"></div>');toast('Page was refreshed: continuing your build at step '+(rs.done.length+1)+' of '+rs.fixed.length);
   guard(()=>runPipeline(el,rs.an,rs.text,rs.refine,rs))}
 const mk=()=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),title:'New chat',t:Date.now(),msgs:[],files:[]});
-const opts=()=>({imgp:$('imgp').value,vdp:$('vdp').value,lgo:$('lgo').value,frontend:$('fe').value,stack:$('stack').value,lang:$('lang').value,server:$('srv').value,css:$('css').value,outage:$('outage').value,backend:$('bp').value,security:$('sp').value,retries:+$('rt').value,fallback:$('fb').value,analyst:$('an').value,creative:$('cr').value,disabled:PREF.filter(p=>!aiOn(p)),failover:PC.failover,chain:PC.chain,adv:typeof advPayload==='function'?advPayload():undefined});
+const opts=()=>({imgp:$('imgp').value,vdp:$('vdp').value,lgo:$('lgo').value,frontend:$('fe').value,stack:$('stack').value,lang:$('lang').value,server:$('srv').value,css:$('css').value,outage:$('outage').value,backend:$('bp').value,security:$('sp').value,ux:$('uxp').value,qa:$('qap').value,stages:PCA.filter(x=>pcOn(x[0])).map(x=>x[0]),checks:typeof pzIds==='function'?pzIds():undefined,scan:typeof pzScan==='function'?pzScan():undefined,retries:+$('rt').value,fallback:$('fb').value,analyst:$('an').value,creative:$('cr').value,disabled:PREF.filter(p=>!aiOn(p)),failover:PC.failover,chain:PC.chain,adv:typeof advPayload==='function'?advPayload():undefined});
 const scrollEnd=()=>{$('msgs').scrollTop=1e9};
 /* The page from an AI reply. Works when the closing fence is missing (reply cut off), when there is text before the page, and never lets a stray ```html reach the preview. */
 function extractHtml(o){o=String(o||'');const m=/```html[ \t]*\r?\n?([\s\S]*?)(?:```|$)/i.exec(o);let h=m?m[1]:'';
@@ -35,7 +35,7 @@ function persist(){if(!canSave)return;convs.sort((a,b)=>b.t-a.t);
   catch(e){if(!/quota/i.test((e&&e.name)||'')){canSave=false;return}if(shedImgs())continue;if(convs.length<2){toast('Storage is full: this chat will not be saved');return}convs.pop()}}}
 function shedImgs(){for(let k=convs.length-1;k>=0;k--){const c=convs[k];let hit=false;c.msgs.forEach((m,j)=>{if(m.i&&m.i.length&&!(c===cur&&j>=c.msgs.length-2)){m.ig=m.i.length;m.i=null;hit=true}});if(hit)return true}return false}
 function touch(){if(!convs.includes(cur))convs.unshift(cur);cur.t=Date.now();persist();drawSide()}
-function resetOut(){$('pv').classList.remove('has');setPreview('');$('pkgcard').hidden=true;$('tl').innerHTML='';$('insp').textContent='Select a step.';$('pipe').innerHTML=PIPE0;sbar()}
+function resetOut(){$('pv').classList.remove('has');setPreview('');$('pkgcard').hidden=true;$('tl').innerHTML='';$('insp').textContent='Select a step.';$('pipe').innerHTML=typeof pzFlowHtml==='function'?pzFlowHtml():PIPE0;if($('impl'))$('impl').hidden=true;sbar()}
 function showOut(b){if(innerWidth<=900)document.body.classList.toggle('showout',b)}
 /* rendering */
 function bub(role,html){const d=document.createElement('div');d.className='m '+role;d.innerHTML=html;$('msgs').appendChild(d);scrollEnd();return d}
@@ -95,7 +95,7 @@ async function showText(el,an,t){
   await typeInto(el.querySelector('.tx'));
   const mt=el.querySelector('.rmeta');if(mt)mt.hidden=false;const lm=cur.msgs[cur.msgs.length-1];if(lm&&lm.k==='text'&&lm.t===t)addBar(el,lm);scrollEnd()}
 /* activity log: what each AI is doing, live, then a collapsed summary you can open (same idea as a tool-call log) */
-const DOING={director:'Planning the brief and design direction',image:'Generating the image',vector:'Drawing the vector design',video:'Rendering the video',writer:'Writing the text',frontend:'Writing the page (HTML, CSS, JavaScript)',backend:'Writing the PHP and MySQL code',security:'Reviewing the code for security issues'};
+const DOING={director:'Planning the brief and design direction',image:'Generating the image',vector:'Drawing the vector design',video:'Rendering the video',writer:'Writing the text',frontend:'Writing the page (HTML, CSS, JavaScript)',backend:'Writing the PHP and MySQL code',security:'Reviewing the code against the security checklist',ux:'Designing the UI/UX (flows, layout, design tokens, accessibility)',qa:'Writing the test plan and checking for bugs'};
 function stepNote(d){if(!d)return'';if(d.note)return d.note;if(d.html)return'Built '+Math.max(1,Math.round(d.html.length/1024))+' KB of HTML';
   if(d.output&&typeof d.output==='string'){const o=d.output.replace(/\s+/g,' ').trim();return o.length>260?o.slice(0,260)+'…':o}return''}
 function stepsHtml(pl,done,c,st){

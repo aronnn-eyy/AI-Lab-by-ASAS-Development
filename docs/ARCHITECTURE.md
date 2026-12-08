@@ -44,3 +44,11 @@ Drop a file named `NN-topic.js` into `assets/js/` (or `.css` into `assets/css/` 
 ## Data flow for a stored picture
 
 `gen_image()` → bytes → `media_save()` (type check, strip camera data) → `fs_put()` (encrypt, write `NAME.enc`) → returns `?api=media&f=NAME` → the browser requests it → `media_serve()` checks the session, decrypts the needed chunks, supports `Range`, and sends it with `nosniff`.
+
+## Pipeline stages and the security checklist
+
+* `config/pipeline.json` lists the stages (UI/UX, Frontend, Backend, Security, QA), their order, default on/off and presets (Quick, Standard, Full). The server sends it to the page as `PIPE`; Settings > Pipeline and the Pipeline panel are drawn from it.
+* `config/security-checklist.json` lists the checklist items (id, category, severity, what to verify). Items switched on in Settings > Pipeline are sent as `checks` with each step; the Security Agent must answer every one with pass / fail / partial / na in a JSON block.
+* `app/lib/pipeline_config.php` builds those prompts, parses the answer (`sec_parse`), scores it (`sec_score`) and runs the code scan (`sec_scan`: fixed regex rules, no AI). A scan finding overrides an AI "pass" for the same item (`sec_merge`). `api_step` attaches the result to the Security step as `checks` and `scan`.
+* To add a stage: add it to `pipeline.json`, add a prompt in `app/lib/agents.php`, a select for its AI in `views/partials/dialogs-settings.php`, and its role in `ROLES` / `RSEL` in `assets/js/01-core.js`.
+* To add a checklist item or scan rule: edit the JSON, or add a row to `sec_rules()`.

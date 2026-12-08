@@ -1,0 +1,48 @@
+{
+ "version": 1,
+ "cats": {
+  "AUTH": "Access and sessions",
+  "INJ": "Input and injection",
+  "WEB": "Browser and frontend",
+  "DATA": "Data protection",
+  "NET": "Transport and abuse",
+  "OPS": "Deployment and upkeep"
+ },
+ "presets": {
+  "recommended": {"label": "Recommended", "sev": ["critical", "high", "medium"]},
+  "serious": {"label": "Critical + high", "sev": ["critical", "high"]},
+  "all": {"label": "Everything", "sev": ["critical", "high", "medium", "low"]}
+ },
+ "items": [
+  {"id": "AUTH-01", "cat": "AUTH", "sev": "high", "title": "Passwords are hashed with a slow algorithm", "check": "password_hash / Argon2id / bcrypt (or the framework equivalent). Never plain text, MD5, SHA-1 or a fast hash."},
+  {"id": "AUTH-02", "cat": "AUTH", "sev": "high", "title": "Sessions and cookies are locked down", "check": "HttpOnly, SameSite and (online) Secure cookie flags; session id regenerated at login; sign-out destroys the session; idle timeout."},
+  {"id": "AUTH-03", "cat": "AUTH", "sev": "medium", "title": "Login is protected against guessing", "check": "Rate limit or lockout on login and password reset, generic error messages that do not reveal whether an account exists."},
+  {"id": "AUTH-04", "cat": "AUTH", "sev": "critical", "title": "Every endpoint checks who is asking", "check": "Authorization is enforced on the server for every read and write. A user cannot reach another user's record by changing an id (no IDOR). Hidden form fields and client checks are not trusted."},
+  {"id": "AUTH-05", "cat": "AUTH", "sev": "high", "title": "Admin features need a role check", "check": "Admin pages and actions verify the role on the server, and default to no access."},
+
+  {"id": "INJ-01", "cat": "INJ", "sev": "critical", "title": "SQL uses prepared statements only", "check": "Parameterised queries or the ORM everywhere. No SQL built by joining or interpolating request data."},
+  {"id": "INJ-02", "cat": "INJ", "sev": "high", "title": "All input is validated on the server", "check": "Type, length, range and allow-list checks for every field, query string, header and JSON body. Client-side validation is a convenience only."},
+  {"id": "INJ-03", "cat": "INJ", "sev": "critical", "title": "No code, command or path built from input", "check": "No eval, shell commands, unserialize or include/require with request data. File paths are not taken from the user (no path traversal)."},
+  {"id": "INJ-04", "cat": "INJ", "sev": "high", "title": "File uploads are restricted", "check": "Size cap, extension and real MIME allow-list, random stored file names, stored outside the web root or in a folder that cannot execute code."},
+  {"id": "INJ-05", "cat": "INJ", "sev": "medium", "title": "Only allowed fields are saved", "check": "Create and update use an allow-list of fields (no mass assignment of role, is_admin, price and similar)."},
+
+  {"id": "WEB-01", "cat": "WEB", "sev": "high", "title": "Output is escaped (XSS)", "check": "Escape on output (htmlspecialchars, template auto-escaping, textContent). No innerHTML or document.write with user data."},
+  {"id": "WEB-02", "cat": "WEB", "sev": "high", "title": "State-changing requests carry a CSRF token", "check": "Every POST, PUT, PATCH and DELETE needs a token or an equivalent same-origin check, plus SameSite cookies."},
+  {"id": "WEB-03", "cat": "WEB", "sev": "medium", "title": "Security headers are sent", "check": "Content-Security-Policy, X-Content-Type-Options, frame-ancestors or X-Frame-Options, Referrer-Policy. Links that open a new tab use rel=noopener."},
+  {"id": "WEB-04", "cat": "WEB", "sev": "critical", "title": "No secrets in frontend code", "check": "No API keys, tokens, passwords or database logins in HTML, JavaScript or anything a visitor can download."},
+  {"id": "WEB-05", "cat": "WEB", "sev": "medium", "title": "CORS is an allow-list", "check": "No wildcard origin together with credentials. Only the origins that need access are allowed."},
+
+  {"id": "DATA-01", "cat": "DATA", "sev": "high", "title": "Secrets live in config or environment, not in code", "check": "Credentials in an .env or config file outside the public folder, with a sample file only in the project. Never committed."},
+  {"id": "DATA-02", "cat": "DATA", "sev": "medium", "title": "Sensitive data is protected and not logged", "check": "Personal data and tokens are encrypted where needed, kept out of logs and URLs, and not stored in localStorage."},
+  {"id": "DATA-03", "cat": "DATA", "sev": "medium", "title": "Database account has least privilege", "check": "An app user with only the rights it needs, not root. (Root on a local XAMPP is fine for testing, not for an online site.)"},
+  {"id": "DATA-04", "cat": "DATA", "sev": "medium", "title": "Errors do not leak internals", "check": "Users see a generic message. Stack traces, SQL and file paths go to a log. display_errors is off in production."},
+
+  {"id": "NET-01", "cat": "NET", "sev": "high", "online": true, "title": "HTTPS is enforced", "check": "Online sites redirect to HTTPS and send HSTS. No http:// scripts or stylesheets."},
+  {"id": "NET-02", "cat": "NET", "sev": "medium", "title": "Public endpoints are rate limited", "check": "Sign-up, login, contact forms and search have request limits or a CAPTCHA, and request size caps."},
+
+  {"id": "OPS-01", "cat": "OPS", "sev": "medium", "title": "Dependencies are minimal and kept current", "check": "Only the packages that are needed, pinned versions, and a plan to run composer audit or npm audit."},
+  {"id": "OPS-02", "cat": "OPS", "sev": "high", "title": "Private files cannot be downloaded", "check": ".env, config, .sql, .md, .log and backup files are blocked. Directory listing is off."},
+  {"id": "OPS-03", "cat": "OPS", "sev": "low", "title": "Security events are logged", "check": "Failed logins, permission errors and admin actions are logged without passwords or tokens."},
+  {"id": "OPS-04", "cat": "OPS", "sev": "low", "title": "Backups exist and can be restored", "check": "Database and uploads are backed up, and a restore has been tried."}
+ ]
+}

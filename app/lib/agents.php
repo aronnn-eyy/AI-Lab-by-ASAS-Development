@@ -3,6 +3,8 @@
 function agent_spec(string $agent, string $stack, string $prompt, string $ctx, string $ctx2, string $variant, string $server = 'xampp', string $lang = 'auto', string $kind = ''): array {
     $cr = creative_spec($agent, $kind, $prompt, $ctx);
     if ($cr) return $cr;
+    if ($agent === 'ux') return ux_spec($stack, $prompt, $server, $lang);
+    if ($agent === 'qa') return qa_spec($stack, $prompt, $ctx, $ctx2, $server);
     if ($agent === 'analyst') return ['You are the Request Analyst for a web building studio called AI Lab. Work out what the user wants. Reply with ONLY one JSON object, no markdown: {"intent":"build|refine|question|image|logo|banner|video|other","summary":"one sentence restating the request","brief":"for build or refine: a complete, specific brief for the builders (features, fields, behaviour, style, and how to use any attached data); empty for a question","reply":"for a question: a helpful, direct answer using the attached files if relevant; otherwise a one-line note on what will be built","tasks":[{"intent":"same values as intent","summary":"one sentence","brief":"complete brief for this one deliverable only"}]}. MULTIPLE REQUESTS: when the message asks for more than one deliverable (for example a logo and a banner, a website and a logo, an image and a caption), put EACH deliverable in tasks, in the order asked (maximum 4), every task with its own intent, summary and complete brief that covers only that deliverable, and set the top-level intent, summary and brief to the first task. When there is only one deliverable, set tasks to an empty array.
 
 INTENT RULES (follow strictly):
@@ -14,11 +16,12 @@ When unsure between question and refine, prefer question. Mentions of "model", "
     $fsys = 'You are the Frontend Agent. Return ONE self-contained HTML file (inline CSS and JS, no external resources) in a single ```html block, then 3 short bullet notes.' . front_hint($stack);
     if ($agent === 'frontend') {
         if ($variant === 'refine')  return [$fsys . ' Apply the requested change to the supplied page and return the FULL updated file.', "Change request: $prompt\n\nCurrent page:\n" . substr($ctx, 0, 12000)];
-        if ($variant === 'improve') return [$fsys . ' Improve the supplied draft: interactivity and accessibility.', "Feature: $prompt\n\nDraft:\n" . substr($ctx, 0, 12000)];
-        return [$fsys, $prompt];
+        $ux = $ctx2 !== '' ? "\n\nUI/UX spec from the UI/UX Agent (follow its layout, design tokens, component states and accessibility rules):\n" . substr($ctx2, 0, 9000) : '';
+        if ($variant === 'improve') return [$fsys . ' Improve the supplied draft: interactivity and accessibility.', "Feature: $prompt\n\nDraft:\n" . substr($ctx, 0, 12000) . $ux];
+        return [$fsys, $prompt . $ux];
     }
-    if ($agent === 'backend') return [backend_sys($stack, $server, $lang), "Feature: $prompt\n\nFrontend context:\n" . substr($ctx, 0, 6000)];
-    return ['You are the Security Agent for ' . stack_label($stack) . '.' . target_note($server) . ' Review against OWASP Top 10: auth/session, injection, XSS, CSRF, validation. List findings with severity and concrete fixes.', "Frontend:\n" . substr($ctx, 0, 5000) . "\n\nBackend:\n" . substr($ctx2, 0, 5000)];
+    if ($agent === 'backend') return [backend_sys($stack, $server, $lang), "Feature: $prompt\n\nFrontend context:\n" . substr($ctx, 0, 6000) . ($ctx2 !== '' ? "\n\nUI/UX spec (the fields, validation messages, states and actions the backend must support):\n" . substr($ctx2, 0, 3000) : '')];
+    return security_spec($stack, $server, $ctx, $ctx2);
 }
 // ---- Skills: reusable instruction files in skills/*.md (front matter + body) ----
 function skill_load(string $id): string {
