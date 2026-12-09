@@ -2,24 +2,26 @@
 /* Pipeline runs and their MySQL trace (prompts and outputs are stored encrypted). */
 function run_pipeline(string $prompt, string $mode, string $stack, string $outage, array $opt = []): array {
     $o = ['retries' => $opt['retries'] ?? 1, 'fallback' => $opt['fallback'] ?? 'groq', 'outage' => $outage, 'failover' => $opt['failover'] ?? true, 'chain' => $opt['chain'] ?? true];
-    $bp = $opt['backend'] ?? 'claude'; $sp = $opt['security'] ?? 'claude';
+    $bp = $opt['backend'] ?? 'claude'; $sp = $opt['security'] ?? 'claude'; $sk = $opt['skills'] ?? [];
+    $of = $o + ['tools' => skills_tools($sk, 'frontend')]; $ob = $o + ['tools' => skills_tools($sk, 'backend')];
     $steps = []; $pdo = db_secure(); $rid = null;
     if ($pdo) { $pdo->prepare('INSERT INTO pipeline_runs (prompt,frontend_mode,stack,outage_sim) VALUES (?,?,?,?)')->execute([db_seal($prompt, 'pipeline_runs.prompt'), $mode, $stack, $outage]); $rid = (int)$pdo->lastInsertId(); }
     $ui = '';   // optional UI/UX stage first: its spec is handed to the frontend and the backend
     if (!empty($opt['ux'])) { [$us, $up] = ux_spec($stack, $prompt, $opt['server'] ?? 'xampp', $opt['lang'] ?? 'auto'); $steps[] = run_agent(1, 'ux', $opt['uxp'] ?? 'gemini', $us, $up, $o); $ui = (string)end($steps)['output']; }
     $uxn = $ui !== '' ? "\n\nUI/UX spec from the UI/UX Agent (follow its layout, design tokens, component states and accessibility rules):\n" . substr($ui, 0, 9000) : '';
     $fsys = 'You are the Frontend Agent. Return ONE self-contained HTML file (inline CSS and JS, no external resources) in a single ```html block, then 3 short bullet notes.' . front_hint($stack);
-    if ($mode !== 'both') { $steps[] = run_agent(count($steps) + 1, 'frontend', $mode, $fsys, $prompt . $uxn, $o); }
+    $fsys = skills_system($fsys, $sk, 'frontend');
+    if ($mode !== 'both') { $steps[] = run_agent(count($steps) + 1, 'frontend', $mode, $fsys, $prompt . $uxn, $of); }
     else {
-        $steps[] = run_agent(count($steps) + 1, 'frontend', 'openai', $fsys, $prompt . $uxn, $o);
-        $steps[] = run_agent(count($steps) + 1, 'frontend', 'gemini', $fsys . ' Improve the supplied draft: interactivity and accessibility.', "Feature: $prompt\n\nDraft:\n" . end($steps)['output'] . $uxn, $o);
+        $steps[] = run_agent(count($steps) + 1, 'frontend', 'openai', $fsys, $prompt . $uxn, $of);
+        $steps[] = run_agent(count($steps) + 1, 'frontend', 'gemini', $fsys . ' Improve the supplied draft: interactivity and accessibility.', "Feature: $prompt\n\nDraft:\n" . end($steps)['output'] . $uxn, $of);
     }
     $fe = end($steps)['output'];
     $n = count($steps);
-    $steps[] = run_agent($n + 1, 'backend', $bp, backend_sys($stack, $opt['server'] ?? 'xampp', $opt['lang'] ?? 'auto'), "Feature: $prompt\n\nFrontend context:\n" . substr($fe, 0, 6000) . ($ui !== '' ? "\n\nUI/UX spec (the fields, validation messages, states and actions the backend must support):\n" . substr($ui, 0, 3000) : ''), $o);
+    $steps[] = run_agent($n + 1, 'backend', $bp, skills_system(backend_sys($stack, $opt['server'] ?? 'xampp', $opt['lang'] ?? 'auto'), $sk, 'backend'), "Feature: $prompt\n\nFrontend context:\n" . substr($fe, 0, 6000) . ($ui !== '' ? "\n\nUI/UX spec (the fields, validation messages, states and actions the backend must support):\n" . substr($ui, 0, 3000) : ''), $ob);
     $be = end($steps)['output'];
     [$ss, $su] = security_spec($stack, $opt['server'] ?? 'xampp', $fe, $be);   // checklist review, then the fixed-rule code scan
-    $steps[] = run_agent($n + 2, 'security', $sp, $ss, $su, $o);
+    $steps[] = run_agent($n + 2, 'security', $sp, skills_system($ss, $sk, 'security'), $su, $o);
     $si = count($steps) - 1; $steps[$si] = sec_attach($steps[$si], $fe, $be, $opt['scan'] ?? true);
     if (!empty($opt['qa'])) { [$qs, $qp] = qa_spec($stack, $prompt, $fe, $be, $opt['server'] ?? 'xampp'); $steps[] = run_agent(count($steps) + 1, 'qa', $opt['qap'] ?? 'groq', $qs, $qp, $o); }
     foreach ($steps as &$cs) adv_clean($cs, $opt); unset($cs);

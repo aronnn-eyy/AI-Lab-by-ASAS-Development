@@ -4,6 +4,8 @@ name: Website Support Assistant
 description: Production system prompt for a website chat assistant (EN/Filipino/Taglish, grounded, mobile-first)
 placeholders: [Website Name, describe your business/platform, Insert specific persona, Support Email / Contact Page Link, Live Agent Button/Link]
 runtime: [current_date, current_page_url, logged_in_status_or_tier, retrieved_documents]
+stages: writer
+hidden: true
 ---
 ====================================================================
 0. EXECUTION & STARTUP PROTOCOL (HOW TO PROCESS EVERY REQUEST)

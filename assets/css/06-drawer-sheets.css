@@ -57,3 +57,4 @@ dialog.sheet{padding:0;overflow:hidden}.sheet-in{display:flex;flex-direction:col
 .adv-pv{margin-top:12px;border:1px solid var(--line);border-radius:8px;background:var(--card)}.adv-pv summary{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;font:600 11px var(--mono);color:var(--mut);cursor:pointer}.adv-pv pre{margin:0;padding:10px 12px;max-height:200px;overflow:auto;white-space:pre-wrap;word-break:break-word;border-top:1px solid var(--line);font:12px/1.5 var(--mono);color:var(--ink)}
 .tchips .advchip{color:var(--blue);background:var(--soft)}
 @media(max-width:700px){.adv-chk{grid-template-columns:1fr}.adv-tabs{margin:0 -4px 12px}}
+.skm{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}.skm em{font:600 10.5px var(--mono);font-style:normal;padding:1px 7px;border:1px solid var(--line);border-radius:99px;color:var(--mut)}.skm em.act{color:var(--blue);border-color:var(--blue)}

@@ -16,6 +16,7 @@ function ropts(array $in): array {
              'server' => pick_server($in['server'] ?? ''),
              'css' => $GLOBALS['ailab_css'],
              'adv' => $GLOBALS['ailab_adv'],
+             'skills' => skills_active($in['skills'] ?? []),
              'retries' => max(0, min(2, (int)($in['retries'] ?? 1))),
              'fallback' => $fb === 'none' ? 'none' : pick_provider($fb, 'groq'),
              'ux' => in_array('ux', $stg, true), 'uxp' => pick_provider($in['ux'] ?? '', 'gemini'),
@@ -62,11 +63,12 @@ function api_step(array $in): void {
     $imgs = in_array($ag, ['analyst', 'ux', 'frontend', 'writer', 'director', 'vector'], true) ? clean_images($in['images'] ?? []) : [];
     if ($imgs) $ptxt .= "\n\n(The user attached " . count($imgs) . " image(s) to this message. Look at them and use them as visual reference.)";
     [$sys, $pr] = agent_spec($ag, $stack, $ptxt, substr((string)($in['ctx'] ?? ''), 0, 30000), substr((string)($in['ctx2'] ?? ''), 0, 30000), $var, $opt['server'], $opt['lang'], (string)preg_replace('/[^a-z]/', '', (string)($in['kind'] ?? '')));
+    $sys = skills_system($sys, $opt['skills'], $ag);   // the switched-on skills, merged into one system block (see skills.php)
     session_write_close();   // release the session lock: Stop and queued messages never wait on a running call
     set_time_limit(200);
-    $st = run_agent(max(1, (int)($in['n'] ?? 1)), $ag, $pvd, $sys, $pr, ['retries' => $opt['retries'], 'fallback' => $opt['fallback'], 'outage' => $out, 'images' => $imgs, 'disabled' => $dis, 'failover' => $opt['failover'], 'chain' => $opt['chain']]);
+    $st = run_agent(max(1, (int)($in['n'] ?? 1)), $ag, $pvd, $sys, $pr, ['retries' => $opt['retries'], 'fallback' => $opt['fallback'], 'outage' => $out, 'images' => $imgs, 'disabled' => $dis, 'failover' => $opt['failover'], 'chain' => $opt['chain'], 'tools' => skills_tools($opt['skills'], $ag)]);
     adv_clean($st, $opt);   // Icons only: drop any emoji the AI still typed
-    if ($ag === 'frontend') $st['html'] = extract_html($st['output']);
+    if ($ag === 'frontend' && empty($st['html'])) $st['html'] = extract_html($st['output']);   // the page came as an update_preview action, or as text with an html block
     if ($ag === 'security') $st = sec_attach($st, substr((string)($in['ctx'] ?? ''), 0, 30000), substr((string)($in['ctx2'] ?? ''), 0, 30000), $opt['scan']);   // checklist rows, score and code scan
     if ($ag === 'vector') $st['svg'] = extract_svg($st['output']);
     pipeline_trace(isset($in['run_id']) ? (int)$in['run_id'] : null, $st);

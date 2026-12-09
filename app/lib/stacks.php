@@ -87,5 +87,9 @@ function adv_strip_emoji(string $s): string {
     return $r === null ? $s : $r;
 }
 function adv_clean(array &$st, array $opt): void {
-    if (!empty($opt['adv']['noemoji']) && in_array($st['agent'] ?? '', ['frontend', 'backend'], true)) $st['output'] = adv_strip_emoji((string)$st['output']);
+    if (!empty($opt['adv']['noemoji']) && in_array($st['agent'] ?? '', ['frontend', 'backend'], true)) {
+        $st['output'] = adv_strip_emoji((string)$st['output']);
+        if (!empty($st['html'])) $st['html'] = adv_strip_emoji((string)$st['html']);   // a page delivered by the update_preview skill action
+        if (!empty($st['files'])) foreach ($st['files'] as &$fl) $fl['content'] = adv_strip_emoji((string)$fl['content']); unset($fl);   // files delivered by add_file
+    }
 }

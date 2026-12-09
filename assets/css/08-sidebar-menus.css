@@ -76,11 +76,11 @@ body.kbo .box .fc{width:60px;height:60px;border-radius:12px;font-size:13px}body.
 .nb{margin-left:auto;font:600 12px var(--mono);font-style:normal;color:var(--blue);background:var(--soft);border-radius:99px;padding:2px 9px}
 
 /* ---- "+" menu: Camera, Photos, Files, Project, Plugins ---- */
-.amenu{position:fixed;z-index:70;width:min(270px,80vw);padding:8px;border:1px solid var(--line);border-radius:26px;background:var(--card);box-shadow:0 12px 44px #0006;transform-origin:bottom left;animation:amin .16s var(--e)}
+.amenu{position:fixed;z-index:70;width:min(214px,80vw);padding:5px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 12px 44px #0006;transform-origin:bottom left;animation:amin .16s var(--e)}
 .amenu[hidden]{display:none}
 @keyframes amin{from{opacity:0;transform:translateY(8px) scale(.96)}}
-.ami{display:flex;align-items:center;gap:16px;width:100%;padding:14px 16px;border:0;border-radius:18px;background:none;color:var(--ink);font-size:17px;text-align:left;cursor:pointer}
-.ami i{font-size:21px;width:24px;text-align:center;flex:none}.ami:active,.ami:hover{background:var(--soft)}
-.amenu hr{margin:6px 16px;border:0;border-top:1px solid var(--line);opacity:1}
+.ami{display:flex;align-items:center;gap:11px;width:100%;min-height:0;padding:8px 10px;border:0;border-radius:10px;background:none;color:var(--ink);font-size:14px;line-height:1.25;text-align:left;cursor:pointer}
+.ami i{font-size:17px;width:20px;text-align:center;flex:none}.ami:active,.ami:hover{background:var(--soft)}
+.amenu hr{margin:4px 10px;border:0;border-top:1px solid var(--line);opacity:1}
 #attach i{font-size:20px}
 .box .fa{--w:104px}body.kbo .box .fa{--w:80px}.box .fnm{font-size:12px}

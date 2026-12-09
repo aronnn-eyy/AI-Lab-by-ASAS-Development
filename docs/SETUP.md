@@ -198,6 +198,34 @@ Under the main target there is an **Advanced** panel with presets (Clean and min
 - **Extras:** toast notifications, loading skeletons, 404/500 pages, form validation, search and pagination, setup README, .htaccess, and up to 300 characters of your own rules.
 
 **What the AI will be told** (under the tabs) shows the exact instructions that your choices add. To add a field, a library or a preset, edit `config/targets.json` under `advanced`: each choice is `[value, label, sentence for the AI]`, and the dialog and the server both read it, so no code change is needed. The choices are stored under `tri_adv` and included in Settings backup.
+## Skills (one catalog, every AI)
+**Sidebar > Skills** switches skills on and off. A skill is `skills/<id>.md`: front matter (settings) and a body (the behavioral instruction prompt).
+
+```
+---
+id: accessibility
+name: Accessibility
+description: Pages that work with keyboards and screen readers
+stages: frontend            all, or a comma list: analyst, ux, director, vector, writer, frontend, backend, security, qa, chat
+actions: update_preview     optional allowed actions: update_preview, add_file
+default: off                starting state in the Skills panel (on or off)
+core: true                  optional: AI Lab applies it by itself, always on, no switch
+hidden: true                optional: not shown in the panel
+---
+Instruction text the AI must follow...
+```
+
+How a request flows (code in `app/lib/skills.php`):
+1. **One catalog.** `skill_catalog()` reads every skill file once: name, instruction prompt, stages and optional actions.
+2. **Only ids from the browser.** Every request carries the ids of the switched-on skills (`skills`), next to the message, the pipeline step (`agent`) and the chosen AI. Unknown, hidden and core ids are dropped; at most 8 are used.
+3. **One merged block.** `skills_system()` puts the instructions of the skills that apply to that step into a single system block in front of the agent's own prompt (16,000 characters at most).
+4. **Native format per AI.** The same system block goes into each provider's own place: system message (ChatGPT, Grok, Groq, Mistral, Ollama and other OpenAI-compatible APIs), `instructions` (Codex), `system_instruction` (Gemini) or the top-level `system` field (Claude).
+5. **Actions in each AI's tool format.** `tools_native()` turns the allowed actions into each provider's tool format: `tools[].function` (OpenAI-compatible), `tools[]` with `type: function` (Responses), `function_declarations` (Gemini) or `tools[].input_schema` (Claude). The same step runs for an AI that takes over after a failure, so the backup gets the same skills and actions. If a model rejects tools (HTTP 400), the call is repeated once without them.
+6. **One standard reply.** `ai_parse()` reads each provider's reply into text plus a list of calls, and `skill_merge_result()` keeps only allowed, well-formed actions. The browser always gets the same fields: `output` (text), `html` (page from `update_preview`), `files` (from `add_file`) and `actions` (short summaries). It never needs provider-specific logic.
+
+Actions: `update_preview` replaces the live preview (Frontend step only); `add_file` adds a file to the download package (Frontend and Backend steps; paths use the same rules as the package export). An AI that cannot call functions can still answer with an ```html block and the preview works as before.
+
+To add a skill, drop a new `.md` file into `skills/` and reload. To add a new kind of action, add it to `skill_actions()` in `app/lib/skills.php` (one definition, translated for every provider).
 
 ## Skills (`skills/`)
 A skill is a Markdown file in `skills/` (front matter, then the instructions). The folder is blocked from web access; the server reads them with `skill_load('<id>')` in `app/lib/agents.php`.

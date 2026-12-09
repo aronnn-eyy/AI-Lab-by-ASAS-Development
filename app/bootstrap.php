@@ -13,7 +13,7 @@ require CONFIG_DIR . '/config.php';
 require CONFIG_DIR . '/security.php';
 foreach (['paths', 'crypto', 'filestore', 'http', 'session', 'access'] as $f) require APP_DIR . '/security/' . $f . '.php';
 ini_set('error_log', data_path('logs') . DIRECTORY_SEPARATOR . 'php-errors.log');
-foreach (['accounts', 'profile_store', 'models', 'stacks', 'db', 'usage', 'providers', 'pipeline_config', 'agents', 'pipeline', 'media'] as $f) require APP_DIR . '/lib/' . $f . '.php';
+foreach (['accounts', 'profile_store', 'models', 'stacks', 'db', 'usage', 'skills', 'providers', 'pipeline_config', 'agents', 'pipeline', 'media'] as $f) require APP_DIR . '/lib/' . $f . '.php';
 require APP_DIR . '/chat/chatstream.php';
 require APP_DIR . '/backup/access_backup.php';
 require APP_DIR . '/api/router.php';

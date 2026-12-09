@@ -27,8 +27,29 @@ async function supportIntake(text,h,ro){
     const rp=String(j.reply||'').trim();return{ready:false,brief:'',reply:rp||supportLocal(h||text).reply}}
   catch(e){return supportLocal(h||text)}}
 /* Chat: instant greeting that knows your name, and a fast direct reply with no analyzer step */
-function userName(){let n='';try{n=localStorage.getItem('tri_name')||''}catch(e){}if(n)return n;const a=(typeof acctName==='function'&&KS&&KS.uni?acctName(KS.uni):'')||'';return /^(default|personal|work|client.*)?$/i.test(a.trim())?'':a.trim()}
-function learnName(t){const m=t.match(/\b(?:my name is|call me|ako si|ako po si|ang pangalan ko ay|tawagin mo akong)\s+([A-Za-z\u00C0-\u024F][A-Za-z\u00C0-\u024F.-]{1,24})\b/i);if(!m)return'';const n=m[1][0].toUpperCase()+m[1].slice(1);try{localStorage.setItem('tri_name',n)}catch(e){}return n}
+/* Text files (.txt) are plain text: no Markdown symbols such as #, **, ***, --- or backticks. Applied when a text file is shown, copied or saved. */
+function plainText(s){
+ let t=String(s==null?'':s).replace(/\r\n?/g,'\n').replace(/```[a-zA-Z0-9_-]*[ \t]*\n?/g,'');
+ t=t.split('\n').map(l=>{
+  if(/^\s*([*_-]\s*){3,}$/.test(l))return'';                                        // *** --- ___ lines
+  if(/^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(l)&&l.includes('-'))return'\u0000';   // table divider rows (dropped below)
+  l=l.replace(/^\s{0,3}#{1,6}\s*/,'').replace(/^\s{0,3}>\s?/,'').replace(/^(\s*)[*+]\s+/,'$1').replace(/^(\s*)-\s+(?=\S)/,'$1');
+  if(/^\s*\|.*\|\s*$/.test(l))l=l.replace(/^\s*\|\s*/,'').replace(/\s*\|\s*$/,'').replace(/\s*\|\s*/g,' - ');
+  return l}).filter(l=>l!=='\u0000').join('\n');
+ t=t.replace(/!\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,'$1 ($2)')
+  .replace(/\*\*\*([^*\n]+)\*\*\*/g,'$1').replace(/\*\*([^*\n]+)\*\*/g,'$1').replace(/__([^_\n]+)__/g,'$1')
+  .replace(/(^|[\s(])\*([^*\s][^*\n]*?)\*(?=[\s).,!?:;]|$)/g,'$1$2').replace(/(^|[\s(])_([^_\s][^_\n]*?)_(?=[\s).,!?:;]|$)/g,'$1$2')
+  .replace(/~~([^~\n]+)~~/g,'$1').replace(/`([^`\n]+)`/g,'$1');
+ return t.replace(/[ \t]+$/gm,'').replace(/\n{3,}/g,'\n\n').trim()}
+/* The name the AI may use is kept per conversation: only a name this same chat gave ("my name is ...", "call me ...") is used.
+   It is never shared with other chats, and the account or workspace label is not treated as the person's name. */
+const NAMERE=/\b(?:my name is|call me|ako si|ako po si|ang pangalan ko ay|tawagin mo akong)\s+([A-Za-z\u00C0-\u024F][A-Za-z\u00C0-\u024F.-]{1,24})\b/i;
+const NOTNAME=/^(later|back|now|soon|tomorrow|tonight|today|when|if|please|maybe|anytime|sometime|again|ok|okay|asap|crazy|stupid|names?)$/i;   // "call me later" is not a name
+const nameOf=t=>{const m=String(t||'').match(NAMERE);return m&&!NOTNAME.test(m[1])?m[1][0].toUpperCase()+m[1].slice(1):''};
+function userName(){if(typeof cur==='undefined'||!cur)return'';if(cur.uname)return cur.uname;
+ for(let i=(cur.msgs||[]).length-1;i>=0;i--){const m=cur.msgs[i];if(m&&m.r==='u'){const n=nameOf(m.t);if(n){cur.uname=n;return n}}}return''}
+function learnName(t){const n=nameOf(t);if(n&&typeof cur!=='undefined'&&cur)cur.uname=n;return n}
+try{localStorage.removeItem('tri_name')}catch(e){}   /* older versions kept one name for every chat: drop it */
 const GREET=/^(hi+|hello+|hey+|yo|hola|uy|oi|kumusta|kamusta|musta|kumusta ka|good (morning|afternoon|evening)|magandang (umaga|hapon|gabi)|hi there|hello there)[\s!.?,]*$/i;
 function chatAI(ro){const lv=liveAIs();return ro.creative&&lv.includes(ro.creative)?ro.creative:(ro.analyst&&lv.includes(ro.analyst)?ro.analyst:lv[0])}
 /* Auto fast path: plain questions and small talk go straight to one AI; anything that looks like a build, a change or a creative job still goes through the Analyzer */

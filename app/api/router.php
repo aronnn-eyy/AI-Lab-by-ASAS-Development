@@ -5,7 +5,7 @@ foreach (['keys', 'plugins', 'usage', 'pipeline', 'media', 'chat', 'export'] as 
 const API_ROUTES = [
     // keys, accounts, models
     'config' => 'api_config', 'account' => 'api_account', 'profile' => 'api_profile', 'model' => 'api_model', 'reveal' => 'api_reveal',
-    'plugin_search' => 'api_plugin_search',
+    'plugin_search' => 'api_plugin_search', 'skills' => 'api_skills',
     // usage monitor
     'usage' => 'api_usage', 'usage_reset' => 'api_usage_reset', 'usage_probe' => 'api_usage_probe',
     // build pipeline

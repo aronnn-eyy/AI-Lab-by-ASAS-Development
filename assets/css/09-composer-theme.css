@@ -16,7 +16,7 @@
 .box .send{order:5;display:inline-flex;align-items:center;justify-content:center;gap:9px;width:auto;height:40px;padding:0 20px;border-radius:99px;margin-left:auto;background:var(--ink);color:var(--bg);font-size:15.5px;font-weight:600}
 .box .pzb:not([hidden])+.send{margin-left:0}
 .box .send.stop{background:var(--err);color:#fff}.box .send i{font-size:16px}
-.amenu .ami .ck{margin-left:auto;color:var(--blue);font-size:18px}
+.amenu .ami .ck{margin-left:auto;color:var(--blue);font-size:15px}
 
 /* ---- Black and white theme: Claude layout, monochrome palette, serif headings, soft pill buttons ---- */
 body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
@@ -83,7 +83,7 @@ textarea,select,input[type=password],input[type=text]{background:var(--card);bor
 dialog{background:var(--bg);border-radius:18px}
 #dlg{border-radius:0}
 dialog::backdrop{background:rgba(20,20,19,.45)}
-.amenu{border-radius:22px;box-shadow:0 10px 36px rgba(20,20,19,.18)}
+.amenu{border-radius:16px;box-shadow:0 8px 28px rgba(20,20,19,.16)}
 .sw{background:color-mix(in srgb,var(--ink) 20%,var(--bg))}
 .xi.on .sw{background:var(--blue)}.xi.on .sw::after{background:var(--onblue)}
 .dt[aria-selected=true]{color:var(--ink)}

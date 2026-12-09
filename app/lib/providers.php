@@ -45,40 +45,48 @@ function clean_images($v): array {
     }
     return $o;
 }
-/** Try with the images; if the model rejects them (text-only model), run again with the text alone. */
-function call_with_images(string $p, string $sys, string $prompt, array $imgs, bool &$skipped): string {
-    if (!$imgs) return call_provider($p, $sys, $prompt);
-    try { return call_provider($p, $sys, $prompt, $imgs); }
+/** Try with the images and tools; if the model rejects them (a text-only model, or one without tool support), run again without. Returns ['text', 'calls']. */
+function call_with_images(string $p, string $sys, string $prompt, array $imgs, bool &$skipped, array $tools = []): array {
+    $go = fn(array $im, array $tl) => call_provider_ex($p, $sys, $prompt, $im, null, $tl);
+    $soft = fn(Throwable $e) => (bool)preg_match('/HTTP (400|404|413|415|422)\b/', $e->getMessage());
+    try { return $go($imgs, $tools); }
     catch (Throwable $e) {
-        if (!preg_match('/HTTP (400|404|413|415|422)\b/', $e->getMessage())) throw $e;
-        $skipped = true; return call_provider($p, $sys, $prompt);
+        if (!$soft($e)) throw $e;
+        if ($tools) { try { return $go($imgs, []); } catch (Throwable $e2) { if (!$imgs || !$soft($e2)) throw $e2; } }   // no tool support: ask again without the tools
+        if ($imgs) { $skipped = true; return $go([], []); }
+        throw $e;
     }
 }
 function call_provider(string $p, string $system, string $prompt, array $imgs = [], ?string $model = null): string {
+    return call_provider_ex($p, $system, $prompt, $imgs, $model)['text'];
+}
+/** One call to one provider. The system text goes into that provider's own place (system message, instructions, system_instruction, system field).
+ *  $tools = names of the skill actions to offer (skills.php turns them into the provider's own tool format).
+ *  Returns one standard shape for every provider: ['text' => string, 'calls' => [['name' => ..., 'args' => [...]], ...]]. */
+function call_provider_ex(string $p, string $system, string $prompt, array $imgs = [], ?string $model = null, array $tools = []): array {
     $key = api_key($p);
     if ($key === '') throw new RuntimeException("No API key set for $p");
     $m = ($model !== null && model_clean($model) !== '') ? model_clean($model) : model_of($p); $c = PROVIDERS[$p];
+    $tl = tools_native($c['kind'], $tools);
+    $pj = function (string $url, array $hdr, array $body) use ($p, $tl): array { if ($tl) $body['tools'] = $tl; return post_json($url, $hdr, $body, $p); };
     switch ($c['kind']) {
         case 'chat':
             $h = $c['headers'] ?? []; if (empty($c['nokey'])) $h[] = "Authorization: Bearer $key";
-            $j = post_json($c['url'], $h, ['model' => $m, 'messages' => [
-                ['role' => 'system', 'content' => $system], ['role' => 'user', 'content' => $imgs ? array_merge([['type' => 'text', 'text' => $prompt]], array_map(fn($i) => ['type' => 'image_url', 'image_url' => ['url' => 'data:' . $i[0] . ';base64,' . $i[1]]], $imgs)) : $prompt]]], $p);
-            return $j['choices'][0]['message']['content'] ?? '';
+            $j = $pj($c['url'], $h, ['model' => $m, 'messages' => [
+                ['role' => 'system', 'content' => $system], ['role' => 'user', 'content' => $imgs ? array_merge([['type' => 'text', 'text' => $prompt]], array_map(fn($i) => ['type' => 'image_url', 'image_url' => ['url' => 'data:' . $i[0] . ';base64,' . $i[1]]], $imgs)) : $prompt]]]);
+            return ai_parse('chat', $j);
         case 'responses':   // OpenAI Codex models are served by the Responses API only
-            $j = post_json($c['url'], ["Authorization: Bearer $key"], ['model' => $m, 'instructions' => $system, 'input' => $imgs ? [['role' => 'user', 'content' => array_merge([['type' => 'input_text', 'text' => $prompt]], array_map(fn($i) => ['type' => 'input_image', 'image_url' => 'data:' . $i[0] . ';base64,' . $i[1]], $imgs))]] : $prompt], $p);
-            $t = '';
-            foreach ($j['output'] ?? [] as $it) foreach ($it['content'] ?? [] as $part) if (($part['type'] ?? '') === 'output_text') $t .= $part['text'] ?? '';
-            return $t;
+            $j = $pj($c['url'], ["Authorization: Bearer $key"], ['model' => $m, 'instructions' => $system, 'input' => $imgs ? [['role' => 'user', 'content' => array_merge([['type' => 'input_text', 'text' => $prompt]], array_map(fn($i) => ['type' => 'input_image', 'image_url' => 'data:' . $i[0] . ';base64,' . $i[1]], $imgs))]] : $prompt]);
+            return ai_parse('responses', $j);
         case 'gemini':
-            $j = post_json("https://generativelanguage.googleapis.com/v1beta/models/" . rawurlencode($m) . ":generateContent", ["x-goog-api-key: $key"], [
+            $j = $pj("https://generativelanguage.googleapis.com/v1beta/models/" . rawurlencode($m) . ":generateContent", ["x-goog-api-key: $key"], [
                 'system_instruction' => ['parts' => [['text' => $system]]],
-                'contents' => [['role' => 'user', 'parts' => array_merge([['text' => $prompt]], array_map(fn($i) => ['inline_data' => ['mime_type' => $i[0], 'data' => $i[1]]], $imgs))]]], $p);
-            $t = ''; foreach ($j['candidates'][0]['content']['parts'] ?? [] as $pt) if (empty($pt['thought']) && isset($pt['text'])) $t .= $pt['text']; return $t;   // skip thought parts, join the rest
+                'contents' => [['role' => 'user', 'parts' => array_merge([['text' => $prompt]], array_map(fn($i) => ['inline_data' => ['mime_type' => $i[0], 'data' => $i[1]]], $imgs))]]]);
+            return ai_parse('gemini', $j);
         case 'anthropic':
-            $j = post_json('https://api.anthropic.com/v1/messages', ["x-api-key: $key", 'anthropic-version: 2023-06-01'], [
-                'model' => $m, 'max_tokens' => 8192, 'system' => $system, 'messages' => [['role' => 'user', 'content' => $imgs ? array_merge(array_map(fn($i) => ['type' => 'image', 'source' => ['type' => 'base64', 'media_type' => $i[0], 'data' => $i[1]]], $imgs), [['type' => 'text', 'text' => $prompt]]) : $prompt]]], $p);
-            $t = ''; foreach ($j['content'] ?? [] as $blk) if (($blk['type'] ?? '') === 'text') $t .= $blk['text'] ?? '';   // join every text block (a reply can have more than one)
-            return $t;
+            $j = $pj('https://api.anthropic.com/v1/messages', ["x-api-key: $key", 'anthropic-version: 2023-06-01'], [
+                'model' => $m, 'max_tokens' => 8192, 'system' => $system, 'messages' => [['role' => 'user', 'content' => $imgs ? array_merge(array_map(fn($i) => ['type' => 'image', 'source' => ['type' => 'base64', 'media_type' => $i[0], 'data' => $i[1]]], $imgs), [['type' => 'text', 'text' => $prompt]]) : $prompt]]]);
+            return ai_parse('anthropic', $j);
     }
     throw new RuntimeException("Unknown provider $p");
 }
@@ -92,11 +100,11 @@ function failover_chain(string $skip, string $fbp, array $dis): array {
 }
 /** Run one agent step: retry with backoff, then fail over to the chosen backup AI, then to any other active AI that has a key. $o = retries, fallback, outage, disabled, failover (bool, default true), chain (bool, default true) */
 function run_agent(int $n, string $agent, string $provider, string $system, string $prompt, array $o): array {
-    $skipped = false; $t = microtime(true); $used = $provider; $failover = false; $error = null; $out = '';
+    $skipped = false; $t = microtime(true); $used = $provider; $failover = false; $error = null; $out = ''; $acts = $files = []; $html = ''; $tools = $o['tools'] ?? [];   // $tools: skill actions the AI may call (see skills.php)
     for ($i = 0; $i <= $o['retries']; $i++) {
         try {
             if ($o['outage'] === $provider) throw new RuntimeException("Simulated outage on $provider");
-            $out = call_with_images($provider, $system, $prompt, $o['images'] ?? [], $skipped); $error = null; break;
+            [$out, $acts, $files, $html] = skill_merge_reply(call_with_images($provider, $system, $prompt, $o['images'] ?? [], $skipped, $tools), $tools); $error = null; break;
         } catch (Throwable $e) { $error = $e->getMessage(); if (preg_match('/No API key|HTTP (400|401|402|403|404)\b/', $error)) break; if ($i < $o['retries']) usleep(400000 * (2 ** $i)); }   // retrying a missing key or a 4xx can never work
     }
     if ($out === '' && !$error) $error = "Empty reply from $provider";
@@ -108,11 +116,12 @@ function run_agent(int $n, string $agent, string $provider, string $system, stri
     foreach ($cands as $alt) {   // the backup first, then other active AIs (at most 4 tries, stop after 120 s)
         if ($out !== '' || $tries >= 4 || microtime(true) - $t > 120) break;
         $tries++;
-        try { $out = call_with_images($alt, $system, $prompt, $o['images'] ?? [], $skipped); if ($out === '') throw new RuntimeException('empty reply'); $failover = true; $used = $alt; $error .= " | retried on $alt"; }
-        catch (Throwable $e2) { $out = ''; $error .= " | $alt failed: " . $e2->getMessage(); }
+        try { [$out, $acts, $files, $html] = skill_merge_reply(call_with_images($alt, $system, $prompt, $o['images'] ?? [], $skipped, $tools), $tools); if ($out === '') throw new RuntimeException('empty reply'); $failover = true; $used = $alt; $error .= " | retried on $alt"; }
+        catch (Throwable $e2) { $out = ''; $acts = $files = []; $html = ''; $error .= " | $alt failed: " . $e2->getMessage(); }
     }
     return ['images_skipped' => $skipped, 'step' => $n, 'agent' => $agent, 'requested' => $provider, 'used' => $used, 'model' => model_of($used), 'failover_used' => $failover,
-            'status' => $out === '' ? 'error' : 'ok', 'ms' => (int)((microtime(true) - $t) * 1000), 'error' => $error, 'output' => $out];
+            'status' => $out === '' ? 'error' : 'ok', 'ms' => (int)((microtime(true) - $t) * 1000), 'error' => $error, 'output' => $out]
+            + ($acts ? ['actions' => $acts] : []) + ($files ? ['files' => $files] : []) + ($html !== '' ? ['html' => $html] : []);
 }
 function test_provider(string $p, ?string $model = null): array {
     $t = microtime(true); $m = ($model !== null && model_clean($model) !== '') ? model_clean($model) : model_of($p); $base = ['model' => $m];

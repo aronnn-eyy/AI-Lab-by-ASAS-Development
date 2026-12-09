@@ -31,7 +31,7 @@ function drawPipe(steps,running){
   $('pipe').innerHTML=steps.map((s,i)=>{
     const done=!running||s.output!==undefined;const used=s.used||s.p;
     const b=!s.output&&s.output!==''?'<span class="badge">waiting</span>':s.status==='error'?'<span class="badge err">error</span>':s.failover_used?'<span class="badge fo">Failover <i class="bi bi-arrow-right"></i> '+(NAMES[s.used]||s.used)+'</span>':'<span class="badge ok">OK</span>';
-    return `<button class="step a-${s.agent||s.a} ${i===sel?'sel':''} ${running&&s.output===undefined&&s.live?'run':''}" data-i="${i}"><span class="num">${IC[s.agent||s.a]}</span><span><b>${ROLE[s.agent||s.a]}</b><small>${aiIc(s.requested||s.p)}${NAMES[s.requested||s.p]}${s.model&&!s.failover_used?' · '+esc(mLabel(s.requested||s.p,s.model)):''}${s.failover_used?' <i class="bi bi-x-lg"></i> <i class="bi bi-arrow-right"></i> '+aiIc(s.used)+NAMES[s.used]:''}${s.ms?' · '+s.ms+' ms':''}</small></span>${b}</button>`}).join('');
+    return `<button class="step a-${s.agent||s.a} ${i===sel?'sel':''} ${running&&s.output===undefined&&s.live?'run':''}" data-i="${i}"><span class="num">${IC[s.agent||s.a]}</span><span><b>${ROLE[s.agent||s.a]}</b><small>${aiIc(s.requested||s.p)}${NAMES[s.requested||s.p]}${s.model&&!s.failover_used?' · '+esc(mLabel(s.requested||s.p,s.model)):''}${s.failover_used?' <i class="bi bi-x-lg"></i> <i class="bi bi-arrow-right"></i> '+aiIc(s.used)+NAMES[s.used]:''}${s.ms?' · '+s.ms+' ms':''}${(s.actions||[]).length?' · '+s.actions.map(a=>a.action==='update_preview'?'preview action':'file action').join(', '):''}</small></span>${b}</button>`}).join('');
   document.querySelectorAll('.step').forEach(el=>el.onclick=()=>{sel=+el.dataset.i;if(last){drawPipe(last.steps);drawInsp()}});
 }
 let lastReq={};
@@ -171,6 +171,7 @@ function buildFiles(){
     if(php&&st.web){add('index.php',ROOTPHP);add('.htaccess',HTACCESS)}
     add('docs/SETUP.md','# Setup: '+st.label+'\n\n'+runSteps()+'\n');
     if(st.env)add('.env.example',st.env)}
+  last.steps.forEach(s=>(s.files||[]).forEach(x=>{const q=safe(x.path);if(q&&inc('be'))add(q,String(x.content||''))}));   // files an AI added through the add_file skill action
   if(inc('rd'))add('README.md',readme());
   if(inc('tr'))add('trace.json',JSON.stringify(last.steps.map(s=>({...s,html:undefined})),null,2));
   return f}

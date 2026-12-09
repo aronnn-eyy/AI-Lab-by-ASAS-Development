@@ -156,8 +156,8 @@ function fileRow(it,m,idx){const inf=itemInfo(it,m,idx),b=document.createElement
 function openItem(it,m,idx){const inf=itemInfo(it,m,idx),dl=$('pvdlg'),st=dl.querySelector('.stage'),ac=dl.querySelector('.acts');
   dl.querySelector('.hd b').textContent=inf.name;st.className='stage';st.innerHTML='';ac.innerHTML='';
   const ph=t=>{const d=document.createElement('div');d.className='ph';d.innerHTML=t;return d};
-  if(it.type==='text'){st.classList.add('txt');const d=document.createElement('div');d.className='tx';d.textContent=it.t;st.appendChild(d);
-    ac.append(mkBtn('Copy','clipboard',()=>copyText(it.t)),mkBtn('Save .txt','download',()=>saveBlob(inf.name,new Blob([it.t],{type:'text/plain'}))))}
+  if(it.type==='text'){const pt=plainText(it.t);st.classList.add('txt');const d=document.createElement('div');d.className='tx';d.textContent=pt;st.appendChild(d);
+    ac.append(mkBtn('Copy','clipboard',()=>copyText(pt)),mkBtn('Save .txt','download',()=>saveBlob(inf.name,new Blob([pt],{type:'text/plain'}))))}
   else if(it.type==='svg'){const im=new Image();im.alt=inf.name;im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(it.svg);st.appendChild(im);
     ac.append(mkBtn('Download SVG','download',()=>saveBlob(inf.name,new Blob([it.svg],{type:'image/svg+xml'}))),mkBtn('Copy code','clipboard',()=>copyText(it.svg)))}
   else if(it.type==='video'){if(it.demo||!it.url)st.appendChild(ph('<i class="bi bi-camera-video" style="font-size:26px"></i>No video file was returned. Check the Veo setup in Settings, or use Storyboard only.'));
