@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="assets/css/15-output-toolbar.css">
 <link rel="stylesheet" href="assets/css/16-package-card.css">
 <link rel="stylesheet" href="assets/css/17-pipeline-studio.css">
+<link rel="stylesheet" href="assets/css/18-office.css">
 </head><body>
 <?php foreach (['header', 'sidebar', 'chat', 'output', 'dialogs-build', 'dialogs-settings', 'footer'] as $p) require VIEW_DIR . '/partials/' . $p . '.php'; ?>
 <?php /* The only inline script: values from the server. Everything else is loaded from assets/js (the page allows no other inline script). */ ?>

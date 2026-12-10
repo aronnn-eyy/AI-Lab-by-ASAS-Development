@@ -1,0 +1,104 @@
+/* Office: live isometric 3D office (assets/js/20-office.js). Colours of the scene are fixed; only the backdrop follows the theme. */
+.out[data-v=office]>#offcard{display:flex}
+.out #offcard{overflow:hidden}
+.offhd{display:flex;align-items:center;gap:8px}
+.offhd .badge{white-space:nowrap}
+.offsc{position:relative;flex:1 1 auto;min-height:240px;border-radius:10px;overflow:hidden;background:radial-gradient(circle at 50% 34%,#5d5c93,#35345e)}
+:root[data-theme=light] .offsc{background:radial-gradient(circle at 50% 34%,#c9eee8,#8fd0c8)}
+@media(prefers-color-scheme:light){:root[data-theme=auto] .offsc{background:radial-gradient(circle at 50% 34%,#c9eee8,#8fd0c8)}}
+.off-svg{position:absolute;inset:0;display:block;width:100%;height:100%}
+.otx{font-family:ui-monospace,Menlo,Consolas,monospace}
+.offlg{flex:none;min-height:58px;padding:9px 2px 0;font:11.5px/1.55 var(--mono);color:var(--mut)}
+.offlg div{display:flex;gap:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.offlg time{color:var(--ink);opacity:.7;flex:none}
+.offlg span{overflow:hidden;text-overflow:ellipsis}
+.offlg .none{display:block}
+
+/* agents */
+.st{cursor:pointer;outline:none}
+.st[data-st=idle]{--sc:#9aa3b2}.st[data-st=wait]{--sc:#e0a82e}.st[data-st=run]{--sc:#26b36b}
+.st[data-st=ok]{--sc:#2f9e5f}.st[data-st=err]{--sc:#e5484d}.st[data-st=fo]{--sc:#f08c1f}.st[data-st=off]{--sc:#aaa}
+.tg[data-st=idle]{--sc:#9aa3b2}.tg[data-st=wait]{--sc:#e0a82e}.tg[data-st=run]{--sc:#26b36b}.tg[data-st=ok]{--sc:#2f9e5f}.tg[data-st=err]{--sc:#e5484d}.tg[data-st=fo]{--sc:#f08c1f}.tg[data-st=off]{--sc:#aaa}
+.hm,.fa,.hd,.npc{transform-box:fill-box;transform-origin:center}
+.lgo{fill:var(--sc,#9aa3b2)}
+.disc{fill:var(--sc,#9aa3b2);opacity:.28;transition:opacity .4s}
+.st[data-st=run] .disc{opacity:.5;animation:offAura 1.6s ease-in-out infinite}
+.st[data-st=off] .hm,.st[data-st=off] .fa,.st[data-st=off] .pl,.st[data-st=off] .fp,.st[data-st=off] .aura,.st[data-st=off] .disc{display:none}
+.aura{opacity:0;transition:opacity .5s}.st[data-st=run] .aura{opacity:.18;animation:offAura 2s ease-in-out infinite}
+.st[data-st=idle] .hm{animation:offBob 3.6s ease-in-out infinite}
+.st[data-st=wait] .hm{animation:offBob 2.4s ease-in-out infinite}
+.st[data-st=run] .hm{animation:offBob 1.2s ease-in-out infinite}
+.st[data-st=run] .fa{animation:offType .22s ease-in-out infinite alternate}
+.st[data-st=run] .hd{animation:offNod 1.8s ease-in-out infinite}
+.st[data-st=ok] .hm{animation:offHop 1.6s ease-in-out infinite}
+.st[data-st=err] .hm{animation:offShake .18s linear infinite}
+.st[data-st=fo] .hm{animation:offBob .7s ease-in-out infinite}
+.st[data-st=run] .fp{animation:offRise 1.5s linear infinite}.st[data-st=run] .fp:nth-of-type(2){animation-delay:.5s}.st[data-st=run] .fp:nth-of-type(3){animation-delay:1s}
+.off-svg.busy .npc{animation:offBob 1.6s ease-in-out infinite}
+.st:focus-visible ~ .tg .tgb{stroke-width:3}
+
+/* name tags */
+.tg{pointer-events:auto;cursor:pointer}
+.tgb{transition:stroke-width .2s}
+.tg[data-st=run] .tgb{animation:offTag 1.4s ease-in-out infinite}
+.tg[data-st=off]{opacity:.55}
+.tdot{fill:var(--sc,#9aa3b2)}
+.tl{font:700 10.5px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:#1b1f27}
+.ts{font:600 9.2px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:var(--sc,#6b7280)}
+.ta{font:8.6px ui-monospace,Menlo,Consolas,monospace;fill:#6b7280}
+.ic{display:none}
+.tg[data-st=ok] .ic-ok,.tg[data-st=err] .ic-err,.tg[data-st=fo] .ic-fo,.tg[data-st=run] .ic-run{display:block}
+.ic-run circle{fill:#26b36b;animation:offDot 1s infinite}.ic-run .d2{animation-delay:.2s}.ic-run .d3{animation-delay:.4s}
+
+/* floor path between desks, TV */
+.flow{stroke:rgba(255,255,255,.55);stroke-width:2;stroke-dasharray:3 7;stroke-linecap:round}
+.flow.live{stroke:#fff;animation:offMarch .8s linear infinite}
+.tvdot{animation:offDot 1.6s infinite}
+
+@keyframes offNod{50%{transform:translateY(1.4px)}}
+@keyframes offBob{50%{transform:translateY(-1.6px)}}
+@keyframes offBlink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes offType{to{transform:translateY(-3px)}}
+@keyframes offWave{to{transform:rotate(-38deg)}}
+@keyframes offHop{50%{transform:translateY(-3.5px)}}
+@keyframes offShake{25%{transform:translateX(-1.6px)}75%{transform:translateX(1.6px)}}
+@keyframes offRise{0%{opacity:0;transform:translateY(0)}20%{opacity:.95}100%{opacity:0;transform:translateY(-26px)}}
+@keyframes offGlow{to{opacity:.35}}
+@keyframes offAura{50%{opacity:.08}}
+@keyframes offTag{50%{stroke-width:3.2}}
+@keyframes offDot{50%{opacity:.25}}
+@keyframes offMarch{to{stroke-dashoffset:-20}}
+@media(prefers-reduced-motion:reduce){.st *,.tg *,.flow,.tvdot{animation:none!important}}
+@media(max-width:700px){.offsc{min-height:300px}}
+
+/* areas, screens, lights */
+.flt{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-weight:800;letter-spacing:.05px;opacity:.9}
+.code{animation:offScroll 2.6s linear infinite}
+.led{animation:offLed 1.3s steps(2,end) infinite}.led.l1{animation-delay:.4s}.led.l2{animation-delay:.8s}
+.bar{transform-box:fill-box;transform-origin:50% 100%;animation:offBar 2.2s ease-in-out infinite}.bar.b1{animation-delay:.5s}.bar.b2{animation-delay:1.1s}
+.st[data-chat="1"] .hd{animation:offNod .9s ease-in-out infinite}
+@keyframes offScroll{to{transform:translateY(-.55px)}}
+@keyframes offLed{50%{opacity:.15}}
+@keyframes offBar{50%{transform:scaleY(.55)}}
+#offcard:fullscreen{padding:18px;background:var(--bg,#111);border-radius:0}
+#offcard:fullscreen .offsc{min-height:0}
+@media(prefers-reduced-motion:reduce){.code,.led,.bar{animation:none!important}}
+
+/* area name pills */
+.zp rect{opacity:.92}.zp text{font:800 9px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.5px;fill:#fff}
+/* colleagues who walk, talk and carry work */
+.wk .bub,.wk .ib,.wk .pap{display:none}
+.wk[data-b] .bub{display:block}
+.wk[data-b=chat] .ib-chat,.wk[data-b=doc] .ib-doc,.wk[data-b=check] .ib-check,.wk[data-b=alert] .ib-alert{display:block}
+.wk.carry .pap{display:inline}
+.wk .wb,.wk .lgA,.wk .lgB,.wk .arA,.wk .arB{transform-box:fill-box;transform-origin:center}
+.wk.walk .wb{animation:offWalkBob .5s ease-in-out infinite}
+.wk.walk .lgA{animation:offStep .5s ease-in-out infinite}.wk.walk .lgB{animation:offStep .5s ease-in-out infinite;animation-delay:-.25s}
+.wk.walk .arA{animation:offSwing .5s ease-in-out infinite}.wk.walk .arB{animation:offSwing .5s ease-in-out infinite;animation-delay:-.25s}
+.wk .bub .bd1,.wk .bub .bd2,.wk .bub .bd3{animation:offDot .9s infinite}.wk .bub .bd2{animation-delay:.15s}.wk .bub .bd3{animation-delay:.3s}
+.wk[data-b] .bub{animation:offPop .25s ease-out}
+@keyframes offWalkBob{50%{transform:translateY(-1.6px)}}
+@keyframes offStep{0%,100%{transform:translateY(0)}50%{transform:translateY(-3.2px)}}
+@keyframes offSwing{0%,100%{transform:translateY(-1.5px)}50%{transform:translateY(1.5px)}}
+@keyframes offPop{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.wk *{animation:none!important}}
