@@ -9,7 +9,7 @@ const card=$('offcard');if(!card)return;
 const sc=$('offsc'),lg=$('offlg'),hb=$('offst'),simBtn=$('offsim'),fsBtn=$('offfs'),otbBtn=document.querySelector('#otb [data-v="office"]');
 
 /* ---------- projection ---------- */
-const S=32,Z=34,W=14,D=11,H=3.8,OX=40+D*S,OY=150,VW=880,VH=590;
+const S=32,Z=34,W=22,D=17,H=3.8,OX=40+D*S,OY=150,VW=1330,VH=810;
 const f1=n=>n.toFixed(1);
 const P=(x,y,z=0)=>[OX+(x-y)*S,OY+(x+y)*S/2-z*Z];
 const pt=(x,y,z=0)=>{const p=P(x,y,z);return f1(p[0])+','+f1(p[1])};
@@ -33,9 +33,10 @@ const COL={ux:'#ff7aa8',frontend:'#4da3ff',backend:'#41d19b',security:'#ffb23e',
 const ZONES={
   design:{name:'DESIGN STUDIO',role:'Visual designer',slots:[[1.0,1.6],[3.9,1.6],[1.5,4.6]]},
   dev:{name:'WEB DEV LAB',role:'Web developer',slots:[[8.0,1.6],[10.9,1.6],[8.5,4.6]]},
-  research:{name:'RESEARCH & ANALYSIS',role:'Researcher / analyzer',slots:[[8.0,7.0],[10.9,7.0],[8.5,9.9]]}};
+  research:{name:'RESEARCH & ANALYSIS',role:'Researcher / analyzer',slots:[[8.0,7.0],[10.9,7.0],[8.5,9.9]]},
+  ops:{name:'AI OPS FLOOR',role:'AI operator',slots:[[14.9,5.8],[18.5,5.8],[14.9,9.4],[18.5,9.4]]}};
 const ZMAP={ux:'design',frontend:'dev',backend:'dev',security:'research',qa:'research'},ZCYC=['dev','design','research'];
-const used={design:0,dev:0,research:0};
+const used={design:0,dev:0,research:0,ops:0};
 const AG=[];PX.order.forEach((k,i)=>{
   const s=PX.stages[k]||{};let z=ZMAP[k]||ZCYC[i%3];
   if(used[z]>=3)z=Object.keys(used).find(q=>used[q]<3);if(!z)return;
@@ -65,8 +66,10 @@ function seatedFor(L,cx,cy){
   const up=bx(cx-.26,cy-.17,.6,.52,.34,.7,c)+frontY(cx,cy,1.3,fem,sk,c)
     +bx(cx-.38,cy-.08,.92,.12,.15,.38,c)+bx(cx+.26,cy-.08,.92,.12,.15,.38,c)+(fem?bx(cx-.38,cy-.08,.92,.12,.15,.18,sk)+bx(cx+.26,cy-.08,.92,.12,.15,.18,sk):'')
     +head(cx,cy,1.66,sk,hr,fem,!!L.st);
-  const fa=bx(cx-.25,cy+.04,.88,.11,.62,.1,sl)+bx(cx+.14,cy+.04,.88,.11,.62,.1,sl)+bx(cx-.26,cy+.62,.87,.13,.14,.07,sk)+bx(cx+.13,cy+.62,.87,.13,.14,.07,sk);
-  return {legs,up:`<g class="hm">${up}</g>`,fa:`<g class="fa">${fa}</g>`}}
+  /* each arm is its own group so the two hands can type one after the other */
+  const faL=bx(cx-.25,cy+.04,.88,.11,.62,.1,sl)+bx(cx-.26,cy+.62,.87,.13,.14,.07,sk),faR=bx(cx+.14,cy+.04,.88,.11,.62,.1,sl)+bx(cx+.13,cy+.62,.87,.13,.14,.07,sk);
+  const bp=P(cx,cy,2.62),tb=`<g class=\"tb\" transform=\"translate(${f1(bp[0]+15)} ${f1(bp[1]-16)})\"><rect x=\"-14\" y=\"-8\" width=\"28\" height=\"16\" rx=\"8\" fill=\"#fff\" stroke=\"${c}\" stroke-width=\"1.6\"/><circle class=\"td1\" cx=\"-7\" cy=\"0\" r=\"2.4\" fill=\"${c}\"/><circle class=\"td2\" cx=\"0\" cy=\"0\" r=\"2.4\" fill=\"${c}\"/><circle class=\"td3\" cx=\"7\" cy=\"0\" r=\"2.4\" fill=\"${c}\"/></g>`;
+  return {legs,up:`<g class="hm">${up}${tb}</g>`,fa:`<g class="fa faL">${faL}</g><g class="fa faR">${faR}</g>`}}
 /* high-back office chair with five-star base (like the reference) */
 function chair(cx,cy){
   let b='';for(let k=0;k<5;k++){const a=k*1.2566+.3,ex=cx+.56*Math.cos(a),ey=cy+.56*Math.sin(a),p=P(cx,cy,.1),q=P(ex,ey,.05);b+=`<line x1="${f1(p[0])}" y1="${f1(p[1])}" x2="${f1(q[0])}" y2="${f1(q[1])}" stroke="#3b4260" stroke-width="3" stroke-linecap="round"/><circle cx="${f1(q[0])}" cy="${f1(q[1]+1.5)}" r="2.4" fill="#262c47"/>`}
@@ -165,8 +168,22 @@ function floor(){
   s+=gF(7.6,.5,`<rect width="5.8" height="4.8" fill="#2c3753" opacity=".86"/>${grid}<rect width="5.8" height="4.8" fill="none" stroke="#7fa2ff" stroke-width=".06" opacity=".8"/>`);
   s+=gF(7.6,6.5,`<rect width="5.8" height="4.2" fill="#cfe1da" opacity=".9"/><path d="M.3 3.6 L1.5 2.6 L2.6 3.0 L3.8 1.6 L5.4 1.0" stroke="#6aa795" stroke-width=".06" fill="none" opacity=".7"/><rect width="5.8" height="4.2" fill="none" stroke="#fff" stroke-width=".07" opacity=".8"/>`);
   s+=pg([[.3,6.7,.012],[4.6,6.7,.012],[4.6,10.5,.012],[.3,10.5,.012]],'#f08a3c','opacity=".5"');
+  /* server room: dark tiles with a grid */
+  let sg='';for(let i=0;i<=15;i++)sg+=`<path d="M${(i*.5).toFixed(2)} 0 V3.4 M0 ${(i*.5).toFixed(2)} H7.6" stroke="#5f7fc8" stroke-width=".02" opacity=".45"/>`;
+  s+=gF(14.2,.4,`<rect width="7.6" height="3.4" fill="#1f2a44" opacity=".92"/>${sg}<rect width="7.6" height="3.4" fill="none" stroke="#7fa2ff" stroke-width=".06" opacity=".8"/>`);
+  /* AI ops floor */
+  s+=gF(14.2,4.4,`<rect width="7.6" height="6.5" fill="#dfe6f7" opacity=".92"/><rect y="3.2" width="7.6" height=".06" fill="#fff" opacity=".7"/><rect width="7.6" height="6.5" fill="none" stroke="#fff" stroke-width=".07" opacity=".85"/>`);
+  /* pantry: checker tiles */
+  let ck='';for(let i=0;i<11;i++)for(let j=0;j<10;j++)if((i+j)%2===0)ck+=`<rect x="${i*.5}" y="${j*.5}" width=".5" height=".5" fill="#d9d2c3"/>`;
+  s+=gF(.5,11.6,`<rect width="5.5" height="5" fill="#f4f1ea"/>${ck}<rect width="5.5" height="5" fill="none" stroke="#fff" stroke-width=".07" opacity=".85"/>`);
+  /* meeting room */
+  s+=gF(6.6,11.6,`<rect width="5.7" height="5" fill="#9fb2e6" opacity=".6"/><rect x=".5" y=".5" width="4.7" height="4" fill="none" stroke="#fff" stroke-width=".05" opacity=".7"/><rect width="5.7" height="5" fill="none" stroke="#fff" stroke-width=".07" opacity=".85"/>`);
+  /* library: warm carpet with a rug */
+  s+=gF(12.9,11.6,`<rect width="4.7" height="5" fill="#cdb9a0" opacity=".85"/><rect x=".9" y="2.2" width="2.9" height="2.2" rx=".2" fill="#a86b5a" opacity=".8"/><rect x="1.05" y="2.35" width="2.6" height="1.9" rx=".15" fill="none" stroke="#f3d9b8" stroke-width=".05"/><rect width="4.7" height="5" fill="none" stroke="#fff" stroke-width=".07" opacity=".85"/>`);
+  /* restroom and reception: light tiles, ASAS rug at the door */
+  s+=gF(18.2,11.5,`<rect width="3.8" height="5.1" fill="#e8eef5" opacity=".95"/><rect x=".5" y="2.0" width="2.8" height="1.2" rx=".15" fill="#2f6fd6" opacity=".7"/><text x="1.9" y="2.8" font-size=".5" font-weight="800" text-anchor="middle" fill="#fff">ASAS</text><rect width="3.8" height="5.1" fill="none" stroke="#fff" stroke-width=".07" opacity=".85"/>`);
   const lab=(x,y,t,c)=>gF(x,y,`<text class="flt" x="0" y=".42" font-size=".4" fill="${c}">${t}</text>`);
-  return s+lab(1.0,5.05,'DESIGN STUDIO','#b5557a')+lab(8.0,5.05,'WEB DEV LAB','#9fb8ff')+lab(8.0,6.3,'RESEARCH &amp; ANALYSIS','#4d8573')+lab(2.2,10.2,'LOUNGE','#fff')}
+  return s}
 function walls(){
   return brickWall()
    +pg([[0,0,0],[W,0,0],[W,0,H],[0,0,H]],'#ece7e2')
@@ -189,7 +206,59 @@ function wallArt(){
   const pal=['#ff7aa8','#ffb23e','#ffd36b','#41d19b','#4da3ff','#a98bff','#2ed0d8','#ff8a5c'];let sw='';
   pal.forEach((q,i)=>{sw+=`<rect x="${(.15+i*.56).toFixed(2)}" y=".15" width=".48" height=".48" fill="${q}"/><rect x="${(.15+i*.56).toFixed(2)}" y=".63" width=".48" height=".12" fill="#fff"/>`;sw+=`<rect x="${(.15+i*.56).toFixed(2)}" y=".85" width=".48" height=".48" fill="${sh(q,.78)}"/><rect x="${(.15+i*.56).toFixed(2)}" y="1.33" width=".48" height=".12" fill="#fff"/>`});
   const board=`<rect width="4.7" height="1.6" rx=".05" fill="#f7f3ea" stroke="#d9cfb8" stroke-width=".05"/>${sw}`;
-  return gY(0,6.0,3.65,clock)+gY(0,.6,3.55,board)+codeScreen(7.9,2.4,'offCpA')+codeScreen(10.5,1.7,'offCpB')}
+  const plaque=(t,w)=>`<rect width="${w}" height=".5" rx=".08" fill="#1f2740"/><text x="${w/2}" y=".35" font-size=".26" font-weight="800" text-anchor="middle" fill="#7fe3d2">${t}</text>`;
+  const post=`<rect width="1.5" height="1.9" fill="#fff" stroke="#d9cfb8" stroke-width=".05"/><rect x=".15" y=".15" width="1.2" height=".8" fill="#4da3ff"/><circle cx=".75" cy=".55" r=".25" fill="#ffd36b"/><rect x=".2" y="1.1" width="1.1" height=".08" fill="#9aa3b2"/><rect x=".2" y="1.3" width=".8" height=".08" fill="#9aa3b2"/>`;
+  return gY(0,6.0,3.65,clock)+gY(0,.6,3.55,board)+codeScreen(7.9,2.4,'offCpA')+codeScreen(10.5,1.7,'offCpB')
+   +codeScreen(14.6,2.6,'offCpC')+codeScreen(17.5,2.6,'offCpD')+gY(0,20.0,3.55,'<g>'+codeBlock()+'</g>')+gY(0,14.7,2.2,plaque('SERVER ROOM',2.3))+gY(0,20.1,2.2,plaque('ALL SYSTEMS OK',1.7))
+   +gY(0,13.5,3.5,post)
+   +gX(15.1,2.75,plaque('PANTRY',1.7))+gX(14.8,2.2,`<rect width="2.0" height=".9" rx=".05" fill="#f3efe6" stroke="#d9cfb8" stroke-width=".04"/><path d="M1 0 V.9" stroke="#d9cfb8" stroke-width=".04"/><circle cx=".9" cy=".45" r=".04" fill="#9aa3b2"/><circle cx="1.1" cy=".45" r=".04" fill="#9aa3b2"/>`)}
+function codeBlock(){return '<rect width="1.3" height=".9" rx=".05" fill="#12141a"/><rect x=".1" y=".15" width=".8" height=".05" fill="#7fe3d2"/><rect x=".1" y=".3" width=".6" height=".05" fill="#ffd36b"/><rect x=".1" y=".45" width=".9" height=".05" fill="#ff9ec0"/><rect x=".1" y=".6" width=".5" height=".05" fill="#8fb4ff"/>'}
+
+
+/* ---------- the rest of the building: server room, ops floor, meeting room, pantry, library, reception, restroom, print corner ---------- */
+const BOOKC=['#d94f6a','#2f6fd6','#f2b134','#3aa57a','#8b5cf6','#e8742c','#2ed0d8','#c0642a'];
+function glassY(y,x0,x1){
+  return pg([[x0,y,0],[x1,y,0],[x1,y,1.55],[x0,y,1.55]],'rgba(170,210,255,.2)','stroke="rgba(255,255,255,.65)" stroke-width="1"')
+   +bx(x0-.04,y-.04,0,.08,.08,1.6,'#cfd8f3')+bx(x1-.04,y-.04,0,.08,.08,1.6,'#cfd8f3')+bx(x0,y-.03,1.55,x1-x0,.06,.05,'#e9efff')}
+/* a plain chair that faces +y, -y, +x or -x (the back is on the other side) */
+function chairF(cx,cy,face,c='#6f7fc0'){
+  const seat=bx(cx-.34,cy-.34,.38,.68,.68,.1,sh(c,1.1))+bx(cx-.05,cy-.05,0,.1,.1,.38,'#3b4260');
+  const back=face==='+y'?bx(cx-.34,cy-.44,.48,.68,.1,.62,c):face==='-y'?bx(cx-.34,cy+.34,.48,.68,.1,.62,c):face==='+x'?bx(cx-.44,cy-.34,.48,.1,.68,.62,c):bx(cx+.34,cy-.34,.48,.1,.68,.62,c);
+  return seat+back}
+function stool(x,y,c='#e8742c'){return bx(x-.05,y-.05,0,.1,.1,.4,'#3b4260')+bx(x-.22,y-.22,.4,.44,.44,.09,c)}
+function armchair(x,y,c){return bx(x,y,0,.9,.8,.4,c)+bx(x,y-.12,.4,.9,.2,.6,sh(c,.9))+bx(x-.13,y-.12,.4,.14,.92,.28,sh(c,.82))+bx(x+.89,y-.12,.4,.14,.92,.28,sh(c,.82))}
+function bookcase(x,y,w){
+  let in_='<rect width="'+w+'" height="2" fill="#5a3a22"/>';
+  for(let r=0;r<4;r++){let bx0=.08;const yy=.08+r*.48;
+    while(bx0<w-.2){const bw=.07+rnd()*.1,bh=.3+rnd()*.1;in_+=`<rect x="${bx0.toFixed(2)}" y="${(yy+.4-bh).toFixed(2)}" width="${bw.toFixed(2)}" height="${bh.toFixed(2)}" fill="${BOOKC[Math.floor(rnd()*BOOKC.length)]}"/>`;bx0+=bw+.015}
+    in_+=`<rect x="0" y="${(yy+.4).toFixed(2)}" width="${w}" height=".06" fill="#8a5a36"/>`}
+  return bx(x,y,0,w,.5,2.0,'#8a5a36')+gY(y+.5,x,2.0,in_)}
+function vending(x,y){
+  const f='<rect width=".9" height="1.75" fill="#d94f4f"/><rect x=".08" y=".1" width=".55" height="1.1" fill="#12202f"/>'+[0,1,2].map(r=>[0,1,2].map(c=>`<rect x="${(.12+c*.17).toFixed(2)}" y="${(.16+r*.34).toFixed(2)}" width=".12" height=".24" fill="${BOOKC[(r*3+c)%8]}"/>`).join('')).join('')+'<rect x=".7" y=".2" width=".12" height=".5" fill="#9aa3b2"/><rect x=".1" y="1.35" width=".7" height=".28" fill="#12202f"/>';
+  return bx(x,y,0,.9,.8,1.75,'#d94f4f')+gY(y+.8,x,1.75,f)}
+function kitchenCounter(){
+  return bx(.25,12.8,0,.8,2.0,.9,'#e8e4dc')+bx(.2,12.75,.9,.9,2.1,.06,'#b9bcc4')
+   +bx(.35,13.0,.96,.4,.4,.45,'#2b2f3a')+bx(.35,13.05,1.2,.3,.3,.04,'#e8742c')   /* coffee machine */
+   +bx(.35,13.75,.96,.5,.7,.03,'#9fb4c8')+bx(.3,14.0,.99,.12,.2,.28,'#c7ccd4')   /* sink and tap */
+   +bx(.35,14.35,.96,.5,.38,.3,'#c7ccd4')}   /* microwave */
+function fridge(){return bx(.25,11.9,0,.8,.8,2.05,'#dfe6ee')+bx(.95,11.95,1.1,.1,.06,.5,'#9aa3b2')}
+function pantryTable(){return bx(2.35,13.55,.72,1.5,1.5,.08,'#f2efe9')+bx(3.0,14.2,0,.2,.2,.72,'#9aa3b2')}
+function longTable(x,y,w,d){
+  return bx(x+.1,y+.1,0,.14,.14,.72,'#9aa3b2')+bx(x+w-.24,y+.1,0,.14,.14,.72,'#9aa3b2')+bx(x+.1,y+d-.24,0,.14,.14,.72,'#9aa3b2')+bx(x+w-.24,y+d-.24,0,.14,.14,.72,'#9aa3b2')
+   +bx(x,y,.72,w,d,.1,'#e9edf8')+bx(x+w/2-.3,y+d/2-.2,.82,.6,.4,.03,'#2b3350')}
+function receptionDesk(x,y){
+  const logo='<rect width="2.4" height="1" fill="#2f6fd6"/><text x="1.2" y=".62" font-size=".42" font-weight="800" text-anchor="middle" fill="#fff">ASAS</text>';
+  return bx(x,y,0,2.4,.9,1.0,'#f4f6fb')+gY(y+.9,x,1.0,logo)+bx(x-.1,y-.1,1.0,2.6,1.1,.08,'#d8dff3')+bx(x+.5,y+.25,1.08,.5,.06,.4,'#2b2f3a')+bx(x+1.6,y+.3,1.08,.3,.2,.04,'#fff')}
+function restroom(x,y){
+  const d=(c,sym)=>`<rect width="1.1" height="1.1" rx=".05" fill="${c}"/>${sym}`;
+  const man='<circle cx=".55" cy=".3" r=".11" fill="#fff"/><rect x=".45" y=".45" width=".2" height=".4" rx=".05" fill="#fff"/>',
+        wom='<circle cx=".55" cy=".3" r=".11" fill="#fff"/><path d="M.55 .45 L.38 .9 H.72Z" fill="#fff"/>';
+  const front=`<rect width="2.8" height="1.6" fill="#f2f4f8"/><g transform="translate(.15 .3)">${d('#6aa8e8',man)}</g><g transform="translate(1.55 .3)">${d('#f08ab0',wom)}</g><rect x="0" y="0" width="2.8" height=".28" fill="#cfd8f3"/><text x="1.4" y=".21" font-size=".2" font-weight="800" text-anchor="middle" fill="#5a6285">RESTROOM</text>`;
+  return bx(x,y,0,2.8,1.8,1.6,'#f2f4f8')+gY(y+1.8,x,1.6,front)}
+function printer(x,y){return bx(x,y,0,.8,.7,.85,'#d4d9e4')+bx(x+.05,y+.05,.85,.7,.6,.08,'#fff')+bx(x+.1,y+.1,.93,.5,.4,.04,'#e8eef9')+gY(y+.7,x,.8,'<rect x=".08" y=".08" width=".3" height=".12" fill="#2f9e5f"/>')}
+function rackUnit(x,y){return bx(x,y,0,.9,.7,1.2,'#39415c')+gY(y+.7,x,1.2,'<rect x=".08" y=".1" width=".74" height=".1" fill="#5dffa8"/><rect x=".08" y=".3" width=".74" height=".1" fill="#4da3ff"/><rect x=".08" y=".5" width=".74" height=".1" fill="#ffd36b"/>')}
+function coffeeTable(x,y){return bx(x,y,.3,1.0,.6,.06,'#c7a67a')+bx(x+.1,y+.1,0,.08,.08,.3,'#8a5a36')+bx(x+.82,y+.42,0,.08,.08,.3,'#8a5a36')+bx(x+.35,y+.2,.36,.18,.18,.1,'#fff')}
+function floorLamp(x,y){const t=P(x,y,1.75);return bx(x-.06,y-.06,0,.12,.12,1.6,'#4a4f5c')+`<ellipse cx="${f1(t[0])}" cy="${f1(t[1])}" rx="11" ry="6" fill="#ffd36b"/>`}
 
 /* ---------- depth ordering of the static pieces ---------- */
 const ITEMS=[],OBS=[];
@@ -207,7 +276,7 @@ function order(list){
 
 /* ---------- pop-up card (shown only while the AI at the desk is working) ---------- */
 function tag(a,r){
-  const w=160,h=54,tx=r[0]-w/2,ty=r[1]-72-h;
+  const w=160,h=54,tx=r[0]-w/2,ty=r[1]-58-h;
   return `<g class="tgp" transform="translate(${f1(tx)} ${f1(ty)})"><g class="tg" data-id="${a.id}" data-st="idle">`
    +`<rect class="tgb" width="${w}" height="${h}" rx="12" fill="rgba(255,255,255,.97)" stroke="${a.c}" stroke-width="2"/><path d="M${w/2-7} ${h} l7 8 l7 -8z" fill="rgba(255,255,255,.97)"/>`
    +`<circle class="tdot" cx="15" cy="15" r="5.2"/><text class="tn" x="27" y="19"></text>`
@@ -220,7 +289,8 @@ function tag(a,r){
 /* ---------- area names ---------- */
 function zonePills(){
   const zp=(x,y,t,c)=>{const p=P(x,y,0),w=t.length*6.3+18;return `<g class="zp" transform="translate(${f1(p[0])} ${f1(p[1])})"><rect x="${f1(-w/2)}" y="-9" width="${f1(w)}" height="17" rx="8.5" fill="${c}"/><text y="3.4" text-anchor="middle">${t}</text></g>`};
-  return zp(4.4,3.0,'DESIGN STUDIO','#b5557a')+zp(12.0,3.6,'WEB DEV LAB','#3d56a8')+zp(12.0,9.3,'RESEARCH &amp; ANALYSIS','#3f7d6a')+zp(2.9,10.4,'LOUNGE','#c0642a')}
+  return zp(4.7,3.1,'DESIGN STUDIO','#b5557a')+zp(11.0,3.35,'WEB DEV LAB','#3d56a8')+zp(12.1,9.5,'RESEARCH &amp; ANALYSIS','#3f7d6a')+zp(2.9,10.4,'LOUNGE','#c0642a')
+   +zp(18.2,3.15,'SERVER ROOM','#3d56a8')+zp(17.7,10.95,'AI OPS FLOOR','#5a6fae')+zp(3.2,16.4,'PANTRY','#a07a3c')+zp(9.4,16.5,'MEETING ROOM','#3d56a8')+zp(15.2,16.5,'LIBRARY','#8a5a36')+zp(20.4,16.8,'RESTROOM','#5a6285')+zp(19.9,13.5,'RECEPTION','#2f6fd6')}
 
 /* ---------- build ---------- */
 const SPOTS=[];   /* places where office mates stop to talk: {g:group,x,y,face} */
@@ -238,15 +308,41 @@ function build(){
   item([13.0,4.7,13.5,5.2],plant(13.0,4.7,1.0));
   item([8.0,5.95,12.4,6.05],researchBoard(8.0,5.95));
   item([6.95,.4,7.05,4.0],glass(7.0,.4,4.0));
+  /* server room */
+  [15.0,17.0,19.2].forEach(x=>item([x,.2,x+1.35,.8],racks(x,.2)));
+  item([14.3,2.7,15.2,3.4],rackUnit(14.3,2.7));item([20.6,2.7,21.5,3.4],rackUnit(20.6,2.7));
+  item([14.15,3.75,17.6,3.85],glassY(3.8,14.2,17.6));item([18.8,3.75,21.85,3.85],glassY(3.8,18.8,21.8));
+  /* AI ops floor: printer and plants (the four desks are made from ZONES.ops) */
+  item([20.9,9.7,21.7,10.4],printer(20.9,9.7));item([21.0,5.0,21.5,5.5],plant(21.0,5.0,1.0));item([14.3,10.2,14.8,10.7],plant(14.3,10.2,1.0));
+  /* pantry */
+  item([.2,11.9,1.05,12.7],fridge());item([.2,12.75,1.1,14.85],kitchenCounter());
+  item([2.35,13.55,3.85,15.05],pantryTable());
+  [[2.0,14.3],[4.2,14.3],[3.1,13.1],[3.1,15.5]].forEach((q,i)=>item([q[0]-.22,q[1]-.22,q[0]+.22,q[1]+.22],stool(q[0],q[1],['#e8742c','#2f6fd6','#3aa57a','#d94f6a'][i])));
+  item([4.6,11.8,5.5,12.6],vending(4.6,11.8));item([4.9,15.7,5.4,16.2],plant(4.9,15.7,1.0));
+  /* meeting room */
+  item([6.35,11.5,6.45,13.2],glass(6.4,11.5,13.2));item([6.35,14.6,6.45,16.5],glass(6.4,14.6,16.5));
+  item([7.7,13.2,11.3,14.8],longTable(7.7,13.2,3.6,1.6));
+  [8.4,9.5,10.6].forEach(x=>{item([x-.4,12.1,x+.4,12.9],chairF(x,12.6,'+y'));item([x-.4,15.1,x+.4,15.9],chairF(x,15.4,'-y'))});
+  item([6.7,13.6,7.5,14.4],chairF(7.2,14.0,'+x'));item([11.5,13.6,12.3,14.4],chairF(11.9,14.0,'-x'));
+  item([9.0,11.6,11.2,11.9],whiteboard(9.0,11.75));
+  item([12.0,11.8,12.5,12.3],plant(12.0,11.8,1.0));item([12.0,16.0,12.5,16.5],plant(12.0,16.0,1.0));
+  /* library */
+  [13.1,14.8,16.5].forEach(x=>item([x,11.8,x+1.5,12.3],bookcase(x,11.8,1.5)));
+  item([13.3,14.4,14.2,15.2],armchair(13.3,14.4,'#3aa57a'));item([16.0,14.4,16.9,15.2],armchair(16.0,14.4,'#d94f6a'));
+  item([14.6,14.7,15.6,15.3],coffeeTable(14.6,14.7));item([13.0,15.9,13.4,16.3],floorLamp(13.2,16.1));
+  /* restroom and reception */
+  item([19.0,14.8,21.8,16.6],restroom(19.0,14.8));
+  item([18.6,12.1,21.2,13.1],receptionDesk(18.6,12.2));
+  item([18.2,15.2,18.7,15.7],plant(18.2,15.2,1.0));item([21.3,11.8,21.8,12.3],plant(21.3,11.8,1.0));
   const ord=order(ITEMS);
-  sc.innerHTML=`<svg class="off-svg" viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="xMidYMid meet" role="group" aria-label="3D office with four areas: each AI model sits at its own desk and walks over to a colleague only to collaborate or fail over">`
+  sc.innerHTML=`<svg class="off-svg" viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="xMidYMid meet" role="group" aria-label="3D office with a server room, AI ops floor, meeting room, pantry, library, reception and four work areas: each AI model sits at its own desk and walks over to a colleague only to collaborate or fail over">`
    +`<defs><linearGradient id="offSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd0ff"/><stop offset="1" stop-color="#e6f6ff"/></linearGradient></defs>`
-   +floor()+walls()+windowL(.9,2.7)+windowL(7.4,9.2)+lightOn(.9,2.7)+lightOn(7.4,9.2)+wallArt()+tv()
+   +floor()+walls()+windowL(.9,2.7)+windowL(7.4,9.2)+windowL(15.0,16.4)+lightOn(.9,2.7)+lightOn(7.4,9.2)+lightOn(15.0,16.4)+wallArt()+tv()
    +`<g id="offDepth">${ord.map(o=>o.svg).join('')}</g><g id="offTags">${AG.map(a=>tag(a,a.r)).join('')}</g><g id="offZones">${zonePills()}</g><g id="offTop"></g></svg>`;
   const layer=$('offDepth');
   ord.forEach((o,i)=>{layer.children[i]._box=o.box});
   AG.forEach(a=>{const g=sc.querySelector(`.st[data-id="${a.id}"]`),t=sc.querySelector(`.tg[data-id="${a.id}"]`);
-    a.g=g;a.t=t;a.tn=t.querySelector('.tn');a.tl=t.querySelector('.tl');a.ta=t.querySelector('.ta');a.ti=g.querySelector('title');a.occ=null;a.okAt=0;
+    a.g=g;a.t=t;g.style.setProperty('--d',(-((a.i+2)*1.73%7)).toFixed(2)+'s');a.tn=t.querySelector('.tn');a.tl=t.querySelector('.tl');a.ta=t.querySelector('.ta');a.ti=g.querySelector('title');a.occ=null;a.okAt=0;
     const o=g.querySelector('.o-legs'),u=g.querySelector('.o-up'),f=g.querySelector('.o-fa');
     a.setOcc=w=>{if(!w){o.innerHTML=u.innerHTML=f.innerHTML='';a.occ=null;return}const L=seatedFor(w.look,a.cx,a.cy);o.innerHTML=L.legs;u.innerHTML=L.up;f.innerHTML=L.fa;a.occ=w;a.occAt=Date.now()};
     a.raw='idle';a.sv=null;a.state='idle';a.owner=null;
@@ -259,13 +355,13 @@ function build(){
   sp('meet',4.0,8.6,'-y');sp('meet',5.0,8.6,'-y');
   sp('cool',1.4,5.9,'-x');
   sp('easel',4.3,3.9,'+x');sp('easel',5.4,4.8,'-y');
-  sp('rack',13.35,1.3,'-y');
+  sp('rack',13.35,1.3,'-y');sp('pantry',1.8,13.4,'-x');sp('pantry',3.4,12.4,'+y');sp('library',15.4,13.6,'+y');sp('reception',20.4,13.9,'+y');sp('meetrm',9.5,14.0,'+y');
   sp('board',9.0,5.5,'+y');sp('board',11.0,5.5,'+y');
   window.OFC={top:()=>$('offTop'),S,Z,W,D,OX,OY,P,bx,pg,sh,f1,head,frontY,frontX,seatedFor,AG,OBS,SPOTS,layer,card,sc,SKIN,HAIR,hooks:[],
     on(fn){this.hooks.push(fn)},emit(e){this.hooks.forEach(f=>f(e))}}}
 
 /* ---------- state: what every AI model is doing, read from the Pipeline panel ---------- */
-const ST={idle:'At desk',wait:'Waiting',run:'Working',ok:'Done',err:'Error',fo:'Failover',off:'Off duty'};
+const ST={idle:'Idle',wait:'Waiting',run:'Busy',ok:'Done',err:'Error',fo:'Failover',off:'Off duty'};
 const NM=typeof NAMES!=='undefined'?NAMES:{};
 const NKEYS=Object.keys(NM).sort((p,q)=>NM[q].length-NM[p].length);
 const keyOf=t=>{t=(t||'').trim();return NKEYS.find(k=>t.startsWith(NM[k]))||''};
@@ -314,7 +410,7 @@ function hl(msg){
 const fmt=ms=>ms>=1000?(ms/1000).toFixed(1)+' s':ms+' ms';
 const clip=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
 const hhmm=()=>new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
-function say(t,k){LOG.unshift({t:hhmm(),m:t,k:k||'info'});LOG.length=Math.min(LOG.length,30)}
+function say(t,k,demo){LOG.unshift({t:hhmm(),m:(demo?'Demo: ':'')+t,k:k||'info',demo:!!demo});LOG.length=Math.min(LOG.length,30)}
 
 /* pop-up above a desk: only while the AI sitting there is working (or has just finished, failed or asked for help) */
 const stageOf=a=>{const s=a.sv&&a.sv.cur;return s&&PX.stages[s.agent]||{}};
@@ -328,9 +424,9 @@ function popup(a){
   const stv=on?st:'idle';a.t.dataset.st=stv;
   const sg=stageOf(a);
   a.tn.textContent=short(oc.name);a.tdot=a.tdot||a.t.querySelector('.tdot');a.tdot.style.fill=oc.look.c;
-  a.tl.textContent=sg.label||'At desk';
+  a.tl.textContent=sg.label||'Idle';
   const doing=sg.doing||sg.tag||'';
-  a.ta.textContent=st==='run'&&on?clip(doing,27):st==='ok'&&on?'Done'+(s.ms?' in '+fmt(s.ms):''):st==='fo'&&on?clip(short(nameOf(s.req))+' asked '+short(nameOf(s.used))+' for help',27):st==='err'&&on?'Hit an error':clip(a.role,27)}
+  a.ta.textContent=st==='run'&&on?clip(doing,27):st==='ok'&&on?'Done'+(s.ms?' in '+fmt(s.ms):''):st==='fo'&&on?clip(short(nameOf(s.req))+' asked '+short(nameOf(s.used))+' for help',27):st==='err'&&on?'Hit an error':oc.unset?'Not set, idle':clip(a.role,27)}
 /* the look of a desk: finished, failed and helped states calm down after a few seconds, the AI just keeps sitting there */
 function paint(a){
   const st=a.state||'idle',calm=(st==='ok'||st==='fo'||st==='err')&&Date.now()-Math.max(a.okAt||0,a.occAt||0)>(st==='err'?7000:5200),v=calm?'idle':st,oc=a.occ;
@@ -341,6 +437,7 @@ function paint(a){
 setInterval(()=>AG.forEach(a=>{if(a.g)paint(a)}),700);
 
 function render(){
+  if(SIM&&(readSteps()||[]).some(s=>s.st==='run')){simStop();return}   /* a real run started: it replaces the demo */
   const steps=SIM||readSteps();STEPS=steps||[];
   /* a finished run that appears all at once (a chat was opened, the page was reloaded) is history, not a live event */
   const live=STEPS.some(s=>s.st==='run'),moved=STEPS.filter((s,i)=>!prevS[i]||prevS[i].st!==s.st).length,
@@ -350,26 +447,29 @@ function render(){
   PX.order.forEach(k=>{cur[k]=!en(k)?'off':info[k]?info[k].agg:'idle'});
   if(!burst&&!old)STEPS.forEach((s,i)=>{const p=prevS[i];if(p&&p.st===s.st)return;const a=PX.stages[s.agent];if(!a||(!p&&s.st==='wait'))return;
     const who=short(nameOf(s.st==='fo'?s.used:s.req)),req=short(nameOf(s.req)),lb=a.label||s.agent;
-    if(s.st==='run')say(who+' started '+lb+(a.tag?': '+a.tag:''),'run');
-    else if(s.st==='ok')say(who+' finished '+lb+(s.ms?' in '+fmt(s.ms):''),'ok');
-    else if(s.st==='fo')say(req+' needed help, '+who+' took over '+lb,'fo');
-    else if(s.st==='err')say(req+' hit an error on '+lb,'err')});
+    if(s.st==='run')say(who+' started '+lb+(a.tag?': '+a.tag:''),'run',!!SIM);
+    else if(s.st==='ok')say(who+' finished '+lb+(s.ms?' in '+fmt(s.ms):''),'ok',!!SIM);
+    else if(s.st==='fo')say(req+' needed help, '+who+' took over '+lb,'fo',!!SIM);
+    else if(s.st==='err')say(req+' hit an error on '+lb,'err',!!SIM)});
   prevS=STEPS.map(s=>({...s}));
   AG.forEach(a=>{const i=seats[a.id],st=i?i.agg:'idle';
     if(st!==a.raw){if(st==='ok'||st==='fo'||st==='err')a.okAt=Date.now();a.raw=st}
     a.sv=i||null;a.state=st;paint(a)});
   const v=Object.values(cur),n=k=>v.filter(x=>x===k).length,run=n('run'),wait=n('wait'),ok=n('ok')+n('fo'),err=n('err');
   const msg=run?run+' working':err?err+' error'+(err>1?'s':''):wait?wait+' waiting':ok?'Run complete':'Standing by';
-  hb.textContent=msg;hb.className='badge'+(run?' ok':err?' err':'');
+  hb.textContent=(SIM?'Demo · ':'')+msg;hb.className='badge'+(run?' ok':err?' err':'');
   if(otbBtn)otbBtn.classList.toggle('live',run>0);
   const tvA=$('offTvA');if(tvA){tvA.textContent=(run?run+' working':'')+(run&&ok?'  ':'')+(ok?ok+' done':'')||'Standing by';if(err)tvA.textContent+='  '+err+' error';
     ['offTvB','offTvC','offTvD'].forEach((id,i)=>{const e=$(id);if(e)e.textContent=LOG[i]?clip(LOG[i].t.slice(0,5)+' '+LOG[i].m,36):''})}
-  lg.innerHTML=LOG.slice(0,5).map((l,i)=>`<div class="lr k-${l.k||'info'}${i?'':' new'}" style="--o:${[1,.9,.78,.66,.55][i]}"><i class="bi ${LIC[l.k]||LIC.info}" aria-hidden="true"></i><span class="lm">${hl(l.m)}</span><time>${l.t}</time></div>`).join('')||'<div class="none">Every AI sits at its own desk here. It only walks over to a colleague to collaborate or to fail over.</div>';
+  lg.innerHTML='<div class="lh">Log Trail</div>'+(LOG.slice(0,5).map((l,i)=>`<div class="lr k-${l.k||'info'}${i?'':' new'}" style="--o:${[1,.9,.78,.66,.55][i]}"><i class="bi ${LIC[l.k]||LIC.info}" aria-hidden="true"></i><span class="lm">${hl(l.m)}</span><time>${l.t}</time></div>`).join('')||'<div class="none">No AI responses yet. Send a message or run a build and the log appears here.</div>');
   window.OFC.emit({steps:STEPS})}
 
 /* ---------- demo run: shows hand-offs, a second AI improving a draft, and a failover, without calling any AI ---------- */
 const SIMDUR=7600;
-function simStop(){simT.forEach(clearTimeout);simT=[];SIM=null;simBtn.innerHTML='<i class="bi bi-play-fill"></i> Simulate';simBtn.setAttribute('aria-pressed','false');render()}
+function simStop(){const was=!!SIM;simT.forEach(clearTimeout);simT=[];SIM=null;simBtn.innerHTML='<i class="bi bi-play-fill"></i> Simulate';simBtn.setAttribute('aria-pressed','false');
+  if(was){   /* drop the demo's log lines and do not report the real, older run as if it had just happened */
+    LOG=LOG.filter(l=>!l.demo);const s=readSteps()||[],now=s.some(x=>x.st==='run');HIST=!now;prevS=now?[]:s.map(x=>({...x}));window.OFC.emit({reset:true})}
+  render()}
 function simStart(){
   simStop();const ids=new Set(AG.filter(a=>en(a.id)).map(a=>a.id));
   const plan=[['ux','gemini'],['frontend','openai'],['frontend','gemini'],['backend','ollama','claude'],['security','claude'],['qa','groq']].filter(p=>ids.has(p[0]));
@@ -413,17 +513,42 @@ setInterval(()=>{const h=$('offHr'),m=$('offMn');if(!h||!m||!card.getClientRects
 function rosterKeys(){
   const set=[],add=k=>{if(k&&NM[k]&&!set.includes(k))set.push(k)};
   if(typeof RSEL!=='undefined')Object.values(RSEL).forEach(id=>{const el=document.getElementById(id);if(el)String(el.value||'').split(/[,+|\s]+/).forEach(add)});
-  ['ollama','openai','gemini','claude','groq','grok'].forEach(add);return set.slice(0,8)}
+  ['openai','gemini','claude','grok','codex','groq','github','openrouter','cerebras','mistral','ollama'].forEach(add);Object.keys(NM).forEach(add);return set.slice(0,12)}
 /* pipeline stages already own a desk each; add open desks so that every AI model has a chair of its own (and two to spare) */
 (function openDesks(){
-  const cap=q=>(q==='dev'?2:3)-used[q];   /* the third Web Dev Lab place is half hidden behind the research board, so it is not used for open desks */
-  const free=Object.keys(used).reduce((n,z)=>n+Math.max(0,cap(z)),0),need=Math.min(free,Math.max(0,rosterKeys().length+2-AG.length));
+  const cap=q=>(q==='dev'?2:q==='ops'?4:3)-used[q];   /* the third Web Dev Lab place is half hidden behind the research board, so it is not used for open desks */
+  const free=Object.keys(used).reduce((n,z)=>n+Math.max(0,cap(z)),0),need=Math.min(free,Math.max(0,rosterKeys().length+1-AG.length));
   for(let n=0;n<need;n++){
     const z=Object.keys(used).map(q=>[q,cap(q)]).sort((p,q)=>q[1]-p[1])[0];if(!z||z[1]<=0)break;
     const sl=ZONES[z[0]].slots[used[z[0]]++];
     AG.push({i:-1,id:'seat'+(n+1),label:'Desk',tag:'',zone:z[0],role:ZONES[z[0]].role,c:PAL[AG.length%PAL.length],x:sl[0],y:sl[1],spare:true})}})();
 
 build();
+/* ---------- zoom and pan: the building is large, so you can zoom into any room ---------- */
+(function zoomPan(){
+  const svg=sc.querySelector('svg');if(!svg)return;
+  let k=1,cx=VW/2,cy=VH/2,moved=0,drag=null;
+  const view=()=>{const w=VW/k,h=VH/k;cx=Math.max(w/2,Math.min(VW-w/2,cx));cy=Math.max(h/2,Math.min(VH-h/2,cy));svg.setAttribute('viewBox',f1(cx-w/2)+' '+f1(cy-h/2)+' '+f1(w)+' '+f1(h))};
+  const unit=()=>{const r=svg.getBoundingClientRect(),w=VW/k,h=VH/k;return Math.min(r.width/w,r.height/h)||1};   /* pixels per drawing unit */
+  const zoom=(f,px,py)=>{   /* zoom around a point (screen px) so that point stays where it is */
+    const r=svg.getBoundingClientRect(),u=unit(),w=VW/k,h=VH/k;
+    const ax=px==null?cx:cx+(px-(r.left+r.width/2))/u,ay=py==null?cy:cy+(py-(r.top+r.height/2))/u;
+    const nk=Math.max(1,Math.min(4,k*f));if(nk===k)return;
+    cx=ax-(ax-cx)*(k/nk);cy=ay-(ay-cy)*(k/nk);k=nk;view()};
+  const box=document.createElement('div');box.className='offzoom';
+  [['+','Zoom in',()=>zoom(1.35)],['\u2212','Zoom out',()=>zoom(1/1.35)],['\u27f2','Show the whole office',()=>{k=1;cx=VW/2;cy=VH/2;view()}]].forEach(([t,l,fn])=>{
+    const b=document.createElement('button');b.type='button';b.textContent=t;b.title=l;b.setAttribute('aria-label',l);b.addEventListener('click',e=>{e.stopPropagation();fn()});box.appendChild(b)});
+  sc.appendChild(box);
+  sc.addEventListener('wheel',e=>{if(!(e.ctrlKey||document.fullscreenElement))return;e.preventDefault();zoom(e.deltaY<0?1.15:1/1.15,e.clientX,e.clientY)},{passive:false});
+  sc.addEventListener('dblclick',e=>{if(e.target.closest('.st,.tg,.offzoom'))return;if(k>1){k=1;cx=VW/2;cy=VH/2;view()}else zoom(2,e.clientX,e.clientY)});
+  sc.addEventListener('pointerdown',e=>{if(e.target.closest('.offzoom')||e.button>0)return;drag={x:e.clientX,y:e.clientY,cx,cy};moved=0});
+  window.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved=Math.max(moved,Math.abs(dx)+Math.abs(dy));
+    if(moved>5&&k>1){sc.classList.add('drag');const u=unit();cx=drag.cx-dx/u;cy=drag.cy-dy/u;view()}});
+  const end=()=>{drag=null;sc.classList.remove('drag')};
+  window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);
+  sc.addEventListener('click',e=>{if(moved>5){e.stopPropagation();e.preventDefault();moved=0}},true);   /* a drag is not a click on a desk */
+  view();
+})();
 Object.assign(window.OFC,{say,fmt,getSteps:()=>STEPS,info:stationInfo,popup,nameOf,short,keyOf,refresh:render,names:NM,rosterKeys,stageLabel,seatInfo,seatOf:null,reset,isHist:()=>HIST});
 render();
 })();

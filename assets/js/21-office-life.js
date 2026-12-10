@@ -1,5 +1,5 @@
 /* Office life: every AI model (Gemini, Groq, Claude, ChatGPT, Ollama, ...) is a person with a chair of its own, and it stays in that chair.
-   It works from there (whatever stage it is given), answers your chat from there, and chats quietly with the neighbour at the next desk.
+   It works from there (whatever stage it is given), answers your chat from there, and shows idle when it has nothing to do.
    It only gets up and walks when two AI models really have to work together:
      - failover: the AI that could not do the job says so, the AI that takes over walks to its desk, then carries the work back to its own chair;
      - a second AI improving a first draft: the first AI carries the draft over to it;
@@ -68,10 +68,12 @@ O.brandOf=k=>BR[k]||'';
 const INIT={openai:'GPT',gemini:'Gem',claude:'Cl',grok:'Gk',groq:'Gq',ollama:'Ol',mistral:'Mi',cerebras:'Ce',openrouter:'OR',github:'GH',codex:'Cx'};   /* short, different code for each AI on its chip */
 const lookOf=key=>{const i=Math.max(0,ORDER.indexOf(key)),b=LOOKS[i%LOOKS.length];return Object.assign({c:BR[key]||'#5b6bd6',tr:b.fem?'#3a4580':'#2b3566'},b)};
 const live=a=>a.g&&a.g.dataset.st!=='off';
+/* an AI model that is not set (switched off in Settings, or has no key) is still in the office, sitting idle at its desk */
+const isSet=k=>{try{return !!(aiOn(k)&&ready(k))}catch(e){return true}};
 
 /* ---------- places to wait ---------- */
 /* only for an AI model that has no chair (more AI models than desks): it waits in the lounge */
-const HOMES=[[2.9,9.0],[4.4,9.8],[5.7,8.7],[2.0,10.1],[3.7,10.3],[5.9,9.9],[6.3,8.2],[2.7,6.3]].map(p=>snap(p[0],p[1])).filter(p=>isFree(p[0],p[1]));
+const HOMES=[[2.9,9.0],[4.4,9.8],[5.7,8.7],[2.0,10.1],[3.7,10.3],[5.9,9.9],[6.3,8.2],[2.7,6.3],[3.2,12.6],[1.8,15.0],[9.6,16.1],[15.4,13.3],[20.4,13.2]].map(p=>snap(p[0],p[1])).filter(p=>isFree(p[0],p[1]));
 const workers={};
 const pickHome=()=>{const used=new Set(Object.values(workers).filter(w=>!w.at).map(w=>w.x+','+w.y)),f=HOMES.filter(h=>!used.has(h[0]+','+h[1]));const l=f.length?f:HOMES;return l[Math.floor(Math.random()*l.length)]||[3,9]};
 /* the two spots next to a desk where a visiting colleague stands: always on a free floor cell */
@@ -96,9 +98,20 @@ class Worker{
     this.el=el;this.tt=el.querySelector('title');this.sbr=ov.querySelector('.sbr');this.sbn=ov.querySelector('.sbn');this.sbt=ov.querySelector('.sbt');this.vs=[...el.querySelectorAll('.v')];layer.appendChild(el);
     this.setDir('+y');this.draw();this.place();this.label()}
   busy(){return !!this.cur||this.q.length>0}
-  label(){this.tt.textContent=this.name+(this.at?(this.job||this.cur?' - at the desk, talking with a colleague':' - at the desk'):this.job?' - collaborating':this.chatting?' - chatting':' - waiting in the lounge')}
+  label(){this.tt.textContent=this.name+(this.unset?' (not set)':'')+(this.at?(this.job||this.cur?' - at the desk, talking with a colleague':' - at the desk'):this.job?' - collaborating':this.chatting?' - chatting':' - waiting in the lounge')}
   bset(v){if(v){this.el.setAttribute('data-b',v);this.ov.setAttribute('data-b',v)}else{this.el.removeAttribute('data-b');this.ov.removeAttribute('data-b')}}
-  speech(text){const w=Math.max(90,text.length*5.9+28);this.sbr.setAttribute('x',f1(-w/2));this.sbr.setAttribute('width',f1(w));this.sbn.textContent=short(this.name);this.sbn.setAttribute('fill',this.look.c);this.sbt.textContent=text}
+  speech(text){   /* up to 3 lines of about 34 letters; the bubble grows upward */
+    const lines=[''];String(text).split(/\s+/).forEach(w=>{const i=lines.length-1,t=(lines[i]+' '+w).trim();if(t.length<=34||!lines[i])lines[i]=t;else lines.push(w)});
+    const cut=lines.length>3;lines.length=Math.min(lines.length,3);if(cut)lines[2]=lines[2].slice(0,31)+'...';
+    for(let i=0;i<lines.length;i++)if(lines[i].length>36)lines[i]=lines[i].slice(0,33)+'...';
+    const x=(lines.length-1)*12;
+    this.sbr.setAttribute('y',-38-x);this.sbr.setAttribute('height',30+x);
+    this.sbn.textContent=short(this.name);this.sbn.setAttribute('fill',this.look.c);this.sbn.setAttribute('y',-27-x);this.sbt.setAttribute('y',-15-x);
+    this.sbt.textContent='';lines.forEach((l,i)=>{const t=document.createElementNS(NSVG,'tspan');t.setAttribute('x',0);if(i)t.setAttribute('dy',12);t.textContent=l;this.sbt.appendChild(t)});
+    /* fit the box to the real text width (estimate when the Office is not on screen) */
+    const len=(el,s)=>(el.getComputedTextLength&&el.getComputedTextLength())||s.length*4.8;
+    const w=Math.max(len(this.sbn,this.sbn.textContent),...[...this.sbt.children].map(t=>len(t,t.textContent)))+18;
+    this.sbr.setAttribute('x',f1(-w/2));this.sbr.setAttribute('width',f1(w))}
   setDir(d){if(d===this.dir&&this.vs.some(v=>v.getAttribute('display')==='inline'))return;this.dir=d;this.vs.forEach(v=>v.setAttribute('display',v.dataset.d===d?'inline':'none'))}
   walk(on){this.el.classList.toggle('walk',on)}
   carry(on){this.el.classList.toggle('carry',on)}
@@ -107,7 +120,7 @@ class Worker{
   draw(){
     const s=!!this.at,px=s?this.at.cx:this.x,py=s?this.at.cy:this.y,sx=f1((px-py)*S),sy=(px+py)*S/2;
     const t=`translate(${sx} ${f1(sy)})`;if(!s&&t!==this._t){this.el.setAttribute('transform',t);this._t=t}
-    const lift=s?(this.at.t&&this.at.t.classList.contains('show')?-52:-6):0,t2=`translate(${sx} ${f1(sy+lift)})`;
+    const lift=s?(this.at.t&&this.at.t.classList.contains('show')?-40:24):0,t2=`translate(${sx} ${f1(sy+lift)})`;
     if(t2!==this._t2){this.ov.setAttribute('transform',t2);this._t2=t2}}
   place(){
     if(this.at)return;
@@ -133,7 +146,7 @@ class Worker{
     else if(t==='face'){this.setDir(c.face);this.fin()}
     else if(t==='wait'){this.setDir(c.face||this.dir);this.tm=c.s;this.bk=c.b||'chat';if(c.agent)this.chat(c.agent,1);this.walk(false);
       const mate=Object.values(workers).find(m=>m!==this&&m.cur&&m.cur.t==='wait'&&m.cur.agent&&m.cur.agent===c.agent);if(mate)this.ph=mate.ph+1}
-    else if(t==='say'){this.setDir(c.face||this.dir);this.tm=c.s;this.speech(c.text);this.bset('say');this.el.classList.add('talk');if(c.agent)this.chat(c.agent,1);this.walk(false)}
+    else if(t==='say'){this.setDir(c.face||this.dir);this.tm=c.s;this.bset('say');this.speech(c.text);this.el.classList.add('talk');if(c.agent)this.chat(c.agent,1);this.walk(false)}
     else if(t==='typing'){this.tm=c.s;if(this.at)this.at.g.classList.add('busy')}
     else if(t==='sync'){c.s.n++;this.tm=14;this.walk(false)}
     else if(t==='carry'){this.carry(c.on);this.fin()}
@@ -180,7 +193,7 @@ class Worker{
   settle(){
     claim(this);
     if(this.home){if(this.at!==this.home)this.push({t:'home'});return}
-    if(Object.keys(workers).length>8){retire(this);return}   /* more AI models than desks after a burst of events: the extra one leaves */
+    if(Object.keys(workers).length>12){retire(this);return}   /* more AI models than desks after a burst of events: the extra one leaves */
     if(this.at)this.push({t:'stand'});
     const h=pickHome();this.push({t:'go',x:h[0],y:h[1]},{t:'wait',s:rand(2,4),face:['+y','-y','+x','-x'][Math.floor(Math.random()*4)],b:'none'})}
   update(dt){
@@ -219,7 +232,7 @@ function assignHomes(){
 function worker(key,defer){
   if(!key)return null;if(workers[key])return workers[key];
   const keys=Object.keys(workers);
-  if(keys.length>=8){const ev=keys.map(k=>workers[k]).find(w=>!w.busy()&&!w.job);
+  if(keys.length>=12){const ev=keys.map(k=>workers[k]).find(w=>!w.busy()&&!w.job);
     if(ev){if(ev.at){ev.calm();ev.at.setOcc(null);ev.at=null}if(ev.home&&ev.home.owner===ev)ev.home.owner=null;ev.el.remove();ev.ov.remove();delete workers[ev.key]}}
   const w=new Worker(key);workers[key]=w;
   if(!defer){claim(w);if(w.home)w.seatNow(w.home)}
@@ -271,6 +284,7 @@ function resetAll(){Object.values(workers).forEach(w=>{if(w.at===w.home&&!w.busy
 
 let prev=[];
 function handle(steps){
+  if(steps.some(q=>q.st==='run')&&!O.isHist())release();
   if(O.isHist()){prev=steps.map(s=>({...s}));return}   /* an old run is only shown, not acted out */
   const fresh=steps.length&&steps.every(s=>s.st==='wait')&&prev.some(s=>s.st!=='wait');
   /* a finished run that was only opened (history, reload) is not acted out */
@@ -282,55 +296,57 @@ function handle(steps){
   prev=steps.map(s=>({...s}))}
 O.on(e=>{if(e.reset)onReset();else if(e.steps)handle(e.steps)});
 
-/* ---------- small talk at the desks: neighbours turn to each other and chat, nobody gets up ---------- */
-/* small talk never says anything about your work or about a run: only greetings and what each AI can do */
-const TALK=[
-  ['Ready for the next request?','Ready when you are','Same here, standing by'],
-  ['Shall we compare answers next time?','Yes, I draft and you review','Deal, send it over'],
-  ['Need a second opinion later?','Yes please, send it my way','Will do'],
-  ['Good to be at the desk today','Same here, nice and quiet','Let us keep it that way'],
-  ['If one of us is unavailable, who takes over?','I can cover for you','Thanks, good to know']];
-const FLAVOR={groq:'I am quick with short answers',ollama:'I run locally, no key needed',claude:'I can review things carefully',openai:'I can write a first draft',gemini:'I can check the design',grok:'I can bring fresh ideas',mistral:'I am small and quick',cerebras:'I am fast on big prompts',openrouter:'I can route to many models',github:'I know a lot of code samples',codex:'I can fix code'};
-const calmOnes=()=>Object.values(workers).filter(w=>w.at&&w.at===w.home&&!w.job&&!w.busy()&&!w.chatting);
-const runActive=()=>O.getSteps().some(s=>s.st==='run'||s.st==='wait');
-function deskChat(){
-  const ws=calmOnes(),pairs=[];
-  ws.forEach((p,i)=>ws.slice(i+1).forEach(q=>{if(Math.hypot(p.at.cx-q.at.cx,p.at.cy-q.at.cy)<5.4)pairs.push([p,q])}));
-  if(!pairs.length)return false;
-  const pr=pickOne(pairs);let lines=pickOne(TALK).slice();
-  if(FLAVOR[pr[0].key]&&Math.random()<.5)lines=[FLAVOR[pr[0].key],'Nice, good to know'].concat(lines.slice(2));
-  const sy=SYNC();
-  pr.forEach((w,i)=>{w.chatting=true;w.label();w.push({t:'sync',s:sy});
-    lines.forEach((t,k)=>w.push(k%2===i?{t:'say',s:2.7,text:t,agent:w.at}:{t:'wait',s:2.7,b:'none',agent:w.at}));
-    w.push({t:'do',fn(){this.chatting=false;this.label()}})});
-  return true}
-setInterval(()=>{if(T>8&&!runActive()&&Math.random()<.22)deskChat()},2600);
-
-/* ---------- your chat: the AI that answered types the answer; if another AI was unavailable, it walks over to it ---------- */
+/* ---------- your chat ---------- */
+/* A chat reply is shown in the Office (pop-up at the desk of the AI that answered, typing and speech bubble, Log Trail line),
+   but nobody walks for it: the AI answers from its own chair, and when another AI was unavailable it is only noted in the log.
+   Walking (failover scenes, visits) is kept for development and building: website builds and refines. */
+let unseen=null;
 function chatReply(e){
   const U=worker(e.used);if(!U||U.job||U.busy()||!U.at)return;
   let R=null;
   if(e.fo&&e.req&&e.req!==e.used){R=worker(e.req);if(!R||R.job||R.busy()||!R.at)R=null}
-  const done=[{t:'typing',s:1.6},{t:'say',s:2.6,text:`Replied in ${O.fmt(e.ms)}`},{t:'wait',s:1.6,b:'check'}];
-  if(e.fo)O.say(`${short(nameOf(e.req))} was unavailable, ${short(nameOf(e.used))} answered your chat in ${O.fmt(e.ms)}`,'fo');else O.say(`${short(nameOf(e.used))} answered your chat in ${O.fmt(e.ms)}`,'chat');
+  const said=String(e.text||'').replace(/```[\s\S]*?(```|$)/g,' (code) ').replace(/[*_#`>]+/g,'').replace(/\s+/g,' ').trim();
+  unseen=card.getClientRects().length?null:{e:{...e,again:true},at:Date.now()};   /* Office not on screen: show it when you open it */
+  const done=[{t:'typing',s:1.6},{t:'say',s:Math.min(10,3+said.length/20),text:said||`Replied in ${O.fmt(e.ms)}`},{t:'wait',s:1.6,b:'check'}];
+  if(!e.again){if(e.fo)O.say(`${short(nameOf(e.req))} was unavailable, ${short(nameOf(e.used))} answered your chat in ${O.fmt(e.ms)}`,'fo');else O.say(`${short(nameOf(e.used))} answered your chat in ${O.fmt(e.ms)}`,'chat')}
   O.refresh();
-  if(R)failoverScene(R,U,{r:'I am unavailable right now',u:`Do not worry ${short(R.name)}, I got it`},done);
-  else{U.chatting=true;done.forEach(c=>U.push(c));U.push({t:'do',fn(){this.chatting=false;this.label()}})}}
-const msgs=document.getElementById('msgs'),seenBy=new Set(),RE=/^(?:(.+?) unavailable \u2192 )?(.+?) \u00b7 (\d+) ms/;let scT=0,lastSend=0;
-const replyLines=()=>{const keys=new Set();if(msgs)msgs.querySelectorAll('*').forEach(el=>{if(el.children.length>4)return;const t=el.textContent.replace(/\s+/g,' ').trim();if(t.length<90&&RE.test(t))keys.add(t)});return keys};
-/* only a reply to something you sent in this chat counts: an opened or resumed chat, a page load or a new chat is never acted out */
-function scanChat(){
-  const keys=replyLines(),fresh=[...keys].filter(k=>!seenBy.has(k));keys.forEach(k=>seenBy.add(k));
-  if(!lastSend||Date.now()-lastSend>20*60*1000||fresh.length!==1)return;
-  const m=RE.exec(fresh[0]),used=O.keyOf(m[2]),req=m[1]?O.keyOf(m[1]):'';if(used){lastSend=0;chatReply({req,used,ms:+m[3],fo:!!m[1]})}}
-if(msgs)new MutationObserver(()=>{clearTimeout(scT);scT=setTimeout(scanChat,400)}).observe(msgs,{childList:true,subtree:true,characterData:true});
-seenBy.clear();replyLines().forEach(k=>seenBy.add(k));
-/* every message you send (also regenerate, edit and queued ones) goes through handle() */
-if(typeof window.handle==='function'){const h0=window.handle;window.handle=function(){lastSend=Date.now();return h0.apply(this,arguments)}}
+  {U.chatting=true;done.forEach(c=>U.push(c));U.push({t:'do',fn(){this.chatting=false;this.label()}})}}
+/* Follows every message you send: pop-up over the AI's desk, a small on-page pop-up and a desktop notification, then the same for the reply.
+   It reads the saved reply itself (not the screen text), so a short answer is never missed. */
+const BY=/(?:^|\u2192 )([^\u2192\u00b7]+?) \u00b7 (\d+) ms/,FO=/^(.+?) unavailable \u2192 /;
+let pending=null;
+function release(){if(pending){pending.clear();pending=null}}
+function desktop(title,body){try{
+  if(!('Notification' in window))return;
+  const show=()=>new Notification(title,{body:String(body||'').slice(0,120),icon:'assets/img/asas-icon.png'});
+  if(Notification.permission==='granted')show();
+  else if(Notification.permission==='default'){const r=Notification.requestPermission();if(r&&r.then)r.then(p=>{if(p==='granted')show()}).catch(()=>{})}
+}catch(e){}}
+function chatSend(key){
+  release();const U=key&&worker(key);if(!U||U.job||!U.at)return;
+  U.clear();U.chatting=true;U.label();pending=U;
+  U.push({t:'say',s:40,text:'Got your message...'},{t:'do',fn(){this.chatting=false;this.label()}})}
+if(typeof window.handle==='function'){const h0=window.handle;window.handle=async function(text){
+  const conv=cur,n=conv.msgs.length;let key='';try{key=chatAI(opts())||''}catch(e){}
+  const to=key?short(nameOf(key)):'AI Lab';
+  toast('Message sent to '+to);desktop('Message sent to '+to,text);chatSend(key);
+  try{return await h0.apply(this,arguments)}
+  finally{
+    release();const m=conv.msgs[conv.msgs.length-1];
+    if(conv.msgs.length>n&&m&&m.r==='a'){
+      const by=String((m.an&&m.an.by)||''),r=m.k==='text'&&BY.exec(by),used=r?O.keyOf(r[1]):'';
+      if(used){const f=FO.exec(by),req=f?O.keyOf(f[1]):'';chatReply({req,used,ms:+r[2],fo:!!f,text:m.t});desktop(short(nameOf(used))+' replied',m.t)}
+      else desktop(m.k==='run'?'Your build is finished':'AI Lab finished your request',m.k==='text'?m.t:text)}}}}
 function onReset(){
-  clearTimeout(scT);lastSend=0;seenBy.clear();replyLines().forEach(k=>seenBy.add(k));
-  prev=O.getSteps().map(s=>({...s}));resync()}
+  release();prev=O.getSteps().map(s=>({...s}));resync()}
 O.chatReply=chatReply;
+
+/* mark the desks of AI models that are not set */
+function markUnset(){
+  Object.values(workers).forEach(w=>{const u=!isSet(w.key),a=w.home||w.at;
+    if(w.unset!==u){w.unset=u;w.label()}
+    if(a&&a.g)a.g.classList.toggle('unset',u)})}
+setInterval(markUnset,800);
 
 /* ---------- roster strip under the scene ---------- */
 const rs=document.getElementById('offrs');let rsKey='';
@@ -338,8 +354,8 @@ function roster(){
   if(!rs)return;
   const ws=Object.values(workers).sort((p,q)=>ORDER.indexOf(p.key)-ORDER.indexOf(q.key));
   const html=ws.map(w=>{const a=w.at,away=w.job&&!a,sv=a&&a.sv&&a.sv.cur,wk=a&&sv&&sv.st==='run'&&a.g.dataset.st==='run',
-      stt=away?'walking over to help':a?(wk?'working: '+O.stageLabel(a).replace(/ Agent$/,''):w.chatting||w.cur?'talking':'at desk'):w.chatting?'chatting':'in the lounge',
-      cl=a?(a.g.dataset.st&&a.g.dataset.st!=='idle'&&a.g.dataset.st!=='wait'?a.g.dataset.st:'rest'):away?'move':'rest';
+      stt=wk?'busy: '+O.stageLabel(a).replace(/ Agent$/,''):w.job||w.chatting?'busy':w.unset?'not set, idle':'idle',
+      cl=(a?(a.g.dataset.st&&a.g.dataset.st!=='idle'&&a.g.dataset.st!=='wait'?a.g.dataset.st:'rest'):away?'move':'rest')+(w.unset&&!w.job?' unset':'');
     return `<span class="rc ${cl}" title="${esc(w.name)}: ${esc(stt)}"><span class="av" style="background:${w.look.c}">${esc(INIT[w.key]||short(w.name).slice(0,2))}</span><span class="tx"><b>${esc(short(w.name))}</b><em>${esc(stt)}</em></span></span>`}).join('');
   if(html!==rsKey){rsKey=html;rs.innerHTML=html}}
 setInterval(roster,450);
@@ -349,7 +365,7 @@ rosterKeys().forEach(k=>worker(k,true));
 assignHomes();
 Object.values(workers).forEach(w=>w.el.classList.remove('pop'));
 (function boot(){prev=O.getSteps().map(s=>({...s}))})();
-O.refresh();roster();
+markUnset();O.refresh();roster();
 
 /* when the office was hidden for a while, the orders pile up: everybody simply sits down at the own chair instead of replaying them */
 function resync(){
@@ -361,7 +377,7 @@ let last=0,hiddenAt=0;
 function tick(ts){
   requestAnimationFrame(tick);
   if(document.hidden||!card.getClientRects().length){if(!hiddenAt)hiddenAt=Date.now();last=0;return}
-  if(hiddenAt&&Date.now()-hiddenAt>2500)resync();
+  if(hiddenAt&&Date.now()-hiddenAt>2500){resync();if(unseen&&Date.now()-unseen.at<120000)chatReply(unseen.e);unseen=null}
   hiddenAt=0;
   const dt=last?Math.min(.1,(ts-last)/1000):0;last=ts;T+=dt;
   Object.values(workers).forEach(w=>{try{w.update(dt)}catch(err){console.error('office worker',w.key,err);try{w.clear();w.job=false}catch(e2){}}})}

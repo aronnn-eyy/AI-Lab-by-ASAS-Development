@@ -63,13 +63,13 @@ function drawMsg(m){const d=document.createElement('div');d._ts=m.ts;
 function showRun(run){last=run;lastReq={prompt:run.prompt,stack:run.stack,lang:$('lang').value,server:$('srv').value,css:$('css').value,frontend:$('fe').value,outage:'none'};sel=0;
   const f=[...run.steps].reverse().find(x=>x.agent==='frontend'&&x.html);
   if(f){lastHtml=f.html;setPreview(f.html);$('pv').classList.add('has')}else{setPreview('');$('pv').classList.remove('has')}
-  drawPipe(run.steps);drawTl();sbar();drawInsp();pzImpl();pi=0;drawPkg()}
+  drawPipe(run.steps);drawTl();sbar();drawInsp();if(typeof pzImpl==='function')pzImpl();pi=0;drawPkg()}   /* pzImpl is in a later script: not there yet while the page is first loading */
 function openConv(c){cur=c;try{localStorage.setItem('ai_cur',c.id)}catch(e){}pend=[];pimg=[];last=null;sel=0;lastHtml='';resetOut();const m=$('msgs');m.innerHTML='';m.classList.remove('swap');void m.offsetWidth;m.classList.add('swap');
   if(!c.msgs.length)m.innerHTML='<div class="hero"><img class="hlogo" src="assets/img/asas-icon.png" alt=""><h1 class="hgreet">'+(function(){var h=new Date().getHours();return h<5?'Hey, night owl':h<12?'Good morning':h<18?'Good afternoon':'Good evening'})()+'</h1></div>';
   else c.msgs.forEach(x=>m.appendChild(drawMsg(x)));
   const runs=c.msgs.filter(x=>x.k==='run');if(runs.length)showRun(runs[runs.length-1].run);
   if(RUN&&RUN.conv===c&&!m.contains(RUN.el))m.appendChild(RUN.el);
-  drawFiles();drawSide();qView();document.body.classList.remove('showside');scrollEnd();chatResume(c);if(document.readyState==='loading')addEventListener('DOMContentLoaded',()=>{if(cur===c)pipeResume(c)},{once:true});else pipeResume(c);
+  drawFiles();drawSide();qView();document.body.classList.remove('showside');scrollEnd();chatResume(c);if(document.readyState==='loading')addEventListener('DOMContentLoaded',()=>{if(cur!==c)return;if(runs.length)pzImpl();pipeResume(c)},{once:true});else pipeResume(c);
   if(window.OFC&&OFC.reset)OFC.reset()}   /* the Office view starts fresh for this chat: no replay, no old log */
 let sideAll=false;const isMob=()=>matchMedia('(max-width:900px)').matches;
 function drawSide(){const q=$('q').value.trim().toLowerCase(),l=convs.filter(c=>!q||c.title.toLowerCase().includes(q)),LIM=8,cut=!(document.body.classList.contains('sidecol')&&innerWidth>900)&&!q&&!sideAll&&l.length>LIM,show=cut?l.slice(0,LIM):l;

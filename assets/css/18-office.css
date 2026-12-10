@@ -147,3 +147,57 @@
 .wk .sbt{font:600 9.4px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:#1f2740}
 .wk.talk .arA{animation:offSwing .7s ease-in-out infinite}.wk.talk .arB{animation:offSwing .7s ease-in-out infinite;animation-delay:-.35s}
 .wk.talk .wb{animation:offWalkBob .9s ease-in-out infinite}
+/* Log Trail box: always visible, same height when empty so the office does not jump */
+.offlg{margin-top:10px;padding:8px;min-height:204px;border:1px solid rgba(128,128,150,.25);border-radius:10px}
+.offlg .lh{font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:0 4px 3px}
+.offlg .none{flex:1;display:flex;align-items:center;justify-content:center;text-align:center}
+
+/* ---------- live employees: breathing, looking around, sipping, real two-hand typing, thinking dots ---------- */
+.st{--d:0s}
+.tb{opacity:0;transition:opacity .25s;pointer-events:none}
+.tb .td1,.tb .td2,.tb .td3{animation:offDot .9s infinite}.tb .td2{animation-delay:.15s}.tb .td3{animation-delay:.3s}
+.st[data-st=run] .tb,.st[data-chat="1"] .tb,.st.busy .tb{opacity:1}
+/* idle and waiting: slow breathing, glances left and right, now and then a sip from the cup */
+.st[data-st=idle] .hm,.st[data-st=wait] .hm{animation:offBreath 4s ease-in-out infinite;animation-delay:var(--d)}
+.st[data-st=idle] .hd,.st[data-st=wait] .hd{animation:offLook 9s ease-in-out infinite;animation-delay:var(--d)}
+.st[data-st=idle] .faR{animation:offSip 11s ease-in-out infinite;animation-delay:var(--d)}
+.st[data-st=wait] .faL{animation:offTapSlow 1.1s ease-in-out infinite;animation-delay:var(--d)}
+/* working (a build step, or answering your chat): both hands hit the keys in turn, head and body move with the typing */
+.st[data-st=run] .faL,.st[data-chat="1"] .faL,.st.busy .faL{animation:offKeyL .34s ease-in-out infinite alternate;animation-delay:var(--d)}
+.st[data-st=run] .faR,.st[data-chat="1"] .faR,.st.busy .faR{animation:offKeyR .27s ease-in-out infinite alternate;animation-delay:var(--d)}
+.st[data-st=run] .hm,.st[data-chat="1"] .hm,.st.busy .hm{animation:offWork 1.1s ease-in-out infinite;animation-delay:var(--d)}
+.st[data-st=run] .hd,.st[data-chat="1"] .hd,.st.busy .hd{animation:offRead 2.6s ease-in-out infinite;animation-delay:var(--d)}
+.st[data-st=run] .lgo,.st[data-chat="1"] .lgo{animation:offScreen 1.4s steps(2,end) infinite}
+.st[data-st=ok] .hd{animation:offNodYes .6s ease-in-out 3}
+.st[data-st=err] .hd{animation:offShakeHead .5s ease-in-out infinite}
+@keyframes offBreath{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-1px) scale(1.012,1.025)}}
+@keyframes offLook{0%,12%,100%{transform:rotate(0)}22%,38%{transform:rotate(-7deg) translateX(-1px)}50%,62%{transform:rotate(0)}72%,86%{transform:rotate(6deg) translateX(1px)}}
+@keyframes offSip{0%,70%,100%{transform:translateY(0) rotate(0)}76%,84%{transform:translateY(-6px) rotate(-6deg)}}
+@keyframes offTapSlow{50%{transform:translateY(-1.8px)}}
+@keyframes offKeyL{0%{transform:translateY(0)}100%{transform:translateY(-3.4px)}}
+@keyframes offKeyR{0%{transform:translateY(-3px)}100%{transform:translateY(.4px)}}
+@keyframes offWork{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-1px) rotate(-.6deg)}60%{transform:translateY(-1.8px) rotate(.6deg)}}
+@keyframes offRead{0%,100%{transform:rotate(0) translateY(0)}30%{transform:rotate(-3deg) translateY(1.2px)}65%{transform:rotate(3deg) translateY(.6px)}}
+@keyframes offScreen{50%{opacity:.35}}
+@keyframes offNodYes{50%{transform:translateY(2.4px)}}
+@keyframes offShakeHead{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+@media(prefers-reduced-motion:reduce){.st *{animation:none!important}}
+
+/* AI models that are not set: still at their desk, idle and a little faded */
+.st.unset .hm,.st.unset .fa{opacity:.72;filter:saturate(.45)}
+.st.unset .hm{animation:offBreath 6s ease-in-out infinite!important}
+.st.unset .faL,.st.unset .faR{animation:none!important}
+.st.unset .tb{opacity:0!important}
+.rc.unset{opacity:.62}.rc.unset .av{filter:saturate(.4)}.rc.unset .av::after{background:#c3c8d3}
+/* the building is larger: zoom and pan controls */
+.offzoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:3}
+.offzoom button{width:34px;height:34px;border-radius:10px;border:1px solid rgba(60,70,100,.25);background:rgba(255,255,255,.92);color:#2b3350;font:700 18px/1 system-ui,sans-serif;cursor:pointer;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.offzoom button:hover{background:#fff}.offzoom button:active{transform:scale(.95)}
+.offsc{touch-action:none;cursor:grab}.offsc.drag{cursor:grabbing}
+
+/* cleaner look */
+.zp rect{opacity:.88}.zp text{font-size:8px;letter-spacing:.4px}
+.offsc{flex:none;width:100%;aspect-ratio:1330/810;min-height:0}
+#offcard:fullscreen{display:flex;flex-direction:column}
+#offcard:fullscreen .offsc{flex:1 1 auto;aspect-ratio:auto;min-height:240px}
+.zp rect{stroke:#fff;stroke-width:1.2;stroke-opacity:.9}
