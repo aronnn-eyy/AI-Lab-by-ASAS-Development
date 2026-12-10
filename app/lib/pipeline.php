@@ -3,6 +3,7 @@
 function run_pipeline(string $prompt, string $mode, string $stack, string $outage, array $opt = []): array {
     $o = ['retries' => $opt['retries'] ?? 1, 'fallback' => $opt['fallback'] ?? 'groq', 'outage' => $outage, 'failover' => $opt['failover'] ?? true, 'chain' => $opt['chain'] ?? true];
     $bp = $opt['backend'] ?? 'claude'; $sp = $opt['security'] ?? 'claude'; $sk = $opt['skills'] ?? [];
+    if (!empty($opt['autoskills'])) $sk = skills_plan($sk, 'frontend', $prompt, true, $opt['skillsoff'] ?? [])['ids'];   // Smart skills decide once from the request, every stage then filters the list by its own stage
     $of = $o + ['tools' => skills_tools($sk, 'frontend')]; $ob = $o + ['tools' => skills_tools($sk, 'backend')];
     $steps = []; $pdo = db_secure(); $rid = null;
     if ($pdo) { $pdo->prepare('INSERT INTO pipeline_runs (prompt,frontend_mode,stack,outage_sim) VALUES (?,?,?,?)')->execute([db_seal($prompt, 'pipeline_runs.prompt'), $mode, $stack, $outage]); $rid = (int)$pdo->lastInsertId(); }

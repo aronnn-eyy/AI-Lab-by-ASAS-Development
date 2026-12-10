@@ -51,4 +51,20 @@ Drop a file named `NN-topic.js` into `assets/js/` (or `.css` into `assets/css/` 
 * `config/security-checklist.json` lists the checklist items (id, category, severity, what to verify). Items switched on in Settings > Pipeline are sent as `checks` with each step; the Security Agent must answer every one with pass / fail / partial / na in a JSON block.
 * `app/lib/pipeline_config.php` builds those prompts, parses the answer (`sec_parse`), scores it (`sec_score`) and runs the code scan (`sec_scan`: fixed regex rules, no AI). A scan finding overrides an AI "pass" for the same item (`sec_merge`). `api_step` attaches the result to the Security step as `checks` and `scan`.
 * To add a stage: add it to `pipeline.json`, add a prompt in `app/lib/agents.php`, a select for its AI in `views/partials/dialogs-settings.php`, and its role in `ROLES` / `RSEL` in `assets/js/01-core.js`.
+* The Office view (`assets/js/20-office.js`, `21-office-life.js`) gives every AI model its own chair. The AI you pick for a stage in Settings gets that stage's desk first; the others get open desks. An AI works from its chair whatever stage it is given, and only walks over to a colleague to fail over, to improve another AI's draft or to look at an error. Afterwards it walks back and sits down.
 * To add a checklist item or scan rule: edit the JSON, or add a row to `sec_rules()`.
+
+## Skills (advanced)
+
+A skill is `skills/<id>.md`, or a folder `skills/<id>/SKILL.md` with `references/*.md` beside it. Front matter:
+
+| key | meaning |
+| --- | --- |
+| `stages` | where it applies (`frontend`, `backend`, `security`, `analyst`, `writer`, `chat`, ... or `all`) |
+| `auto: true` + `triggers` | Smart skills may add it when the request contains a trigger word or phrase. A leading `!` blocks the skill for that word. |
+| `priority` | 1 to 9, default 5. Higher goes first in the merged prompt and survives the size budget. |
+| `requires` / `conflicts` | skill ids that come along, or that never run together (a skill the user switched on beats an automatic one) |
+| `references` | files in `skills/<id>/references/`, merged in only while the skill is active |
+| `version` | shown in the Skills panel |
+
+Per request, `skills_plan()` builds the final list: switched-on skills, then up to 3 Smart picks (never one the user switched off by hand), then required skills, conflicts removed, sorted by priority. The same list drives the merged prompt (`skills_system`) and the allowed actions (`skills_tools`). Each `step` reply carries `skills` (what was used) and the Skills panel shows it. `?api=skills_match` returns the plan for a prompt without calling any AI. Run `php tests/run.php` after adding a skill: it checks triggers, `requires`, `conflicts` and size limits.

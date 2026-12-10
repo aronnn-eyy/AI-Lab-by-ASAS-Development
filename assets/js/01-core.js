@@ -79,7 +79,7 @@ let last=null,sel=0,tab='out';
 async function api(a,body){
   if(a==='step'&&body&&ACTIMG.length&&['analyst','ux','frontend','writer','director','vector'].includes(body.agent))body={...body,images:ACTIMG};
   const r=await fetch('?api='+a,{method:body?'POST':'GET',headers:{'Content-Type':'application/json','X-CSRF':CSRF},body:body?JSON.stringify(body):undefined,signal:ctl?ctl.signal:undefined});
-  const j=await r.json();if(r.status===401&&j.locked){location.reload();return}if(!r.ok)throw new Error(j.error||'Request failed');if(USAFTER.test(a))usageSoon();if(a==='step'&&j&&j.images_skipped&&!api.w){api.w=1;toast('This AI cannot read images, so it used your text only. Pick Gemini, ChatGPT or Claude for image input.')}return j;
+  const j=await r.json();if(r.status===401&&j.locked){location.reload();return}if(!r.ok)throw new Error(j.error||'Request failed');if(USAFTER.test(a))usageSoon();if(a==='step'&&j&&Array.isArray(j.skills)&&typeof skNote==='function')skNote(j.skills);if(a==='step'&&j&&j.images_skipped&&!api.w){api.w=1;toast('This AI cannot read images, so it used your text only. Pick Gemini, ChatGPT or Claude for image input.')}return j;
 }
 const PICON={groq:'lightning-charge',github:'github',openrouter:'diagram-3',cerebras:'cpu',mistral:'wind',ollama:'pc-display',gemini:'stars',grok:'twitter-x',claude:'asterisk',openai:'chat-dots',codex:'code-slash'};
 const SHOW={},FULL={};let SHOWMAIL=false;

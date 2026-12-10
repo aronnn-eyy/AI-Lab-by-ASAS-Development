@@ -113,6 +113,37 @@ t($m[0]['status'] === 'fail' && $m[0]['scan'] === true, 'a scan finding override
 t(strpos(security_spec('php-mysql', 'xampp', '', '')[0], 'INJ-01 | critical') !== false, 'the Security Agent prompt lists the enabled checklist items');
 t(ux_spec('php-mysql', 'x', 'xampp', 'auto')[0] !== '' && qa_spec('php-mysql', 'x', '', '', 'xampp')[0] !== '', 'UI/UX and QA prompts exist');
 
+section('Skills: catalog, Smart skills, conflicts, references');
+$cat = skill_catalog();
+t(isset($cat['php-secure-crud']) && $cat['php-secure-crud']['refs'] === ['crud-checklist.md', 'file-layout.md'], 'a folder skill (SKILL.md) loads and lists its reference files');
+t(isset($cat['ui-polish']) && $cat['ui-polish']['auto'] && in_array('landing page', $cat['ui-polish']['triggers'], true), 'front matter triggers are read');
+foreach ($cat as $id => $sk) {
+    foreach (array_merge($sk['requires'], $sk['conflicts']) as $r) t(isset($cat[$r]), "skill $id: requires/conflicts names a real skill ($r)");
+    if (!$sk['hidden'] && !$sk['core']) t(mb_strlen($sk['prompt']) <= SKILL_MAX_CHARS_EACH, "skill $id fits the per-skill size limit");   // hidden and core skills are loaded whole by skill_load, not merged
+    if ($sk['auto']) t(count($sk['triggers']) >= 3, "skill $id: a Smart skill needs at least 3 triggers");
+}
+$p = skills_plan([], 'frontend', 'Build a landing page for my bakery with a contact form', true);
+t(in_array('ui-polish', $p['ids'], true) && in_array('forms-and-validation', $p['ids'], true), 'Smart skills picks skills from the words of the request');
+t(count($p['auto']) <= SKILL_MAX_AUTO, 'Smart skills adds at most ' . SKILL_MAX_AUTO . ' skills');
+t(skills_plan([], 'frontend', 'Build a landing page', false)['auto'] === [], 'Smart skills off adds nothing');
+t(!in_array('ui-polish', skills_plan([], 'frontend', 'Build a landing page', true, ['ui-polish'])['ids'], true), 'a skill the user switched off is never added');
+t(!in_array('debugging-method', skills_plan([], 'frontend', 'there is an error', true)['ids'], true), 'a skill for other stages (chat, writer) is not added to the frontend stage');
+t(in_array('debugging-method', skills_plan([], 'chat', 'I get a fatal error on line 12', true)['ids'], true), 'the debugging skill is added for a chat about an error');
+t(skills_plan([], 'writer', 'What is the capital of France?', true)['ids'] === [], 'a plain question adds no skill');
+$pb = skills_plan([], 'backend', 'PHP and MySQL inventory with login', true);
+t(in_array('php-secure-crud', $pb['ids'], true) && in_array('security-hardening', $pb['ids'], true), 'a required skill comes along (php-secure-crud needs security-hardening)');
+$pc = skills_plan(['concise-replies'], 'writer', 'Write an email to my landlord', true);
+t(in_array('concise-replies', $pc['ids'], true) && !in_array('document-writer', $pc['ids'], true), 'a switched-on skill beats an automatic one it conflicts with');
+$pr = skills_plan(['seo-basics', 'security-hardening'], 'backend', '', false)['ids'];
+t($pr[0] === 'security-hardening', 'higher priority goes first in the merged prompt');
+$sys = skills_system('BASE', ['php-secure-crud'], 'backend');
+t(strpos($sys, '[reference: crud-checklist.md]') !== false && substr($sys, -4) === 'BASE', 'reference files are merged in only for an active skill, and the agent prompt stays last');
+t(strpos(skills_system('BASE', [], 'backend'), '[reference') === false, 'inactive skills load no reference text');
+t(skills_system('BASE', [], 'backend') === 'BASE', 'no skills means the prompt is unchanged');
+t(skill_score(['triggers' => ['form'], 'blocks' => ['formal'], 'auto' => true], 'a formal letter') === 0, 'a word match respects word boundaries and blocking words');
+t(strlen(skills_system('B', array_keys($cat), 'all')) <= SKILL_MAX_CHARS_TOTAL + 2500, 'the merged block stays inside the size budget');
+
+
 echo "\n" . ($fail ? "FAILED: $fail failed, $pass passed" : "OK: all $pass checks passed") . "\n";
 exec('rm -rf ' . escapeshellarg($tmp));
 exit($fail ? 1 : 0);

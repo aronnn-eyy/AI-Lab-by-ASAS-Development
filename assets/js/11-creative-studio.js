@@ -51,6 +51,7 @@ function userName(){if(typeof cur==='undefined'||!cur)return'';if(cur.uname)retu
 function learnName(t){const n=nameOf(t);if(n&&typeof cur!=='undefined'&&cur)cur.uname=n;return n}
 try{localStorage.removeItem('tri_name')}catch(e){}   /* older versions kept one name for every chat: drop it */
 const GREET=/^(hi+|hello+|hey+|yo|hola|uy|oi|kumusta|kamusta|musta|kumusta ka|good (morning|afternoon|evening)|magandang (umaga|hapon|gabi)|hi there|hello there)[\s!.?,]*$/i;
+const SMALLTALK=/^(thanks?|thank you( so much)?|ty|salamat( po)?|ok(ay)?|cool|nice|great|got it|how are you\??|kumusta( ka)?( na)?\??|who are you\??|what can you do\??|help|test(ing)?|ping)[\s!.?,]*$/i;
 function chatAI(ro){const lv=liveAIs();return ro.creative&&lv.includes(ro.creative)?ro.creative:(ro.analyst&&lv.includes(ro.analyst)?ro.analyst:lv[0])}
 /* Auto fast path: plain questions and small talk go straight to one AI; anything that looks like a build, a change or a creative job still goes through the Analyzer */
 const BUILDY=/\b(build|create|make|generate|design|develop|code|program|implement|website|web ?site|web ?app|webpage|page|landing|app|application|dashboard|form|login|logo|banner|image|picture|photo|video|poster|illustration|refine|rebuild|redesign|change|update|modify|edit|fix|add|remove|replace|rename|convert|package|zip|stack|gumawa|lagyan|palitan|ayusin)\b/i;

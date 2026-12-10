@@ -1,13 +1,19 @@
-/* Office life: colleagues who walk between the areas (they go around desks and walls), stop to talk in pairs, visit the agents
-   at their desks, and carry the work from one agent to the next when the pipeline moves on. Needs 20-office.js. */
+/* Office life: every AI model (Gemini, Groq, Claude, ChatGPT, Ollama, ...) is a person with a chair of its own, and it stays in that chair.
+   It works from there (whatever stage it is given), answers your chat from there, and chats quietly with the neighbour at the next desk.
+   It only gets up and walks when two AI models really have to work together:
+     - failover: the AI that could not do the job says so, the AI that takes over walks to its desk, then carries the work back to its own chair;
+     - a second AI improving a first draft: the first AI carries the draft over to it;
+     - an error: the nearest free AI walks over to look.
+   When the talk is over, everybody walks back and sits down. It reads the steps that 20-office.js takes from the Pipeline panel. */
 (()=>{
 const O=window.OFC;if(!O)return;
-const {S,Z,W,D,OX,OY,bx,head,frontY,frontX,AG,OBS,SPOTS,layer,card}=O;
+const {S,Z,W,D,OX,OY,bx,head,frontY,frontX,AG,OBS,SPOTS,layer,card,nameOf,short}=O;
 const SPEED=1.35,G=.25,NX=Math.ceil(W/G),NY=Math.ceil(D/G),NS=NX*NY;
 const f1=n=>n.toFixed(1),rand=(a,b)=>a+Math.random()*(b-a);
 const behind=(a,b)=>a[2]<=b[0]||a[3]<=b[1];
+const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 
-/* ---------- walkable floor and path finding (prefers straight lines, so people walk along the aisles) ---------- */
+/* ---------- walkable floor and path finding (straight lines preferred, so people walk along the aisles) ---------- */
 const blocked=new Uint8Array(NS);
 const cell=(x,y)=>[Math.max(0,Math.min(NX-1,Math.floor(x/G))),Math.max(0,Math.min(NY-1,Math.floor(y/G)))];
 const snap=(x,y)=>{const[i,j]=cell(x,y);return[(i+.5)*G,(j+.5)*G]};
@@ -31,7 +37,7 @@ function path(sx,sy,tx,ty){
   for(let i=1;i<pts.length-1;i++){const a=pts[i-1],b=pts[i],c=pts[i+1];if((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0])!==0)out.push(b)}
   if(pts.length>1)out.push(pts[pts.length-1]);return out}
 
-/* ---------- people who can walk: built from blocks, one drawing for each way they can face ---------- */
+/* ---------- a person who can walk: built from blocks, one drawing for each direction they can face ---------- */
 function figure(o,dir){
   const fx=dir[1]==='x',neg=dir[0]==='-',sk=o.sk,hr=o.hr,c=o.c,tr=o.tr||'#2b3566',fem=!!o.fem,so=neg?-.12:0;
   const leg=(d,cl)=>{const lx=fx?-.09:d-.09,ly=fx?d-.09:-.09;
@@ -45,117 +51,320 @@ function figure(o,dir){
    +(neg?'':fx?frontX(0,0,1.58,fem,sk,c):frontY(0,0,1.58,fem,sk,c))
    +arm(-.39,'arA')+arm(.39,'arB')+(neg?'':pap)
    +head(0,0,1.98,sk,hr,fem,!!o.st,neg)}
-const BUB=`<g class="bub" transform="translate(${OX} ${OY-94})"><rect x="-16" y="-19" width="32" height="21" rx="9" fill="#fff" stroke="#c3cbe6"/><path d="M-4 2 L0 8 L4 2Z" fill="#fff"/>`
+const bubble=name=>{const w=Math.max(40,name.length*6.3+18);
+  return `<g class="bub" transform="translate(${OX} ${OY-94})"><rect x="-16" y="-19" width="32" height="21" rx="9" fill="#fff" stroke="#c3cbe6"/><path d="M-4 2 L0 8 L4 2Z" fill="#fff"/>`
  +`<g class="ib ib-chat"><circle class="bd1" cx="-7" cy="-8.5" r="2.4" fill="#5b6bd6"/><circle class="bd2" cx="0" cy="-8.5" r="2.4" fill="#5b6bd6"/><circle class="bd3" cx="7" cy="-8.5" r="2.4" fill="#5b6bd6"/></g>`
  +`<g class="ib ib-doc"><rect x="-6" y="-16" width="12" height="15" rx="1.5" fill="#eef1fb" stroke="#8fa0d6"/><path d="M-3.5 -12 H3.5 M-3.5 -8.5 H3.5 M-3.5 -5 H1" stroke="#8fa0d6" stroke-width="1.3"/></g>`
  +`<g class="ib ib-check"><circle cx="0" cy="-8.5" r="7" fill="#2f9e5f"/><path d="M-3.4 -8.3 L-1 -5.7 L3.6 -11" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`
- +`<g class="ib ib-alert"><circle cx="0" cy="-8.5" r="7" fill="#e5484d"/><path d="M0 -12.5 V-8" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="0" cy="-5" r="1.2" fill="#fff"/></g></g>`;
+ +`<g class="ib ib-alert"><circle cx="0" cy="-8.5" r="7" fill="#e5484d"/><path d="M0 -12.5 V-8" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="0" cy="-5" r="1.2" fill="#fff"/></g></g>`
+ +`<g class="sbub" transform="translate(${OX} ${OY-92})"><rect class="sbr" x="-42" y="-40" width="84" height="32" rx="10" fill="#fff" stroke="#c3cbe6"/><path d="M-5 -8 L0 -1 L5 -8Z" fill="#fff"/><text class="sbn" y="-27" text-anchor="middle"></text><text class="sbt" y="-15" text-anchor="middle"></text></g>`
+ +`<g class="bn" transform="translate(${OX} ${OY-120})"><rect x="${f1(-w/2)}" y="-9" width="${f1(w)}" height="17" rx="8.5"/><text y="3.4" text-anchor="middle">${esc(name)}</text></g>`};
 
-/* ---------- the colleagues ---------- */
-const CAST=[
-  {c:'#ff9ec0',sk:'#f6d8bd',hr:'#7a3b22',fem:1,skirt:1,tr:'#3a4580',home:[6.9,5.9]},
-  {c:'#5f7ff0',sk:'#8d5a3b',hr:'#17171c',home:[3.0,6.0]},
-  {c:'#46c28f',sk:'#e8b88f',hr:'#2b1d16',fem:1,tr:'#2f3b6b',home:[12.2,3.6]},
-  {c:'#2f3b6b',sk:'#f1c9a5',hr:'#b5762f',tr:'#1f2748',home:[6.9,9.6]},
-  {c:'#f0a23c',sk:'#c68b5f',hr:'#4a2c2a',st:1,home:[3.6,9.4]}];
-const NSVG='http://www.w3.org/2000/svg',MATES=[],QUEUE=[];let T=0;
-const dirOf=(dx,dy)=>Math.abs(dx)>Math.abs(dy)?(dx>0?'+x':'-x'):(dy>0?'+y':'-y');
+/* ---------- who each AI model looks like ---------- */
+const BR={openai:'#10a37f',gemini:'#4285f4',claude:'#d97757',grok:'#4b5563',groq:'#f55036',ollama:'#7c8799',mistral:'#fa7a2a',cerebras:'#8b5cf6',openrouter:'#6366f1',github:'#3b4252',codex:'#0ea5a4'};
+const LOOKS=[{sk:'#f1c9a5',hr:'#2b1d16'},{sk:'#d9a47a',hr:'#6b3f1f',fem:1,skirt:1},{sk:'#8d5a3b',hr:'#17171c',st:1},{sk:'#f6d8bd',hr:'#b5762f',fem:1},{sk:'#c68b5f',hr:'#4a2c2a'},{sk:'#e8b88f',hr:'#7a3b22',fem:1,skirt:1},{sk:'#a8714a',hr:'#17171c'},{sk:'#fbdcc4',hr:'#3a2a52',fem:1}];
+const ORDER=['openai','gemini','claude','grok','codex','groq','github','openrouter','cerebras','mistral','ollama'];
+O.brandOf=k=>BR[k]||'';
+const INIT={openai:'GPT',gemini:'Gem',claude:'Cl',grok:'Gk',groq:'Gq',ollama:'Ol',mistral:'Mi',cerebras:'Ce',openrouter:'OR',github:'GH',codex:'Cx'};   /* short, different code for each AI on its chip */
+const lookOf=key=>{const i=Math.max(0,ORDER.indexOf(key)),b=LOOKS[i%LOOKS.length];return Object.assign({c:BR[key]||'#5b6bd6',tr:b.fem?'#3a4580':'#2b3566'},b)};
 const live=a=>a.g&&a.g.dataset.st!=='off';
-const visitOk=a=>live(a)&&isFree(a.visit.x,a.visit.y);
 
-class Mate{
-  constructor(o){
-    this.o=o;this.dir='+y';this.st='idle';this.t=rand(.5,3);this.ph=rand(0,2);this.job=null;this.cur=null;this.path=[];this.pi=0;this.spot=null;
-    const h=snap(o.home[0],o.home[1]);this.x=h[0];this.y=h[1];this.home=h;
-    const el=document.createElementNS(NSVG,'g');el.setAttribute('class','wk');
-    el.innerHTML='<g class="wb">'+['+y','-y','+x','-x'].map(d=>`<g class="v" data-d="${d}" display="none">${figure(o,d)}</g>`).join('')+'</g>'+BUB;
-    this.el=el;this.vs=[...el.querySelectorAll('.v')];layer.appendChild(el);this.setDir('+y');this.draw();this.place()}
+/* ---------- places to wait ---------- */
+/* only for an AI model that has no chair (more AI models than desks): it waits in the lounge */
+const HOMES=[[2.9,9.0],[4.4,9.8],[5.7,8.7],[2.0,10.1],[3.7,10.3],[5.9,9.9],[6.3,8.2],[2.7,6.3]].map(p=>snap(p[0],p[1])).filter(p=>isFree(p[0],p[1]));
+const workers={};
+const pickHome=()=>{const used=new Set(Object.values(workers).filter(w=>!w.at).map(w=>w.x+','+w.y)),f=HOMES.filter(h=>!used.has(h[0]+','+h[1]));const l=f.length?f:HOMES;return l[Math.floor(Math.random()*l.length)]||[3,9]};
+/* the two spots next to a desk where a visiting colleague stands: always on a free floor cell */
+function nearFree(x,y){const s=snap(x,y);if(isFree(s[0],s[1]))return s;
+  for(let r=1;r<=8;r++)for(let dx=-r;dx<=r;dx++)for(let dy=-r;dy<=r;dy++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const px=s[0]+dx*G,py=s[1]+dy*G;if(isFree(px,py))return snap(px,py)}
+  return s}
+AG.forEach(a=>{['visit','visit2'].forEach(k=>{const p=nearFree(a[k].x,a[k].y);a[k].x=p[0];a[k].y=p[1]})});
+
+/* ---------- workers (one per AI model) ---------- */
+const NSVG='http://www.w3.org/2000/svg';let T=0;
+const dirOf=(dx,dy)=>Math.abs(dx)>Math.abs(dy)?(dx>0?'+x':'-x'):(dy>0?'+y':'-y');
+const SYNC=()=>({n:0,need:2});
+
+class Worker{
+  constructor(key){
+    this.key=key;this.name=nameOf(key);this.look=lookOf(key);this.at=null;this.home=null;this.job=false;this.q=[];this.cur=null;this.chatting=false;
+    this.idle=rand(1,3);this.ph=rand(0,2);this.dir='+y';this.cmdT=0;this.stale=0;this.behind=null;
+    const p=pickHome();this.x=p[0];this.y=p[1];
+    const el=document.createElementNS(NSVG,'g');el.setAttribute('class','wk pop');
+    el.innerHTML='<title></title><g class="wb">'+['+y','-y','+x','-x'].map(d=>`<g class="v" data-d="${d}" display="none">${figure(this.look,d)}</g>`).join('')+'</g>';
+    const ov=document.createElementNS(NSVG,'g');ov.setAttribute('class','wk');ov.innerHTML=bubble(short(this.name));O.top().appendChild(ov);this.ov=ov;
+    this.el=el;this.tt=el.querySelector('title');this.sbr=ov.querySelector('.sbr');this.sbn=ov.querySelector('.sbn');this.sbt=ov.querySelector('.sbt');this.vs=[...el.querySelectorAll('.v')];layer.appendChild(el);
+    this.setDir('+y');this.draw();this.place();this.label()}
+  busy(){return !!this.cur||this.q.length>0}
+  label(){this.tt.textContent=this.name+(this.at?(this.job||this.cur?' - at the desk, talking with a colleague':' - at the desk'):this.job?' - collaborating':this.chatting?' - chatting':' - waiting in the lounge')}
+  bset(v){if(v){this.el.setAttribute('data-b',v);this.ov.setAttribute('data-b',v)}else{this.el.removeAttribute('data-b');this.ov.removeAttribute('data-b')}}
+  speech(text){const w=Math.max(90,text.length*5.9+28);this.sbr.setAttribute('x',f1(-w/2));this.sbr.setAttribute('width',f1(w));this.sbn.textContent=short(this.name);this.sbn.setAttribute('fill',this.look.c);this.sbt.textContent=text}
   setDir(d){if(d===this.dir&&this.vs.some(v=>v.getAttribute('display')==='inline'))return;this.dir=d;this.vs.forEach(v=>v.setAttribute('display',v.dataset.d===d?'inline':'none'))}
-  setSt(s){this.st=s;this.el.classList.toggle('walk',s==='walk');if(s!=='talk')this.el.removeAttribute('data-b')}
-  setCarry(on){this.el.classList.toggle('carry',on)}
-  draw(){this.el.setAttribute('transform',`translate(${f1((this.x-this.y)*S)} ${f1((this.x+this.y)*S/2)})`)}
+  walk(on){this.el.classList.toggle('walk',on)}
+  carry(on){this.el.classList.toggle('carry',on)}
+  hideBody(on){this.el.setAttribute('display',on?'none':'inline')}
+  /* the walking figure sits on the floor; a person at a desk is drawn by the desk, only the speech bubbles follow the chair */
+  draw(){
+    const s=!!this.at,px=s?this.at.cx:this.x,py=s?this.at.cy:this.y,sx=f1((px-py)*S),sy=(px+py)*S/2;
+    const t=`translate(${sx} ${f1(sy)})`;if(!s&&t!==this._t){this.el.setAttribute('transform',t);this._t=t}
+    const lift=s?(this.at.t&&this.at.t.classList.contains('show')?-52:-6):0,t2=`translate(${sx} ${f1(sy+lift)})`;
+    if(t2!==this._t2){this.ov.setAttribute('transform',t2);this._t2=t2}}
   place(){
-    const wb=[this.x-.22,this.y-.22,this.x+.22,this.y+.22];this.el._box=wb;let ref=null;
-    for(const n of layer.children){if(n===this.el||!n._box)continue;if(behind(wb,n._box)){ref=n;break}}
+    if(this.at)return;
+    const wb=[this.x-.22,this.y-.22,this.x+.22,this.y+.22];this.el._box=wb;
+    if(this.behind){if(this.el.nextSibling!==this.behind)layer.insertBefore(this.el,this.behind);return}
+    let ref=null;for(const n of layer.children){if(n===this.el||!n._box)continue;if(behind(wb,n._box)){ref=n;break}}
     if(this.el.nextSibling!==ref)layer.insertBefore(this.el,ref)}
-  go(x,y,then){
-    const p=path(this.x,this.y,x,y);
-    if(!p){this.job=null;this.setSt('idle');this.t=rand(.5,1.5);return false}
-    this.path=p;this.pi=1;this.then=then;this.setSt('walk');return true}
-  talkAt(face,o){
-    this.setDir(face);this.setSt('talk');this.t=o.dur;this.cur=o;this.bk=o.b||'chat';
-    if(o.agent){o.agent._chat=(o.agent._chat||0)+1;o.agent.g.dataset.chat='1'}
-    const mate=o.spot&&MATES.find(m=>m!==this&&m.cur&&m.cur.spot&&m.cur.spot.g===o.spot.g&&m.st==='talk');
-    if(mate)this.ph=mate.ph+1}
-  endTalk(){
-    const o=this.cur;this.cur=null;
-    if(o&&o.agent){o.agent._chat=Math.max(0,(o.agent._chat||1)-1);if(!o.agent._chat)o.agent.g.dataset.chat='0'}
-    if(o&&o.spot){o.spot.who=null}
-    this.setSt('idle');this.t=rand(.4,2);
-    if(o&&o.after)o.after.call(this)}
-  abort(){if(this.cur){const a=this.cur.after;this.cur.after=null;this.endTalk();this.cur=null}if(this.spot){this.spot.who=null}this.setCarry(false)}
-  think(){
-    if(QUEUE.length)return this.work(QUEUE.shift());
-    const r=Math.random(),ags=AG.filter(visitOk);
-    if(r<.38&&ags.length){
-      const run=ags.filter(a=>a.g.dataset.st==='run'),a=(run.length&&Math.random()<.6?run:ags)[Math.floor(Math.random()*(run.length&&Math.random()<.6?run.length:ags.length))]||ags[0];
-      this.go(a.visit.x,a.visit.y,()=>this.talkAt(a.visit.face,{agent:a,dur:rand(3.5,6.5),b:'chat'}))}
-    else if(r<.9){
-      const ok=SPOTS.filter(s=>s.ok&&!s.who);if(!ok.length){this.t=rand(1,2);return}
-      const w=ok.map(s=>(SPOTS.some(q=>q!==s&&q.g===s.g&&q.who)?3:1)*Math.random()),s=ok[w.indexOf(Math.max(...w))];
-      s.who=this;this.spot=s;
-      this.go(s.x,s.y,()=>this.talkAt(s.face,{spot:s,dur:rand(4,8),b:'chat'}))}
-    else{const h=MATES[Math.floor(Math.random()*MATES.length)].home;this.go(h[0],h[1],()=>{this.t=rand(.5,2)})}}
-  work(j){
-    this.job=j;
-    if(j.help){const a=j.help;if(!visitOk(a)){this.job=null;return}
-      return void this.go(a.visit.x,a.visit.y,()=>this.talkAt(a.visit.face,{agent:a,dur:3.2,b:'alert',after:()=>{this.job=null}}))}
-    const{from,to}=j;
-    this.go(from.visit.x,from.visit.y,()=>this.talkAt(from.visit.face,{agent:from,dur:1.1,b:'doc',after:()=>{
-      this.setCarry(true);
-      this.go(to.visit.x,to.visit.y,()=>this.talkAt(to.visit.face,{agent:to,dur:1.6,b:'check',after:()=>{this.setCarry(false);this.job=null}}))}}))}
-  update(dt){
-    if(this.st==='walk'){
-      let rem=(this.job?SPEED*1.9:SPEED)*dt;
-      while(rem>0&&this.pi<this.path.length){
-        const tx=this.path[this.pi][0],ty=this.path[this.pi][1],dx=tx-this.x,dy=ty-this.y,d=Math.hypot(dx,dy);
-        if(d<1e-4){this.pi++;continue}
-        this.setDir(dirOf(dx,dy));
+  push(...a){this.q.push(...a);return this}
+  expand(cmds){this.cur=null;this.q.unshift(...cmds)}
+  calm(){if(this.at)this.at.g.classList.remove('busy')}
+  clear(){
+    if(this.cur){if(this.cur.agent)this.chat(this.cur.agent,-1);if(this.cur.t==='sync')this.cur.s.need=1}
+    this.calm();this.cur=null;this.q=[];this.behind=null;this.chatting=false;this.walk(false);this.el.classList.remove('talk');this.bset();this.label()}
+  chat(a,d){a._chat=Math.max(0,(a._chat||0)+d);a.g.dataset.chat=a._chat?'1':'0'}
+  /* sit down at once (start of the page, or the office was hidden for a while) */
+  seatNow(a){
+    if(a.occ&&a.occ!==this){const o=a.occ;o.at=null;o.hideBody(false);o.x=a.visit.x;o.y=a.visit.y}
+    this.at=a;a.occ=this;a.setOcc(this);this.x=a.cx;this.y=a.cy;this.behind=null;this.walk(false);this.hideBody(true);this.label();this.draw();O.popup(a)}
+  /* where the next order leads: to a chair, or into the aisle for a stand-in-the-lounge AI */
+  init(c){
+    const t=c.t;
+    if(t==='go'){const p=path(this.x,this.y,c.x,c.y);if(!p||p.length<2){this.x=c.x;this.y=c.y;this.fin();return}this.path=p;this.pi=1;this.walk(true)}
+    else if(t==='face'){this.setDir(c.face);this.fin()}
+    else if(t==='wait'){this.setDir(c.face||this.dir);this.tm=c.s;this.bk=c.b||'chat';if(c.agent)this.chat(c.agent,1);this.walk(false);
+      const mate=Object.values(workers).find(m=>m!==this&&m.cur&&m.cur.t==='wait'&&m.cur.agent&&m.cur.agent===c.agent);if(mate)this.ph=mate.ph+1}
+    else if(t==='say'){this.setDir(c.face||this.dir);this.tm=c.s;this.speech(c.text);this.bset('say');this.el.classList.add('talk');if(c.agent)this.chat(c.agent,1);this.walk(false)}
+    else if(t==='typing'){this.tm=c.s;if(this.at)this.at.g.classList.add('busy')}
+    else if(t==='sync'){c.s.n++;this.tm=14;this.walk(false)}
+    else if(t==='carry'){this.carry(c.on);this.fin()}
+    else if(t==='do'){c.fn.call(this);this.fin()}
+    /* orders that turn into smaller orders when they start, so they always use the real situation at that moment */
+    else if(t==='home'){
+      const a=this.home;
+      if(!a){const h=pickHome();this.expand([{t:'stand'},{t:'go',x:h[0],y:h[1]}])}
+      else if(this.at===a)this.expand([]);
+      else this.expand([{t:'stand'},{t:'go',x:a.visit.x,y:a.visit.y},{t:'sit',st:a}])}
+    else if(t==='visit'){const a=c.st,sp=a[c.spot||'visit'];this.expand([{t:'stand'},{t:'go',x:sp.x,y:sp.y},{t:'face',face:sp.face}])}
+    else if(t==='sit'){const a=c.st;this.behind=a.g;this.sl={x:a.cx,y:a.cy};this.sw=7;this.setDir('+x');this.walk(true)}
+    else if(t==='stand'){const a=c.st||this.at;
+      if(!a||this.at!==a){this.fin();return}
+      this.calm();a.setOcc(null);this.at=null;this.x=a.cx;this.y=a.cy;this.hideBody(false);this.behind=a.g;this.setDir('-x');this.sl={x:a.visit.x,y:a.visit.y};this.walk(true);O.popup(a);this.label()}
+    else this.fin()}
+  fin(){
+    const c=this.cur;this.cur=null;this.walk(false);this.el.classList.remove('talk');this.bset();
+    if(c&&c.agent)this.chat(c.agent,-1);
+    if(c&&c.t==='typing')this.calm();
+    if(c&&(c.t==='stand'||c.t==='sit'))this.behind=null;
+    this.label()}
+  evict(a){const o=a.occ;if(!o)return;o.at=null;a.setOcc(null);o.hideBody(false);o.x=a.visit.x;o.y=a.visit.y;o.behind=null;o.walk(false);o.draw();o.place();o.label()}
+  step(dt){
+    const c=this.cur,t=c.t;
+    if(t==='go'){
+      let rem=(this.job?SPEED*1.7:SPEED)*dt;
+      while(rem>0&&this.pi<this.path.length){const tx=this.path[this.pi][0],ty=this.path[this.pi][1],dx=tx-this.x,dy=ty-this.y,d=Math.hypot(dx,dy);
+        if(d<1e-4){this.pi++;continue}this.setDir(dirOf(dx,dy));
         if(d<=rem){this.x=tx;this.y=ty;rem-=d;this.pi++}else{this.x+=dx/d*rem;this.y+=dy/d*rem;rem=0}}
-      if(this.pi>=this.path.length){const f=this.then;this.then=null;this.setSt('idle');this.t=0;if(f)f.call(this);else this.t=rand(.4,1.5)}}
-    else if(this.st==='talk'){
-      this.t-=dt;
-      const on=((T*.8+this.ph)%2)<1.25||this.bk!=='chat';
-      if(on)this.el.setAttribute('data-b',this.bk);else this.el.removeAttribute('data-b');
-      if(this.t<=0)this.endTalk()}
-    else{this.t-=dt;if(this.t<=0&&!this.job)this.think()}
-    this.draw();this.place()}
+      if(this.pi>=this.path.length)this.fin()}
+    else if(t==='wait'){
+      this.tm-=dt;const on=this.bk!=='none'&&(((T*.8+this.ph)%2)<1.3||this.bk!=='chat');
+      if(on)this.bset(this.bk);else this.bset();
+      if(this.tm<=0)this.fin()}
+    else if(t==='say'||t==='typing'){this.tm-=dt;if(this.tm<=0)this.fin()}
+    else if(t==='sync'){this.tm-=dt;if(c.s.n>=c.s.need||this.tm<=0)this.fin()}
+    else if(t==='sit'||t==='stand'){
+      if(t==='sit'){const a=c.st;if(a.occ&&a.occ!==this){this.walk(false);this.sw-=dt;if(this.sw>0)return;this.evict(a);this.walk(true)}}   /* the chair is taken: wait a moment, then it is mine */
+      const dx=this.sl.x-this.x,dy=this.sl.y-this.y,d=Math.hypot(dx,dy),rem=1.1*dt;
+      if(d<=rem){this.x=this.sl.x;this.y=this.sl.y;if(t==='sit')this.seatNow(c.st);this.fin()}
+      else{this.x+=dx/d*rem;this.y+=dy/d*rem;this.setDir(dirOf(dx,dy))}}}
+  /* nothing to do: go back to my own chair (or wander in the lounge when there is no chair for me) */
+  settle(){
+    claim(this);
+    if(this.home){if(this.at!==this.home)this.push({t:'home'});return}
+    if(Object.keys(workers).length>8){retire(this);return}   /* more AI models than desks after a burst of events: the extra one leaves */
+    if(this.at)this.push({t:'stand'});
+    const h=pickHome();this.push({t:'go',x:h[0],y:h[1]},{t:'wait',s:rand(2,4),face:['+y','-y','+x','-x'][Math.floor(Math.random()*4)],b:'none'})}
+  update(dt){
+    if(!this.cur&&this.q.length){this.cur=this.q.shift();this.cmdT=0;this.init(this.cur)}
+    if(this.cur){this.cmdT+=dt;this.stale=0;if(this.cmdT>45)this.fin();else this.step(dt)}
+    else if(!this.q.length){
+      if(this.job){this.stale+=dt;if(this.stale>3){this.job=false;this.stale=0;this.label()}}   /* nothing is queued any more, so the "busy" flag is stale */
+      else if(!this.chatting){this.idle-=dt;if(this.idle<=0){this.idle=rand(1,2);this.settle()}}}
+    else this.stale=0;
+    this.draw();if(!this.at)this.place();
+    const ac=this.job&&!this.at;this.el.classList.toggle('act',ac);this.ov.classList.toggle('act',ac)}
 }
 
+/* ---------- chairs: every AI model owns one ---------- */
+const NM_has=k=>!!O.names[k];
+const rosterKeys=()=>O.rosterKeys();
+const STG=(typeof PIPEX!=='undefined'&&PIPEX&&PIPEX.stages)?PIPEX.stages:{};
+/* the AI that you picked in Settings for the stage this desk was made for: it gets this desk first */
+function stageAI(a){
+  const sg=STG[a.id];if(!sg||typeof RSEL==='undefined')return '';
+  const el=document.getElementById(RSEL[sg.role]);if(!el)return '';
+  let v=String(el.value||'');if(v==='both'&&typeof capable==='function')v=(capable(sg.role)||[])[0]||'';
+  return NM_has(v)?v:''}
+function claim(w,a){
+  if(!w.home){a=a||pickSeat(w);if(!a)return}
+  if(!a)return;
+  if(w.home&&w.home!==a&&w.home.owner===w)w.home.owner=null;w.home=a;a.owner=w}
+function pickSeat(w){
+  const free=AG.filter(a=>!a.owner);
+  return free.find(a=>!a.spare&&stageAI(a)===w.key)||free.find(a=>a.spare)||free.find(a=>!stageAI(a)||!workers[stageAI(a)])||free[0]||null}
+function assignHomes(){
+  const ws=Object.values(workers);
+  ws.forEach(w=>{if(w.home)return;const a=AG.find(q=>!q.spare&&!q.owner&&stageAI(q)===w.key);if(a)claim(w,a)});
+  ws.forEach(w=>{if(!w.home)claim(w)});
+  ws.forEach(w=>{if(w.home&&!w.at)w.seatNow(w.home)})}
+function worker(key,defer){
+  if(!key)return null;if(workers[key])return workers[key];
+  const keys=Object.keys(workers);
+  if(keys.length>=8){const ev=keys.map(k=>workers[k]).find(w=>!w.busy()&&!w.job);
+    if(ev){if(ev.at){ev.calm();ev.at.setOcc(null);ev.at=null}if(ev.home&&ev.home.owner===ev)ev.home.owner=null;ev.el.remove();ev.ov.remove();delete workers[ev.key]}}
+  const w=new Worker(key);workers[key]=w;
+  if(!defer){claim(w);if(w.home)w.seatNow(w.home)}
+  return w}
+/* 20-office.js asks where an AI model sits, so the status card appears at the desk of whoever does the step */
+function retire(w){w.calm();if(w.at){w.at.setOcc(null);w.at=null}if(w.home&&w.home.owner===w)w.home.owner=null;w.el.remove();w.ov.remove();delete workers[w.key]}
+O.seatOf=key=>{const w=worker(key);return w?(w.at||w.home):null};
+const seatOfW=w=>w&&(w.at||w.home);
+
+/* ---------- choreography: when two AI models must work together ---------- */
+const pickOne=l=>l[Math.floor(Math.random()*l.length)];
+/* failover: R could not do the job and says so. U walks over, takes the work and carries it back to its own chair.
+   `after` are extra orders for U once it sits down again (for example, to announce the answer) */
+function failoverScene(R,U,L,after){
+  const a=seatOfW(R);if(!a||!U||U===R)return false;
+  const sy=SYNC();
+  R.job=true;R.push({t:'sync',s:sy},{t:'say',s:2.6,text:L.r,face:'+y'},{t:'wait',s:2.8,face:'+y',b:'none'},{t:'do',fn(){this.job=false}});
+  U.clear();U.job=true;
+  U.push({t:'visit',st:a,spot:'visit'},{t:'sync',s:sy},{t:'wait',s:2.6,face:a.visit.face,b:'none'},{t:'say',s:2.8,face:a.visit.face,text:L.u},{t:'carry',on:true},{t:'home'},{t:'carry',on:false});
+  (after||[]).forEach(c=>U.push(c));U.push({t:'do',fn(){this.job=false}});
+  return true}
+/* a second AI improves the first one's draft: the first AI carries it over to the other desk */
+function improveScene(G,Rv){
+  const a=seatOfW(Rv);if(!a||!G||G===Rv)return false;
+  const sy=SYNC();
+  G.clear();G.job=true;
+  G.push({t:'carry',on:true},{t:'visit',st:a,spot:'visit2'},{t:'sync',s:sy},{t:'say',s:2.5,face:a.visit2.face,text:pickOne([`Over to you, ${short(Rv.name)}`,'Here is my draft, please improve it','Draft is ready for you'])},{t:'wait',s:2.6,face:a.visit2.face,b:'none'},{t:'carry',on:false},{t:'home'},{t:'do',fn(){this.job=false}});
+  Rv.job=true;Rv.push({t:'sync',s:sy},{t:'wait',s:2.5,b:'none'},{t:'say',s:2.6,text:pickOne([`Thanks ${short(G.name)}, on it`,'Got it, I will improve it','I will take it from here'])},{t:'do',fn(){this.job=false}});
+  return true}
+/* error: the nearest AI that has nothing to do hurries over to look */
+function helpErr(R){
+  const a=seatOfW(R);if(!a)return;
+  const c=Object.values(workers).filter(w=>w!==R&&w.at&&!w.job&&!w.busy()&&!w.chatting).sort((p,q)=>Math.hypot(p.at.cx-a.cx,p.at.cy-a.cy)-Math.hypot(q.at.cx-a.cx,q.at.cy-a.cy))[0];
+  if(!c)return;
+  c.clear();c.job=true;
+  c.push({t:'visit',st:a,spot:'visit2'},{t:'say',s:3.2,face:a.visit2.face,text:'Something went wrong, let me look'},{t:'wait',s:1.8,face:a.visit2.face,b:'alert'},{t:'home'},{t:'do',fn(){this.job=false}})}
+function startStep(s,i,steps){
+  const R=worker(s.req);if(!R)return;
+  /* the same stage was already done by another AI: this AI improves that draft */
+  const p=steps.slice(0,i).reverse().find(q=>q.agent===s.agent);
+  if(p&&(p.st==='ok'||p.st==='fo')){const G=worker(p.st==='fo'?p.used:p.req);if(G&&G!==R)improveScene(G,R)}}
+function finishStep(s){
+  if(s.st==='ok'){const R=workers[s.req];if(R&&R.at&&!R.job&&!R.busy())R.push({t:'wait',s:1.8,b:'check'})}
+  else if(s.st==='fo'){
+    const R=worker(s.req),U=worker(s.used);
+    failoverScene(R,U,{r:'I cannot do this, help?',u:R?`Sure ${short(R.name)}, I will finish it`:'I will take it'})}
+  else if(s.st==='err'){const R=worker(s.req);if(R)helpErr(R)}}
+function resetAll(){Object.values(workers).forEach(w=>{if(w.at===w.home&&!w.busy())return;w.clear();w.job=false;w.push({t:'home'})})}
+
+let prev=[];
+function handle(steps){
+  if(O.isHist()){prev=steps.map(s=>({...s}));return}   /* an old run is only shown, not acted out */
+  const fresh=steps.length&&steps.every(s=>s.st==='wait')&&prev.some(s=>s.st!=='wait');
+  /* a finished run that was only opened (history, reload) is not acted out */
+  const snap=steps.length&&!steps.some(s=>s.st==='run'||s.st==='wait')&&steps.length!==prev.length;
+  if(fresh||(!steps.length&&prev.length))resetAll();
+  if(!snap)steps.forEach((s,i)=>{const p=prev[i],ps=p&&!fresh?p.st:'none';if(ps===s.st)return;
+    if(s.st==='run')startStep(s,i,steps);
+    else if(s.st==='ok'||s.st==='fo'||s.st==='err'){if(ps==='none'||ps==='wait')startStep(s,i,steps);finishStep(s)}});
+  prev=steps.map(s=>({...s}))}
+O.on(e=>{if(e.reset)onReset();else if(e.steps)handle(e.steps)});
+
+/* ---------- small talk at the desks: neighbours turn to each other and chat, nobody gets up ---------- */
+/* small talk never says anything about your work or about a run: only greetings and what each AI can do */
+const TALK=[
+  ['Ready for the next request?','Ready when you are','Same here, standing by'],
+  ['Shall we compare answers next time?','Yes, I draft and you review','Deal, send it over'],
+  ['Need a second opinion later?','Yes please, send it my way','Will do'],
+  ['Good to be at the desk today','Same here, nice and quiet','Let us keep it that way'],
+  ['If one of us is unavailable, who takes over?','I can cover for you','Thanks, good to know']];
+const FLAVOR={groq:'I am quick with short answers',ollama:'I run locally, no key needed',claude:'I can review things carefully',openai:'I can write a first draft',gemini:'I can check the design',grok:'I can bring fresh ideas',mistral:'I am small and quick',cerebras:'I am fast on big prompts',openrouter:'I can route to many models',github:'I know a lot of code samples',codex:'I can fix code'};
+const calmOnes=()=>Object.values(workers).filter(w=>w.at&&w.at===w.home&&!w.job&&!w.busy()&&!w.chatting);
+const runActive=()=>O.getSteps().some(s=>s.st==='run'||s.st==='wait');
+function deskChat(){
+  const ws=calmOnes(),pairs=[];
+  ws.forEach((p,i)=>ws.slice(i+1).forEach(q=>{if(Math.hypot(p.at.cx-q.at.cx,p.at.cy-q.at.cy)<5.4)pairs.push([p,q])}));
+  if(!pairs.length)return false;
+  const pr=pickOne(pairs);let lines=pickOne(TALK).slice();
+  if(FLAVOR[pr[0].key]&&Math.random()<.5)lines=[FLAVOR[pr[0].key],'Nice, good to know'].concat(lines.slice(2));
+  const sy=SYNC();
+  pr.forEach((w,i)=>{w.chatting=true;w.label();w.push({t:'sync',s:sy});
+    lines.forEach((t,k)=>w.push(k%2===i?{t:'say',s:2.7,text:t,agent:w.at}:{t:'wait',s:2.7,b:'none',agent:w.at}));
+    w.push({t:'do',fn(){this.chatting=false;this.label()}})});
+  return true}
+setInterval(()=>{if(T>8&&!runActive()&&Math.random()<.22)deskChat()},2600);
+
+/* ---------- your chat: the AI that answered types the answer; if another AI was unavailable, it walks over to it ---------- */
+function chatReply(e){
+  const U=worker(e.used);if(!U||U.job||U.busy()||!U.at)return;
+  let R=null;
+  if(e.fo&&e.req&&e.req!==e.used){R=worker(e.req);if(!R||R.job||R.busy()||!R.at)R=null}
+  const done=[{t:'typing',s:1.6},{t:'say',s:2.6,text:`Replied in ${O.fmt(e.ms)}`},{t:'wait',s:1.6,b:'check'}];
+  if(e.fo)O.say(`${short(nameOf(e.req))} was unavailable, ${short(nameOf(e.used))} answered your chat in ${O.fmt(e.ms)}`,'fo');else O.say(`${short(nameOf(e.used))} answered your chat in ${O.fmt(e.ms)}`,'chat');
+  O.refresh();
+  if(R)failoverScene(R,U,{r:'I am unavailable right now',u:`Do not worry ${short(R.name)}, I got it`},done);
+  else{U.chatting=true;done.forEach(c=>U.push(c));U.push({t:'do',fn(){this.chatting=false;this.label()}})}}
+const msgs=document.getElementById('msgs'),seenBy=new Set(),RE=/^(?:(.+?) unavailable \u2192 )?(.+?) \u00b7 (\d+) ms/;let scT=0,lastSend=0;
+const replyLines=()=>{const keys=new Set();if(msgs)msgs.querySelectorAll('*').forEach(el=>{if(el.children.length>4)return;const t=el.textContent.replace(/\s+/g,' ').trim();if(t.length<90&&RE.test(t))keys.add(t)});return keys};
+/* only a reply to something you sent in this chat counts: an opened or resumed chat, a page load or a new chat is never acted out */
+function scanChat(){
+  const keys=replyLines(),fresh=[...keys].filter(k=>!seenBy.has(k));keys.forEach(k=>seenBy.add(k));
+  if(!lastSend||Date.now()-lastSend>20*60*1000||fresh.length!==1)return;
+  const m=RE.exec(fresh[0]),used=O.keyOf(m[2]),req=m[1]?O.keyOf(m[1]):'';if(used){lastSend=0;chatReply({req,used,ms:+m[3],fo:!!m[1]})}}
+if(msgs)new MutationObserver(()=>{clearTimeout(scT);scT=setTimeout(scanChat,400)}).observe(msgs,{childList:true,subtree:true,characterData:true});
+seenBy.clear();replyLines().forEach(k=>seenBy.add(k));
+/* every message you send (also regenerate, edit and queued ones) goes through handle() */
+if(typeof window.handle==='function'){const h0=window.handle;window.handle=function(){lastSend=Date.now();return h0.apply(this,arguments)}}
+function onReset(){
+  clearTimeout(scT);lastSend=0;seenBy.clear();replyLines().forEach(k=>seenBy.add(k));
+  prev=O.getSteps().map(s=>({...s}));resync()}
+O.chatReply=chatReply;
+
+/* ---------- roster strip under the scene ---------- */
+const rs=document.getElementById('offrs');let rsKey='';
+function roster(){
+  if(!rs)return;
+  const ws=Object.values(workers).sort((p,q)=>ORDER.indexOf(p.key)-ORDER.indexOf(q.key));
+  const html=ws.map(w=>{const a=w.at,away=w.job&&!a,sv=a&&a.sv&&a.sv.cur,wk=a&&sv&&sv.st==='run'&&a.g.dataset.st==='run',
+      stt=away?'walking over to help':a?(wk?'working: '+O.stageLabel(a).replace(/ Agent$/,''):w.chatting||w.cur?'talking':'at desk'):w.chatting?'chatting':'in the lounge',
+      cl=a?(a.g.dataset.st&&a.g.dataset.st!=='idle'&&a.g.dataset.st!=='wait'?a.g.dataset.st:'rest'):away?'move':'rest';
+    return `<span class="rc ${cl}" title="${esc(w.name)}: ${esc(stt)}"><span class="av" style="background:${w.look.c}">${esc(INIT[w.key]||short(w.name).slice(0,2))}</span><span class="tx"><b>${esc(short(w.name))}</b><em>${esc(stt)}</em></span></span>`}).join('');
+  if(html!==rsKey){rsKey=html;rs.innerHTML=html}}
+setInterval(roster,450);
+
 /* ---------- start ---------- */
-SPOTS.forEach(s=>{const p=snap(s.x,s.y);s.x=p[0];s.y=p[1];s.ok=isFree(s.x,s.y)});
-AG.forEach(a=>{const p=snap(a.visit.x,a.visit.y);a.visit.x=p[0];a.visit.y=p[1]});
-CAST.forEach(o=>MATES.push(new Mate(o)));
-O.mates=MATES;
+rosterKeys().forEach(k=>worker(k,true));
+assignHomes();
+Object.values(workers).forEach(w=>w.el.classList.remove('pop'));
+(function boot(){prev=O.getSteps().map(s=>({...s}))})();
+O.refresh();roster();
 
-function dispatch(job){
-  const pt=job.help?job.help.visit:job.from.visit;
-  const cand=MATES.filter(m=>!m.job).sort((a,b)=>Math.hypot(a.x-pt.x,a.y-pt.y)-Math.hypot(b.x-pt.x,b.y-pt.y));
-  if(!cand.length){QUEUE.push(job);return}
-  const m=cand[0];m.abort();m.setSt('idle');m.work(job)}
-/* when the pipeline moves on, a colleague carries the work from the agent that finished to the agent that starts */
-O.on(e=>{
-  const a=AG.find(q=>q.id===e.agent);if(!a)return;
-  if(e.to==='run'){
-    let prev=null;for(let i=AG.indexOf(a)-1;i>=0;i--){const s=AG[i].g.dataset.st;if(s==='ok'||s==='fo'){prev=AG[i];break}}
-    if(prev&&visitOk(prev)&&visitOk(a))dispatch({from:prev,to:a})}
-  else if(e.to==='err'&&visitOk(a))dispatch({help:a})});
-
-let last=0;
+/* when the office was hidden for a while, the orders pile up: everybody simply sits down at the own chair instead of replaying them */
+function resync(){
+  const ws=Object.values(workers);
+  ws.forEach(w=>{w.clear();w.job=false;w.carry(false);if(w.at){w.at.setOcc(null);w.at=null}});
+  ws.forEach(w=>{if(w.home)w.seatNow(w.home);else{const h=pickHome();w.x=h[0];w.y=h[1];w.hideBody(false);w.setDir('+y');w.place()}});
+  AG.forEach(a=>{a.g.classList.remove('busy');a._chat=0;a.g.dataset.chat='0'})}
+let last=0,hiddenAt=0;
 function tick(ts){
   requestAnimationFrame(tick);
-  if(document.hidden||!card.getClientRects().length){last=0;return}
+  if(document.hidden||!card.getClientRects().length){if(!hiddenAt)hiddenAt=Date.now();last=0;return}
+  if(hiddenAt&&Date.now()-hiddenAt>2500)resync();
+  hiddenAt=0;
   const dt=last?Math.min(.1,(ts-last)/1000):0;last=ts;T+=dt;
-  MATES.forEach(m=>m.update(dt))}
+  Object.values(workers).forEach(w=>{try{w.update(dt)}catch(err){console.error('office worker',w.key,err);try{w.clear();w.job=false}catch(e2){}}})}
 requestAnimationFrame(tick);
+O.workers=workers;O.resync=resync;
 })();

@@ -16,7 +16,7 @@ function api_chat(array $in): void {
     $imgs = clean_images($in['images'] ?? []);
     if ($imgs) $ptxt .= "\n\n(The user attached " . count($imgs) . " image(s) to this message. Look at them and use them as visual reference.)";
     [$sys, $pr] = agent_spec('writer', $stack, $ptxt, substr((string)($in['ctx'] ?? ''), 0, 30000), '', 'draft', $opt['server'], $opt['lang'], 'chat');
-    $sys = skills_system($sys, $opt['skills'], 'chat');   // switched-on skills for chat replies
+    $sys = skills_system($sys, $opt['skills'], 'chat', $prompt, $opt['autoskills'], $opt['skillsoff']);   // switched-on skills (+ Smart skills) for chat replies
     session_write_close();   // the worker below can run for minutes: never hold the session lock (the key and model choices stay readable in $_SESSION)
     chat_begin($conv, $prompt, $pvd, $sys, $pr, $imgs, ['retries' => $opt['retries'], 'fallback' => $opt['fallback'], 'outage' => $out, 'disabled' => $dis, 'failover' => $opt['failover'], 'chain' => $opt['chain']]);
     return;

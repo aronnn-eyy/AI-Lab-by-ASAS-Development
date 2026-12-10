@@ -1,7 +1,8 @@
 /* Office: a live isometric 3D office with four areas (Design Studio, Web Dev Lab, Research & Analysis, Lounge).
-   Every pipeline agent sits at a desk in the area that fits its job and shows what it is doing right now.
-   It reads the Pipeline panel (#pipe), so it needs no change to the run code. Stages come from config/pipeline.json (PIPE),
-   and an agent that is switched off in Settings leaves an empty chair. The walking office mates live in 21-office-life.js.
+   Every AI model has its own chair at its own desk and stays in it: it works from the chair and shows what it is doing right now.
+   The status card appears at the desk of the AI that does the step, whichever stage it is. It reads the Pipeline panel (#pipe),
+   so it needs no change to the run code. Stages come from config/pipeline.json (PIPE). Who sits where, and who walks over to
+   whom when they must collaborate or fail over, lives in 21-office-life.js.
    No libraries, no emoji: SVG shapes only. */
 (()=>{
 const card=$('offcard');if(!card)return;
@@ -58,12 +59,12 @@ const frontInner=(fem,sk,c)=>fem?`<path d="M.15 0 L.37 0 L.26 .16Z" fill="${sk}"
   :`<path d="M.13 0 L.39 0 L.26 .34Z" fill="#fff"/><path d="M.235 .05 L.285 .05 L.3 .3 L.26 .42 L.22 .3Z" fill="${sh(c,.45)}"/><path d="M.13 0 L.22 .3 L.13 .36 M.39 0 L.3 .3 L.39 .36" stroke="${sh(c,.7)}" stroke-width=".025" fill="none"/>`;
 const frontY=(cx,cy,z,fem,sk,c)=>gY(cy+.17,cx-.26,z,frontInner(fem,sk,c));
 const frontX=(cx,cy,z,fem,sk,c)=>gXr(cx+.17,cy-.26,z,frontInner(fem,sk,c));
-function seated(a,cx,cy){
-  const c=a.c,i=a.i,fem=FEM[i%FEM.length],sk=SKIN[i%SKIN.length],hr=HAIR[(i*3+1)%HAIR.length],tr=fem?'#3a4580':'#2b3566',sl=fem?sk:c;
+function seatedFor(L,cx,cy){
+  const c=L.c,fem=!!L.fem,sk=L.sk,hr=L.hr,tr=L.tr||(fem?'#3a4580':'#2b3566'),sl=fem?sk:c;
   let legs='';[-.17,.17].forEach(d=>{legs+=bx(cx+d-.1,cy-.1,.58,.2,.62,.2,tr)+bx(cx+d-.1,cy+.44,.1,.2,.18,.5,tr)+bx(cx+d-.11,cy+.4,0,.22,.34,.1,'#242a52')});
   const up=bx(cx-.26,cy-.17,.6,.52,.34,.7,c)+frontY(cx,cy,1.3,fem,sk,c)
     +bx(cx-.38,cy-.08,.92,.12,.15,.38,c)+bx(cx+.26,cy-.08,.92,.12,.15,.38,c)+(fem?bx(cx-.38,cy-.08,.92,.12,.15,.18,sk)+bx(cx+.26,cy-.08,.92,.12,.15,.18,sk):'')
-    +head(cx,cy,1.66,sk,hr,fem,i%4===2);
+    +head(cx,cy,1.66,sk,hr,fem,!!L.st);
   const fa=bx(cx-.25,cy+.04,.88,.11,.62,.1,sl)+bx(cx+.14,cy+.04,.88,.11,.62,.1,sl)+bx(cx-.26,cy+.62,.87,.13,.14,.07,sk)+bx(cx+.13,cy+.62,.87,.13,.14,.07,sk);
   return {legs,up:`<g class="hm">${up}</g>`,fa:`<g class="fa">${fa}</g>`}}
 /* high-back office chair with five-star base (like the reference) */
@@ -83,7 +84,7 @@ function props(a,x,y){
     +bx(x+1.7,y+.24,.85,.14,.14,.4,'#4a4f5c')+`<ellipse cx="${f1(lamp[0])}" cy="${f1(lamp[1])}" rx="9" ry="5" fill="${c}"/>`
     +bx(x+1.45,y+.6,.85,.16,.16,.03,'#fff')}
 function station(a){
-  const x=a.x,y=a.y,cx=x+1.0,cy=y-.25,c=a.c,r=P(cx,cy,.58),b=P(x+1.1,y+.4,.9),pp=seated(a,cx,cy);
+  const x=a.x,y=a.y,cx=x+1.0,cy=y-.25,c=a.c,r=P(cx,cy,.58),b=P(x+1.1,y+.4,.9);a.cx=cx;a.cy=cy;
   const dc=P(cx,cy,.01);
   const disc=`<ellipse class="disc" cx="${f1(dc[0])}" cy="${f1(dc[1]+2)}" rx="44" ry="22"/>`;
   const desk=bx(x+.05,y+.06,0,.07,.88,.78,'#b9c2e8')+bx(x+1.88,y+.06,0,.07,.88,.78,'#b9c2e8')
@@ -94,7 +95,7 @@ function station(a){
   const lid=bx(x+.72,y+.78,.85,.62,.04,.42,'#8e98b8')+gY(y+.82,x+.72,1.25,`<ellipse class="lgo" cx=".31" cy=".2" rx=".07" ry=".05"/>`);
   const fx=[0,1,2].map(i=>`<rect class="fp" x="${f1(b[0]-12+i*10)}" y="${f1(b[1]-22)}" width="5" height="3" rx="1" fill="${c}" opacity="0"/>`).join('');
   const aura=pg([[x-.3,y-1.0,.012],[x+2.3,y-1.0,.012],[x+2.3,y+1.5,.012],[x-.3,y+1.5,.012]],c,'class="aura"');
-  return {svg:`<g class="st" data-id="${a.id}" data-st="idle" tabindex="0" role="button" aria-label="${a.label}"><title>${a.label}</title>${aura}${disc}${chair(cx,cy)}<g class="pl">${pp.legs}</g>${pp.up}${desk}${lap}${pp.fa}${lid}${fx}</g>`,r}}
+  return {svg:`<g class="st" data-id="${a.id}" data-st="idle" tabindex="0" role="button" aria-label="${a.label}"><title>${a.label}</title>${aura}${disc}${chair(cx,cy)}<g class="o-legs"></g><g class="o-up"></g>${desk}${lap}<g class="o-fa"></g>${lid}${fx}</g>`,r}}
 
 /* ---------- furniture and decoration ---------- */
 function brickWall(){
@@ -204,16 +205,17 @@ function order(list){
     done.add(best);out.push(list[best]);adj[best].forEach(j=>ind[j]--)}
   return out}
 
-/* ---------- name tags ---------- */
+/* ---------- pop-up card (shown only while the AI at the desk is working) ---------- */
 function tag(a,r){
-  const w=114,h=35,tx=r[0]-w/2,ty=r[1]-66-h;
-  return `<g class="tg" data-id="${a.id}" transform="translate(${f1(tx)} ${f1(ty)})"><rect class="tgb" width="${w}" height="${h}" rx="9" fill="rgba(255,255,255,.96)" stroke="${a.c}" stroke-width="2"/>`
-   +`<path d="M${w/2-6} ${h} l6 7 l6 -7z" fill="rgba(255,255,255,.96)"/><circle class="tdot" cx="12" cy="10.5" r="4.2"/>`
-   +`<text x="22" y="14" class="tl">${a.label.length>17?a.label.slice(0,16)+'…':a.label}</text><text class="ts" x="10" y="24.5">Idle</text><text class="ta" x="10" y="33">&#160;</text>`
-   +`<g class="ic ic-ok" transform="translate(${w-14} 24)"><circle r="7" fill="#2f9e5f"/><path d="M-3.4 .2 L-1 2.8 L3.6 -2.6" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`
-   +`<g class="ic ic-err" transform="translate(${w-14} 24)"><circle r="7" fill="#e5484d"/><path d="M-3 -3 L3 3 M3 -3 L-3 3" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></g>`
-   +`<g class="ic ic-fo" transform="translate(${w-14} 24)"><circle r="7" fill="#f08c1f"/><path d="M-3.4 0 H3 M0.6 -3 L3.4 0 L0.6 3" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`
-   +`<g class="ic ic-run" transform="translate(${w-30} 24)"><circle class="d1" cx="0" cy="0" r="2"/><circle class="d2" cx="6" cy="0" r="2"/><circle class="d3" cx="12" cy="0" r="2"/></g></g>`}
+  const w=160,h=54,tx=r[0]-w/2,ty=r[1]-72-h;
+  return `<g class="tgp" transform="translate(${f1(tx)} ${f1(ty)})"><g class="tg" data-id="${a.id}" data-st="idle">`
+   +`<rect class="tgb" width="${w}" height="${h}" rx="12" fill="rgba(255,255,255,.97)" stroke="${a.c}" stroke-width="2"/><path d="M${w/2-7} ${h} l7 8 l7 -8z" fill="rgba(255,255,255,.97)"/>`
+   +`<circle class="tdot" cx="15" cy="15" r="5.2"/><text class="tn" x="27" y="19"></text>`
+   +`<text class="tl" x="12" y="33" fill="${sh(a.c,.6)}"></text><text class="ta" x="12" y="46"></text>`
+   +`<g class="ic ic-ok" transform="translate(${w-17} 17)"><circle r="8" fill="#2f9e5f"/><path d="M-3.8 .2 L-1.1 3 L4 -3" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`
+   +`<g class="ic ic-err" transform="translate(${w-17} 17)"><circle r="8" fill="#e5484d"/><path d="M-3.3 -3.3 L3.3 3.3 M3.3 -3.3 L-3.3 3.3" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g>`
+   +`<g class="ic ic-fo" transform="translate(${w-17} 17)"><circle r="8" fill="#f08c1f"/><path d="M-3.8 0 H3.2 M.7 -3.3 L3.8 0 L.7 3.3" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`
+   +`<g class="ic ic-run" transform="translate(${w-36} 17)"><circle class="d1" cx="0" cy="0" r="2.3"/><circle class="d2" cx="7" cy="0" r="2.3"/><circle class="d3" cx="14" cy="0" r="2.3"/></g></g></g>`}
 
 /* ---------- area names ---------- */
 function zonePills(){
@@ -237,15 +239,19 @@ function build(){
   item([8.0,5.95,12.4,6.05],researchBoard(8.0,5.95));
   item([6.95,.4,7.05,4.0],glass(7.0,.4,4.0));
   const ord=order(ITEMS);
-  sc.innerHTML=`<svg class="off-svg" viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="xMidYMid meet" role="group" aria-label="3D office with four areas: each AI agent at its desk, colleagues walking and talking">`
+  sc.innerHTML=`<svg class="off-svg" viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="xMidYMid meet" role="group" aria-label="3D office with four areas: each AI model sits at its own desk and walks over to a colleague only to collaborate or fail over">`
    +`<defs><linearGradient id="offSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd0ff"/><stop offset="1" stop-color="#e6f6ff"/></linearGradient></defs>`
    +floor()+walls()+windowL(.9,2.7)+windowL(7.4,9.2)+lightOn(.9,2.7)+lightOn(7.4,9.2)+wallArt()+tv()
-   +`<g id="offDepth">${ord.map(o=>o.svg).join('')}</g><g id="offTags">${AG.map(a=>tag(a,a.r)).join('')}</g><g id="offZones">${zonePills()}</g></svg>`;
+   +`<g id="offDepth">${ord.map(o=>o.svg).join('')}</g><g id="offTags">${AG.map(a=>tag(a,a.r)).join('')}</g><g id="offZones">${zonePills()}</g><g id="offTop"></g></svg>`;
   const layer=$('offDepth');
   ord.forEach((o,i)=>{layer.children[i]._box=o.box});
   AG.forEach(a=>{const g=sc.querySelector(`.st[data-id="${a.id}"]`),t=sc.querySelector(`.tg[data-id="${a.id}"]`);
-    a.g=g;a.t=t;a.ts=t.querySelector('.ts');a.ta=t.querySelector('.ta');a.ti=g.querySelector('title');
-    a.visit={x:a.x-.45,y:a.y-.15,face:'+x'}});
+    a.g=g;a.t=t;a.tn=t.querySelector('.tn');a.tl=t.querySelector('.tl');a.ta=t.querySelector('.ta');a.ti=g.querySelector('title');a.occ=null;a.okAt=0;
+    const o=g.querySelector('.o-legs'),u=g.querySelector('.o-up'),f=g.querySelector('.o-fa');
+    a.setOcc=w=>{if(!w){o.innerHTML=u.innerHTML=f.innerHTML='';a.occ=null;return}const L=seatedFor(w.look,a.cx,a.cy);o.innerHTML=L.legs;u.innerHTML=L.up;f.innerHTML=L.fa;a.occ=w;a.occAt=Date.now()};
+    a.raw='idle';a.sv=null;a.state='idle';a.owner=null;
+    /* two places beside the chair where a visiting colleague stands (they face the person sitting there) */
+    a.visit={x:a.x-.45,y:a.y-.15,face:'+x'};a.visit2={x:a.x-.45,y:a.y+.6,face:'+x'}});
   /* where colleagues stop to talk */
   const sp=(g,x,y,face)=>SPOTS.push({g,x,y,face,who:null});
   SPOTS.length=0;
@@ -255,79 +261,145 @@ function build(){
   sp('easel',4.3,3.9,'+x');sp('easel',5.4,4.8,'-y');
   sp('rack',13.35,1.3,'-y');
   sp('board',9.0,5.5,'+y');sp('board',11.0,5.5,'+y');
-  window.OFC={S,Z,W,D,OX,OY,P,bx,pg,sh,f1,head,frontY,frontX,AG,OBS,SPOTS,layer,card,sc,SKIN,HAIR,hooks:[],
+  window.OFC={top:()=>$('offTop'),S,Z,W,D,OX,OY,P,bx,pg,sh,f1,head,frontY,frontX,seatedFor,AG,OBS,SPOTS,layer,card,sc,SKIN,HAIR,hooks:[],
     on(fn){this.hooks.push(fn)},emit(e){this.hooks.forEach(f=>f(e))}}}
 
-/* ---------- state ---------- */
-let SIM=null,simT=[],prev={},LOG=[];
-const ST={idle:'Idle',wait:'Waiting',run:'Working',ok:'Done',err:'Error',fo:'Failover',off:'Off duty'};
-function readReal(){
+/* ---------- state: what every AI model is doing, read from the Pipeline panel ---------- */
+const ST={idle:'At desk',wait:'Waiting',run:'Working',ok:'Done',err:'Error',fo:'Failover',off:'Off duty'};
+const NM=typeof NAMES!=='undefined'?NAMES:{};
+const NKEYS=Object.keys(NM).sort((p,q)=>NM[q].length-NM[p].length);
+const keyOf=t=>{t=(t||'').trim();return NKEYS.find(k=>t.startsWith(NM[k]))||''};
+const nameOf=k=>NM[k]||k||'AI';
+const short=n=>String(n).replace(/ \(local\)/,'');
+let SIM=null,simT=[],prevS=[],prevSt={},LOG=[],STEPS=[],HIST=false;   /* HIST: what the Pipeline panel shows is an old run (opened chat, reload), not something happening now */
+/* one entry per (stage, AI) pair, in the order the pipeline runs them */
+function readSteps(){
   const els=[...$('pipe').querySelectorAll('.step')];if(!els.length)return null;
-  const m={};
-  els.forEach(el=>{const a=(el.className.match(/\ba-([\w-]+)/)||[])[1];if(!a)return;
-    const o=m[a]||(m[a]={run:0,err:0,wait:0,fo:0,ok:0,ai:[],ms:0}),b=el.querySelector('.badge'),bc=b?b.className:'',sm=el.querySelector('small'),tx=sm?sm.textContent:'';
-    if(el.classList.contains('run'))o.run++;else if(/\berr\b/.test(bc))o.err++;else if(/\bfo\b/.test(bc))o.fo++;else if(/\bok\b/.test(bc))o.ok++;else o.wait++;
-    let ai=(tx.split(' · ')[0]||'').trim();if(b&&/\bfo\b/.test(bc))ai=b.textContent.replace(/^\s*Failover\s*/,'').trim();
-    if(ai&&!o.ai.includes(ai))o.ai.push(ai);const ms=tx.match(/(\d+) ms/);if(ms)o.ms+=+ms[1]});
+  return els.map((el,i)=>{
+    const ag=(el.className.match(/\ba-([\w-]+)/)||[])[1]||'',b=el.querySelector('.badge'),bc=b?b.className:'',sm=el.querySelector('small'),tx=sm?sm.textContent.replace(/\s+/g,' ').trim():'';
+    const req=keyOf(tx);let used=req,st,model='';
+    if(el.classList.contains('run'))st='run';else if(/\berr\b/.test(bc))st='err';
+    else if(/\bfo\b/.test(bc)){st='fo';used=keyOf((b.textContent||'').replace(/^\s*Failover\s*/,''))||req}
+    else if(/\bok\b/.test(bc))st='ok';else st='wait';
+    const sg=tx.split(' · ');if(st!=='fo'&&sg[1]&&!/\d+ ms$/.test(sg[1])&&!/action/.test(sg[1]))model=sg[1];
+    const ms=(tx.match(/(\d+) ms/)||[])[1];
+    return{i,agent:ag,req,used,st,ms:ms?+ms:0,model}})}
+/* one entry per pipeline STAGE (used for the counts, the TV and the log) */
+function stationInfo(steps){
   const out={};
-  Object.keys(m).forEach(a=>{const o=m[a];out[a]={st:o.run?'run':o.err?'err':o.wait?'wait':o.fo?'fo':'ok',ai:o.ai.join(' + '),ms:o.ms}});
+  PX.order.forEach(k=>{
+    const ss=(steps||[]).filter(s=>s.agent===k);if(!ss.length){out[k]=null;return}
+    const run=ss.find(s=>s.st==='run'),err=ss.find(s=>s.st==='err'),wait=ss.find(s=>s.st==='wait'),done=[...ss].reverse().find(s=>s.st==='ok'||s.st==='fo');
+    out[k]={agg:run?'run':err?'err':wait?'wait':ss.some(s=>s.st==='fo')?'fo':'ok',cur:run||err||(wait&&!done?wait:done)||wait||ss[ss.length-1]}});
   return out}
+/* one entry per DESK: what the AI sitting there is doing. The AI that does a step works from its own chair, whatever the stage is.
+   A step that was handed to another AI (failover) shows at the desk of the AI that finished it. */
+const seatOfKey=k=>{const f=window.OFC&&window.OFC.seatOf;return k&&f?f(k):null};
+function seatInfo(steps){
+  const out={};
+  (steps||[]).forEach(s=>{
+    if(!s||s.st==='wait')return;
+    const seat=seatOfKey(s.st==='fo'?s.used:s.req)||AG.find(a=>a.id===s.agent);if(!seat)return;
+    const o=out[seat.id];
+    if(!o||(o.cur.st!=='run'&&(s.st==='run'||s.i>=o.cur.i)))out[seat.id]={agg:s.st,cur:s}});
+  return out}
+/* log rows: an icon for the kind of event, and every AI name in its own colour */
+const LIC={run:'bi-play-circle-fill',ok:'bi-check-circle-fill',fo:'bi-arrow-left-right',err:'bi-exclamation-triangle-fill',chat:'bi-chat-dots-fill',info:'bi-dot'};
+const escH=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function hl(msg){
+  const names=Object.keys(NM).map(k=>[short(NM[k]),k]).sort((a,b)=>b[0].length-a[0].length);
+  let h=escH(msg);
+  names.forEach(([n,k])=>{const c=window.OFC&&OFC.brandOf?OFC.brandOf(k):'';h=h.replace(new RegExp('\\b'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','g'),m=>`<b class="ln" style="color:${c||'inherit'}">${m}</b>`)});
+  return h}
 const fmt=ms=>ms>=1000?(ms/1000).toFixed(1)+' s':ms+' ms';
 const clip=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
 const hhmm=()=>new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
-function say(t){LOG.unshift({t:hhmm(),m:t});LOG.length=Math.min(LOG.length,30)}
+function say(t,k){LOG.unshift({t:hhmm(),m:t,k:k||'info'});LOG.length=Math.min(LOG.length,30)}
+
+/* pop-up above a desk: only while the AI sitting there is working (or has just finished, failed or asked for help) */
+const stageOf=a=>{const s=a.sv&&a.sv.cur;return s&&PX.stages[s.agent]||{}};
+const stageLabel=a=>stageOf(a).label||'';
+function popup(a){
+  const oc=a.occ,inf=a.sv,s=inf&&inf.cur,st=s?s.st:'idle',age=Date.now()-Math.max(a.okAt||0,a.occAt||0);
+  const on=!!oc&&!!s&&(st==='run'||st==='err'||((st==='ok'||st==='fo')&&age<4200));
+  const show=on||(!!oc&&!!a.peek);
+  a.t.classList.toggle('show',show);
+  if(!show)return;
+  const stv=on?st:'idle';a.t.dataset.st=stv;
+  const sg=stageOf(a);
+  a.tn.textContent=short(oc.name);a.tdot=a.tdot||a.t.querySelector('.tdot');a.tdot.style.fill=oc.look.c;
+  a.tl.textContent=sg.label||'At desk';
+  const doing=sg.doing||sg.tag||'';
+  a.ta.textContent=st==='run'&&on?clip(doing,27):st==='ok'&&on?'Done'+(s.ms?' in '+fmt(s.ms):''):st==='fo'&&on?clip(short(nameOf(s.req))+' asked '+short(nameOf(s.used))+' for help',27):st==='err'&&on?'Hit an error':clip(a.role,27)}
+/* the look of a desk: finished, failed and helped states calm down after a few seconds, the AI just keeps sitting there */
+function paint(a){
+  const st=a.state||'idle',calm=(st==='ok'||st==='fo'||st==='err')&&Date.now()-Math.max(a.okAt||0,a.occAt||0)>(st==='err'?7000:5200),v=calm?'idle':st,oc=a.occ;
+  if(a.g.dataset.st!==v)a.g.dataset.st=v;
+  const t=oc?oc.name+' - '+(ST[v]||v):'Empty desk';
+  if(a.ti.textContent!==t){a.ti.textContent=t;a.g.setAttribute('aria-label',t)}
+  popup(a)}
+setInterval(()=>AG.forEach(a=>{if(a.g)paint(a)}),700);
 
 function render(){
-  const real=SIM?null:readReal(),cur={};
-  AG.forEach(a=>{
-    const on=en(a.id),src=SIM?SIM[a.id]:(real&&real[a.id]);
-    cur[a.id]=!on?{st:'off'}:src?src:{st:'idle'}});
-  AG.forEach(a=>{
-    const c=cur[a.id],p=prev[a.id];
-    if(p&&p.st!==c.st){
-      window.OFC.emit({agent:a.id,from:p.st,to:c.st,ai:c.ai});
-      if(c.st==='run')say(a.label+' started: '+a.tag);
-      else if(c.st==='ok'&&p.st!=='off')say(a.label+' finished'+(c.ms?' in '+fmt(c.ms):''));
-      else if(c.st==='err')say(a.label+' hit an error');
-      else if(c.st==='fo')say(a.label+' switched to '+(c.ai||'another AI'));
-      else if(c.st==='off')say(a.label+' left the office (off)');
-      else if(p.st==='off')say(a.label+' is back at the desk')}
-    a.g.dataset.st=c.st;a.t.dataset.st=c.st;
-    a.ts.textContent=c.st==='run'?clip(a.tag,14):c.st==='ok'&&c.ms?'Done in '+fmt(c.ms):c.st==='fo'?'Failover':ST[c.st];
-    a.ta.textContent=c.ai?'via '+clip(c.ai,16):'\u00a0';
-    a.ti.textContent=a.label+' ('+a.role+'): '+(ST[c.st]||c.st)+(c.ai?' ('+c.ai+')':'')+(c.st==='run'?' - '+a.tag:'');
-    a.g.setAttribute('aria-label',a.label+', '+(ST[c.st]||c.st))});
-  prev=cur;
-  const v=Object.values(cur),n=k=>v.filter(x=>x.st===k).length,run=n('run'),wait=n('wait'),ok=n('ok')+n('fo'),err=n('err');
+  const steps=SIM||readSteps();STEPS=steps||[];
+  /* a finished run that appears all at once (a chat was opened, the page was reloaded) is history, not a live event */
+  const live=STEPS.some(s=>s.st==='run'),moved=STEPS.filter((s,i)=>!prevS[i]||prevS[i].st!==s.st).length,
+    burst=!SIM&&!live&&moved>1&&STEPS.every(s=>s.st!=='wait');
+  if(burst)HIST=true;else if(HIST&&(live||moved))HIST=false;
+  const old=HIST&&!live,info=stationInfo(old?[]:steps),seats=seatInfo(old?[]:steps),cur={};
+  PX.order.forEach(k=>{cur[k]=!en(k)?'off':info[k]?info[k].agg:'idle'});
+  if(!burst&&!old)STEPS.forEach((s,i)=>{const p=prevS[i];if(p&&p.st===s.st)return;const a=PX.stages[s.agent];if(!a||(!p&&s.st==='wait'))return;
+    const who=short(nameOf(s.st==='fo'?s.used:s.req)),req=short(nameOf(s.req)),lb=a.label||s.agent;
+    if(s.st==='run')say(who+' started '+lb+(a.tag?': '+a.tag:''),'run');
+    else if(s.st==='ok')say(who+' finished '+lb+(s.ms?' in '+fmt(s.ms):''),'ok');
+    else if(s.st==='fo')say(req+' needed help, '+who+' took over '+lb,'fo');
+    else if(s.st==='err')say(req+' hit an error on '+lb,'err')});
+  prevS=STEPS.map(s=>({...s}));
+  AG.forEach(a=>{const i=seats[a.id],st=i?i.agg:'idle';
+    if(st!==a.raw){if(st==='ok'||st==='fo'||st==='err')a.okAt=Date.now();a.raw=st}
+    a.sv=i||null;a.state=st;paint(a)});
+  const v=Object.values(cur),n=k=>v.filter(x=>x===k).length,run=n('run'),wait=n('wait'),ok=n('ok')+n('fo'),err=n('err');
   const msg=run?run+' working':err?err+' error'+(err>1?'s':''):wait?wait+' waiting':ok?'Run complete':'Standing by';
   hb.textContent=msg;hb.className='badge'+(run?' ok':err?' err':'');
   if(otbBtn)otbBtn.classList.toggle('live',run>0);
-  const sv=sc.querySelector('.off-svg');if(sv)sv.classList.toggle('busy',run>0);
   const tvA=$('offTvA');if(tvA){tvA.textContent=(run?run+' working':'')+(run&&ok?'  ':'')+(ok?ok+' done':'')||'Standing by';if(err)tvA.textContent+='  '+err+' error';
     ['offTvB','offTvC','offTvD'].forEach((id,i)=>{const e=$(id);if(e)e.textContent=LOG[i]?clip(LOG[i].t.slice(0,5)+' '+LOG[i].m,36):''})}
-  lg.innerHTML=LOG.slice(0,3).map(l=>`<div><time>${l.t}</time><span>${l.m.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</span></div>`).join('')||'<div class="none">Agents will show here what they are doing while the pipeline runs.</div>';}
+  lg.innerHTML=LOG.slice(0,5).map((l,i)=>`<div class="lr k-${l.k||'info'}${i?'':' new'}" style="--o:${[1,.9,.78,.66,.55][i]}"><i class="bi ${LIC[l.k]||LIC.info}" aria-hidden="true"></i><span class="lm">${hl(l.m)}</span><time>${l.t}</time></div>`).join('')||'<div class="none">Every AI sits at its own desk here. It only walks over to a colleague to collaborate or to fail over.</div>';
+  window.OFC.emit({steps:STEPS})}
 
-/* ---------- demo run (so the office can be seen without calling any AI) ---------- */
-const DEMO_AI=['ChatGPT','Gemini','Claude','Groq','Ollama'];
+/* ---------- demo run: shows hand-offs, a second AI improving a draft, and a failover, without calling any AI ---------- */
+const SIMDUR=7600;
 function simStop(){simT.forEach(clearTimeout);simT=[];SIM=null;simBtn.innerHTML='<i class="bi bi-play-fill"></i> Simulate';simBtn.setAttribute('aria-pressed','false');render()}
 function simStart(){
-  simStop();const ids=AG.filter(a=>en(a.id)).map(a=>a.id);if(!ids.length)return;
-  SIM={};ids.forEach(i=>SIM[i]={st:'wait'});simBtn.innerHTML='<i class="bi bi-stop-fill"></i> Stop';simBtn.setAttribute('aria-pressed','true');
-  let t=250;
-  ids.forEach((id,n)=>{const ai=DEMO_AI[n%DEMO_AI.length],ms=1800+n*310;
-    simT.push(setTimeout(()=>{SIM[id]={st:'run',ai};render()},t));t+=2300;
-    simT.push(setTimeout(()=>{SIM[id]=n===3?{st:'fo',ai:'Gemini',ms}:{st:'ok',ai,ms};render()},t))});
-  simT.push(setTimeout(simStop,t+6000));render()}
+  simStop();const ids=new Set(AG.filter(a=>en(a.id)).map(a=>a.id));
+  const plan=[['ux','gemini'],['frontend','openai'],['frontend','gemini'],['backend','ollama','claude'],['security','claude'],['qa','groq']].filter(p=>ids.has(p[0]));
+  if(!plan.length)return;
+  const steps=plan.map((p,i)=>({i,agent:p[0],req:p[1],used:p[2]||p[1],fo:!!p[2],st:'wait',ms:0,model:''}));
+  SIM=steps;simBtn.innerHTML='<i class="bi bi-stop-fill"></i> Stop';simBtn.setAttribute('aria-pressed','true');
+  let t=300;
+  steps.forEach((s,i)=>{simT.push(setTimeout(()=>{s.st='run';render()},t));t+=SIMDUR;
+    simT.push(setTimeout(()=>{s.st=s.fo?'fo':'ok';s.ms=1800+i*430;render()},t))});
+  simT.push(setTimeout(simStop,t+16000));render()}
 simBtn.addEventListener('click',()=>SIM?simStop():simStart());
+/* a chat was opened or a new chat started (called from openConv): forget the old log, do not replay the old run, everybody sits at the desk */
+function reset(){
+  if(SIM)simStop();
+  HIST=true;LOG.length=0;STEPS=readSteps()||[];prevS=STEPS.map(s=>({...s}));
+  AG.forEach(a=>{a.okAt=0;a.raw='idle';a.sv=null;a.state='idle'});
+  window.OFC.emit({reset:true});render()}
 if(fsBtn)fsBtn.addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen();else if(card.requestFullscreen)card.requestFullscreen()});
 
 /* ---------- interaction ---------- */
 function pick(id){
-  const b=$('pipe').querySelector('.step.a-'+(window.CSS&&CSS.escape?CSS.escape(id):id));
-  if(!b){const a=AG.find(x=>x.id===id);toast('Run the pipeline to see what '+(a?a.label:'this agent')+' did');return}
+  const a=AG.find(x=>x.id===id),sid=a&&a.sv&&a.sv.cur&&a.sv.cur.agent,esc=window.CSS&&CSS.escape?CSS.escape:(x=>x);
+  const b=sid&&$('pipe').querySelector('.step.a-'+esc(sid));
+  if(!b){toast(a&&a.occ?short(a.occ.name)+' is at the desk. Run the pipeline to see its work':'Run the pipeline to see what each AI does');return}
   b.click();const i=document.querySelector('#otb [data-v="insp"]');if(i&&!i.classList.contains('on'))i.click()}
 sc.addEventListener('click',e=>{const g=e.target.closest('.st,.tg');if(g)pick(g.dataset.id)});
 sc.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('st')){e.preventDefault();pick(e.target.dataset.id)}});
+const peek=(e,on)=>{const g=e.target.closest&&e.target.closest('.st,.tg');if(!g)return;const a=AG.find(x=>x.id===g.dataset.id);if(a){a.peek=on;popup(a)}};
+sc.addEventListener('mouseover',e=>peek(e,true));sc.addEventListener('mouseout',e=>peek(e,false));
+sc.addEventListener('focusin',e=>peek(e,true));sc.addEventListener('focusout',e=>peek(e,false));
 
 /* ---------- live updates ---------- */
 let raf=0;const later=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;render()})};
@@ -336,5 +408,22 @@ document.addEventListener('change',later,true);document.addEventListener('click'
 setInterval(()=>{const h=$('offHr'),m=$('offMn');if(!h||!m||!card.getClientRects().length)return;const d=new Date();
   m.setAttribute('transform','rotate('+(d.getMinutes()*6+d.getSeconds()*.1)+' .4 .4)');h.setAttribute('transform','rotate('+((d.getHours()%12)*30+d.getMinutes()*.5)+' .4 .4)')},1000);
 
-build();render();
+/* ---------- one chair for every AI model ---------- */
+/* the AI models of this office: the ones picked in Settings, plus the usual ones (at most eight) */
+function rosterKeys(){
+  const set=[],add=k=>{if(k&&NM[k]&&!set.includes(k))set.push(k)};
+  if(typeof RSEL!=='undefined')Object.values(RSEL).forEach(id=>{const el=document.getElementById(id);if(el)String(el.value||'').split(/[,+|\s]+/).forEach(add)});
+  ['ollama','openai','gemini','claude','groq','grok'].forEach(add);return set.slice(0,8)}
+/* pipeline stages already own a desk each; add open desks so that every AI model has a chair of its own (and two to spare) */
+(function openDesks(){
+  const cap=q=>(q==='dev'?2:3)-used[q];   /* the third Web Dev Lab place is half hidden behind the research board, so it is not used for open desks */
+  const free=Object.keys(used).reduce((n,z)=>n+Math.max(0,cap(z)),0),need=Math.min(free,Math.max(0,rosterKeys().length+2-AG.length));
+  for(let n=0;n<need;n++){
+    const z=Object.keys(used).map(q=>[q,cap(q)]).sort((p,q)=>q[1]-p[1])[0];if(!z||z[1]<=0)break;
+    const sl=ZONES[z[0]].slots[used[z[0]]++];
+    AG.push({i:-1,id:'seat'+(n+1),label:'Desk',tag:'',zone:z[0],role:ZONES[z[0]].role,c:PAL[AG.length%PAL.length],x:sl[0],y:sl[1],spare:true})}})();
+
+build();
+Object.assign(window.OFC,{say,fmt,getSteps:()=>STEPS,info:stationInfo,popup,nameOf,short,keyOf,refresh:render,names:NM,rosterKeys,stageLabel,seatInfo,seatOf:null,reset,isHist:()=>HIST});
+render();
 })();

@@ -8,11 +8,17 @@
 @media(prefers-color-scheme:light){:root[data-theme=auto] .offsc{background:radial-gradient(circle at 50% 34%,#c9eee8,#8fd0c8)}}
 .off-svg{position:absolute;inset:0;display:block;width:100%;height:100%}
 .otx{font-family:ui-monospace,Menlo,Consolas,monospace}
-.offlg{flex:none;min-height:58px;padding:9px 2px 0;font:11.5px/1.55 var(--mono);color:var(--mut)}
-.offlg div{display:flex;gap:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.offlg time{color:var(--ink);opacity:.7;flex:none}
-.offlg span{overflow:hidden;text-overflow:ellipsis}
-.offlg .none{display:block}
+.offlg{flex:none;display:flex;flex-direction:column;gap:3px;padding:10px 0 0;font:12px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--mut)}
+.offlg .none{padding:6px 4px;color:var(--mut)}
+.offlg .lr{--kc:#8a93a8;display:flex;align-items:center;gap:8px;padding:5px 10px 5px 8px;border-radius:9px;border-left:3px solid var(--kc);background:rgba(128,128,150,.07);color:var(--ink,inherit);opacity:var(--o,1);white-space:nowrap;overflow:hidden;transition:opacity .3s,background .3s}
+.offlg .lr.new{background:rgba(128,128,150,.14);animation:offLogIn .35s ease-out}
+.offlg .lr i{flex:none;color:var(--kc);font-size:14px;line-height:1}
+.offlg .lm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.offlg .ln{font-weight:700}
+.offlg time{flex:none;font:11px ui-monospace,Menlo,Consolas,monospace;color:var(--mut);opacity:.85}
+.offlg .k-run{--kc:#4da3ff}.offlg .k-ok{--kc:#2f9e5f}.offlg .k-fo{--kc:#f08c1f}.offlg .k-err{--kc:#e5484d}.offlg .k-chat{--kc:#6a78e0}
+@keyframes offLogIn{from{opacity:0;transform:translateY(-5px)}to{opacity:var(--o,1);transform:none}}
+@media(prefers-reduced-motion:reduce){.offlg .lr.new{animation:none}}
 
 /* agents */
 .st{cursor:pointer;outline:none}
@@ -102,3 +108,42 @@
 @keyframes offSwing{0%,100%{transform:translateY(-1.5px)}50%{transform:translateY(1.5px)}}
 @keyframes offPop{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.wk *{animation:none!important}}
+
+/* pop-up card: only while the AI at the desk is working */
+.tg{opacity:0;pointer-events:none;transform:translateY(8px) scale(.9);transform-box:fill-box;transform-origin:50% 100%;transition:opacity .25s,transform .25s;cursor:pointer}
+.tg.show{opacity:1;pointer-events:auto;transform:none}
+.tg[data-st=off]{opacity:0}
+.tn{font:800 12px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:#1b1f27}
+.tl{font:700 9.6px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.ta{font:8.8px ui-monospace,Menlo,Consolas,monospace;fill:#5f6675}
+/* an AI at its own desk that is typing an answer (your chat) or working */
+.st.busy .fa{animation:offType .22s ease-in-out infinite alternate}
+.st.busy .hd{animation:offNod 1.8s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.st.busy *{animation:none!important}}
+/* AI models walking around */
+.wk .bn{display:none}.wk.act .bn{display:block}
+.wk .bn rect{fill:#1f2740;opacity:.92}.wk .bn text{font:700 9.5px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:#fff}
+.wk.pop{animation:offPopIn .5s ease-out}
+@keyframes offPopIn{from{opacity:0}to{opacity:1}}
+/* who is where */
+.offrs{flex:none;display:flex;flex-wrap:wrap;gap:7px;padding:10px 0 0}
+.rc{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line,rgba(128,128,150,.35));border-radius:999px;padding:3px 13px 3px 3px;background:rgba(128,128,150,.06);color:var(--ink,inherit);max-width:100%;transition:border-color .25s,box-shadow .25s,background .25s}
+.rc .av{position:relative;flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;letter-spacing:-.2px;font:800 10.5px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-shadow:0 1px 1px rgba(0,0,0,.25)}
+.rc .av::after{content:"";position:absolute;right:-2px;bottom:-2px;width:10px;height:10px;border-radius:50%;background:#9aa3b2;border:2px solid var(--card,#fff);box-sizing:border-box}
+.rc .tx{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+.rc b{font:700 12px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.rc em{font:500 10.5px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-style:normal;color:var(--mut,#7a8190);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+.rc.run{border-color:#26b36b;background:rgba(38,179,107,.09);box-shadow:0 0 0 3px rgba(38,179,107,.14)}.rc.run .av::after{background:#26b36b;animation:offDot 1s infinite}.rc.run em{color:#1f9a5c}
+.rc.err{border-color:#e5484d;background:rgba(229,72,77,.08)}.rc.err .av::after{background:#e5484d}.rc.err em{color:#e5484d}
+.rc.fo{border-color:#f08c1f;background:rgba(240,140,31,.09)}.rc.fo .av::after{background:#f08c1f}.rc.fo em{color:#d9770f}
+.rc.ok .av::after{background:#2f9e5f}.rc.ok em{color:#2f9e5f}
+.rc.move{border-color:#5b6bd6;background:rgba(91,107,214,.09);box-shadow:0 0 0 3px rgba(91,107,214,.13)}.rc.move .av::after{background:#5b6bd6;animation:offDot .8s infinite}.rc.move em{color:#5b6bd6}
+@media(prefers-reduced-motion:reduce){.rc .av::after{animation:none!important}}
+
+/* spoken words */
+.wk .sbub{display:none}.wk[data-b=say] .sbub{display:block;animation:offPop .25s ease-out}
+.wk[data-b=say] .bub,.wk[data-b=say] .bn{display:none!important}
+.wk .sbn{font:800 8.4px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wk .sbt{font:600 9.4px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:#1f2740}
+.wk.talk .arA{animation:offSwing .7s ease-in-out infinite}.wk.talk .arB{animation:offSwing .7s ease-in-out infinite;animation-delay:-.35s}
+.wk.talk .wb{animation:offWalkBob .9s ease-in-out infinite}

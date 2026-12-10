@@ -80,7 +80,7 @@ async function handle0(text,imgs){
   const um={r:'u',t:text,f:pend.slice(),i:imgs,inm:imgs.map((u,k)=>imgName(u,k))};pend=[];drawFiles();pushMsg(cur,um);if(cur.title==='New chat')cur.title=text.slice(0,44);
   $('msgs').appendChild(drawMsg(um));touch();scrollEnd();
   const ro=opts(),ael=bub('a','<div class="an"><span class="sp"></span><span>Analyzing your request…</span></div>');let an;
-  if(cat==='auto'||cat==='chat'){learnName(text);if(cat==='chat'||GREET.test(text.trim())||(cat==='auto'&&quickChat(text,imgs))){await runChat(ael,text,ro);return}}
+  if(cat==='auto'||cat==='chat'||cat==='website'){learnName(text);if(cat==='chat'||GREET.test(text.trim())||(cat==='auto'&&quickChat(text,imgs))||(cat==='website'&&SMALLTALK.test(text.trim())&&!imgs.length)){await runChat(ael,text,ro);return}}   /* a greeting or thanks is answered as chat in every category, never sent to the analyzer */
   if(CREATIVE.includes(cat)){const ks=kindsIn(text);if(ks.length>1&&ks.includes(cat)){await runTasks(ael,{intent:ks[0],summary:'',tasks:taskList(text,ks,'Category: '+cat)},text);return}
     if(cat==='support'){const h=supportHist(),r=await supportIntake(text,h,ro);if(stopped)return stoppedMsg(ael,null);
       const a0={intent:'support',summary:text.slice(0,160),brief:r.brief||h||text,reply:'',by:'Category: support'};
@@ -89,6 +89,7 @@ async function handle0(text,imgs){
     an={intent:cat,summary:text.slice(0,160),brief:text,reply:'',by:'Category: '+cat};ael.innerHTML=anHtml(an)+'<div class="st"></div>';await runCreative(ael,an,text);return}
   const aby=s=>(s.failover_used&&s.requested!==s.used?(NAMES[s.requested]||s.requested)+' unavailable \u2192 ':'')+(NAMES[s.used]||s.used)+' \u00b7 '+s.ms+' ms';
   if(!liveAIs().length)an=fb(text,'No AI is active');else try{const lv=liveAIs(),pv=ro.analyst&&lv.includes(ro.analyst)?ro.analyst:lv[0],s=await api('step',{agent:'analyst',provider:pv,n:0,prompt:text,ctx:analystCtx(),...ro}),j=s.status==='ok'?parseJSON(s.output):null;
+    if(j&&ALLINT.includes(j.intent)&&cat==='website'&&j.intent!=='build'&&j.intent!=='refine'&&j.intent!=='question')j.intent='question';   /* Website category: a weaker analyzer sometimes answers other/image/logo for small talk. Only build, refine or question make sense here, and the writer would save the reply as a .txt file */
     if(j&&ALLINT.includes(j.intent))an={intent:j.intent==='refine'&&!lastHtml?'build':j.intent,summary:String(j.summary||text).slice(0,160),brief:String(j.brief||text),reply:String(j.reply||''),by:aby(s)};
     else if(s.status==='ok'&&s.output){/* the AI answered in plain words instead of JSON: use its words as the reply */const g=fb(text,'');an=g.intent==='question'?{intent:'question',summary:text.slice(0,160),brief:text,reply:String(s.output).trim(),by:aby(s)}:{...g,by:aby(s)}}
     else an=fb(text,s.error);
@@ -96,6 +97,7 @@ async function handle0(text,imgs){
     if(!an.tasks&&!an.fallback){const ks=kindsIn(text);if(ks.length>1&&CREATIVE.includes(an.intent)&&ks.includes(an.intent))an.tasks=taskList(text,ks,an.by)}}
   catch(e){an=fb(text,e.message)}
   if(stopped)return stoppedMsg(ael,null);
+  if(an.intent==='question'&&!String(an.reply||'').trim()&&!an.fallback&&!cur.files.some(f=>f.text&&f.text.length>4000)){await runChat(ael,text,ro);return}   /* the analyzer called it a question but wrote no answer: let the chat AI answer instead of showing its one-line summary */
   if(an.intent==='question'){
     // Large attached files: run a deeper review pass with more of the file content (writer agent)
     const big=cur.files.some(f=>f.text&&f.text.length>4000);
